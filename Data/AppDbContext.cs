@@ -63,6 +63,34 @@ public class AppDbContext : DbContext
     public DbSet<MapStampPairHist> MapStampPairHists => Set<MapStampPairHist>();
     public DbSet<MapIDRFId> MapIDRFIds => Set<MapIDRFId>();
     public DbSet<InvFBrokenStamp> InvFBrokenStamps => Set<InvFBrokenStamp>();
+    public DbSet<InvFBrokenStampDtl> InvFBrokenStampDtls => Set<InvFBrokenStampDtl>();
+
+    // ─── Cụm 3 (Wave 2): EQRController & QRBrandController ───
+    public DbSet<MstNNT> MstNNTs => Set<MstNNT>();
+    public DbSet<InvoiceInvoice> InvoiceInvoices => Set<InvoiceInvoice>();
+    public DbSet<InvoiceInvoiceDtl> InvoiceInvoiceDtls => Set<InvoiceInvoiceDtl>();
+    public DbSet<DvpPackBlockSamePrd> DvpPackBlockSamePrds => Set<DvpPackBlockSamePrd>();
+    public DbSet<DvpPackBlockMixPrd> DvpPackBlockMixPrds => Set<DvpPackBlockMixPrd>();
+    public DbSet<DvpPackIdInBox> DvpPackIdInBoxes => Set<DvpPackIdInBox>();
+    public DbSet<InvFProductionSession> InvFProductionSessions => Set<InvFProductionSession>();
+    public DbSet<InvFProductionSessionDtl> InvFProductionSessionDtls => Set<InvFProductionSessionDtl>();
+    public DbSet<MapBlockBySession> MapBlockBySessions => Set<MapBlockBySession>();
+    public DbSet<MapIdInBlockBySession> MapIdInBlockBySessions => Set<MapIdInBlockBySession>();
+    public DbSet<InvFFrmOut> InvFFrmOuts => Set<InvFFrmOut>();
+    public DbSet<InvFFrmOutDtl> InvFFrmOutDtls => Set<InvFFrmOutDtl>();
+    public DbSet<ModeSupporterConfig> ModeSupporterConfigs => Set<ModeSupporterConfig>();
+    public DbSet<RptSvNDStorePoint> RptSvNDStorePoints => Set<RptSvNDStorePoint>();
+    public DbSet<RptSvNDStorePointDtl> RptSvNDStorePointDtls => Set<RptSvNDStorePointDtl>();
+    public DbSet<RptSvNDExchangePoint> RptSvNDExchangePoints => Set<RptSvNDExchangePoint>();
+    public DbSet<RptSvNDExchangePointInstProduct> RptSvNDExchangePointInstProducts => Set<RptSvNDExchangePointInstProduct>();
+    public DbSet<RptSvNDExchangePointInstProgram> RptSvNDExchangePointInstPrograms => Set<RptSvNDExchangePointInstProgram>();
+    public DbSet<MstRatingStandard> MstRatingStandards => Set<MstRatingStandard>();
+    public DbSet<RptSvNDProductRating> RptSvNDProductRatings => Set<RptSvNDProductRating>();
+    public DbSet<RptSvNDRatingTimes> RptSvNDRatingTimes => Set<RptSvNDRatingTimes>();
+    public DbSet<RptSvNDRatingTimesInstStandard> RptSvNDRatingTimesInstStandards => Set<RptSvNDRatingTimesInstStandard>();
+    public DbSet<RptSvNDUserRegisterTopic> RptSvNDUserRegisterTopics => Set<RptSvNDUserRegisterTopic>();
+    public DbSet<MstNotifyUpdVersion> MstNotifyUpdVersions => Set<MstNotifyUpdVersion>();
+    public DbSet<EltsEtemQueryLog> EltsEtemQueryLogs => Set<EltsEtemQueryLog>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -122,7 +150,35 @@ public class AppDbContext : DbContext
         b.Entity<MapBlock>(e => { e.HasIndex(x => new { x.OrgId, x.BoxNo }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<MapStampPairHist>(e => { e.HasIndex(x => new { x.OrgId, x.QR_ID }); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<MapIDRFId>(e => { e.HasIndex(x => new { x.OrgId, x.IDNo }); e.HasQueryFilter(x => x.OrgId == _orgId); });
-        b.Entity<InvFBrokenStamp>(e => { e.HasIndex(x => new { x.OrgId, x.IF_BrokenStampNo }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvFBrokenStamp>(e => { e.HasIndex(x => new { x.OrgId, x.IF_BSNo }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvFBrokenStampDtl>(e => { e.HasIndex(x => new { x.OrgId, x.IF_BSNo }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+
+        // Wave 2: EQR & QRBrand
+        b.Entity<MstNNT>(e => { e.HasIndex(x => new { x.OrgId, x.MST }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvoiceInvoice>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvoiceInvoiceDtl>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<DvpPackBlockSamePrd>(e => { e.HasIndex(x => new { x.OrgId, x.BlockNo }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<DvpPackBlockMixPrd>(e => { e.HasIndex(x => new { x.OrgId, x.BlockMixNo }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<DvpPackIdInBox>(e => { e.HasIndex(x => new { x.OrgId, x.IDNo }); e.HasIndex(x => new { x.OrgId, x.BlockNo }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvFProductionSession>(e => { e.HasIndex(x => new { x.OrgId, x.IF_PSNo }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvFProductionSessionDtl>(e => { e.HasIndex(x => new { x.OrgId, x.IF_PSNo }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MapBlockBySession>(e => { e.HasIndex(x => new { x.OrgId, x.BlockNo }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MapIdInBlockBySession>(e => { e.HasIndex(x => new { x.OrgId, x.BlockNo }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvFFrmOut>(e => { e.HasIndex(x => new { x.OrgId, x.IF_FONo }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvFFrmOutDtl>(e => { e.HasIndex(x => new { x.OrgId, x.IF_FONo }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ModeSupporterConfig>(e => { e.HasIndex(x => new { x.OrgId, x.ParamCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptSvNDStorePoint>(e => { e.HasIndex(x => new { x.OrgId, x.UserID, x.ProgramNoSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptSvNDStorePointDtl>(e => { e.HasIndex(x => new { x.OrgId, x.ProgramNoSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptSvNDExchangePoint>(e => { e.HasIndex(x => new { x.OrgId, x.ExchangeNo }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptSvNDExchangePointInstProduct>(e => { e.HasIndex(x => new { x.OrgId, x.ExchangeNo }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptSvNDExchangePointInstProgram>(e => { e.HasIndex(x => new { x.OrgId, x.ExchangeNo }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstRatingStandard>(e => { e.HasIndex(x => new { x.OrgId, x.RateStandardNo }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptSvNDProductRating>(e => { e.HasIndex(x => new { x.OrgId, x.ProductCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptSvNDRatingTimes>(e => { e.HasIndex(x => new { x.OrgId, x.RatingNo }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptSvNDRatingTimesInstStandard>(e => { e.HasIndex(x => new { x.OrgId, x.RatingNo }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptSvNDUserRegisterTopic>(e => { e.HasIndex(x => new { x.OrgId, x.UserID }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstNotifyUpdVersion>(e => { e.HasIndex(x => new { x.OrgId, x.NotifyNo }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<EltsEtemQueryLog>(e => { e.HasIndex(x => new { x.OrgId, x.TrackingCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
 
         // SQLite không phân biệt hoa/thường tên cột: tách cột DB cho thuộc tính OrgID (string MobileGate)
         // khỏi OrgId (Guid IOrgOwned) trong khi vẫn giữ nguyên tên property C#/JSON là "OrgID".

@@ -8,15 +8,55 @@
     var balances = ViewBag.Balances as List<InvInventoryBalance> ?? new();
     var warehouses = ViewBag.Warehouses as List<MstInventory> ?? new();
     var products = ViewBag.Products as List<MstProduct> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+    var status = (string)(ViewBag.Status ?? "");
+    var invCode = (string)(ViewBag.InvCode ?? "");
 }
 <!-- port 1:1 InventoryController.cs — InvF_InventoryIn / InvF_InventoryOut / InvF_InvAudit / InvF_MoveOrd / Inv_InventoryBalance -->
 <div class="d-flex align-items-center justify-content-between mb-3">
     <div>
         <h1 class="h4 fw-bold mb-1">Kho MobileGate — Nhập / Xuất / Kiểm kho / Điều chuyển <span class="badge bg-success-subtle text-success border border-success-subtle ms-2" style="font-size:11px">port 1:1 InventoryController.cs — InvF_InventoryIn / InvF_InventoryOut / InvF_InvAudit / InvF_MoveOrd</span></h1>
-        <div class="text-muted small">42/42 action POST chuẩn MobileGate (phong bì PascalCase <code>JsonResultEntry</code>, kiểm tra Bearer token + tồn kho + cân bằng kiểm kê).</div>
+        <div class="text-muted small">42/42 action POST chuẩn MobileGate (phong bì PascalCase <code>JsonResultEntry</code>, kiểm tra Bearer token + tồn kho + cân bằng kiểm kê + Lot/Serial).</div>
     </div>
-    <span class="badge text-bg-dark">Token demo: <code>Bearer gk_demo_mobile</code></span>
+    <div class="d-flex align-items-center gap-2">
+        <input id="mgToken" type="text" class="form-control form-control-sm" style="width:210px" value="Bearer gk_demo_mobile" title="Authorization header" />
+    </div>
 </div>
+
+<div id="invActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/Inventory" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Từ khóa (Số phiếu / Ghi chú / Mã SP / KH)</label>
+            <input type="text" name="q" value="@q" class="form-control form-control-sm" placeholder="Nhập số phiếu hoặc mã hàng..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Kho</label>
+            <select name="invCode" class="form-select form-select-sm">
+                <option value="">-- Tất cả kho --</option>
+                @foreach (var w in warehouses)
+                {
+                    <option value="@w.InvCode" selected="@(invCode == w.InvCode ? "selected" : null)">@w.InvCode — @w.InvName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Trạng thái</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- Tất cả trạng thái --</option>
+                <option value="PENDING" selected="@(status == "PENDING" ? "selected" : null)">PENDING</option>
+                <option value="APPROVE" selected="@(status == "APPROVE" ? "selected" : null)">APPROVE</option>
+                <option value="CANCEL" selected="@(status == "CANCEL" ? "selected" : null)">CANCEL</option>
+                <option value="FINISH" selected="@(status == "FINISH" ? "selected" : null)">FINISH</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-fill"><i class="bi bi-search me-1"></i>Lọc</button>
+            <a href="/Inventory" class="btn btn-sm btn-outline-secondary">Xóa</a>
+        </div>
+    </div>
+</form>
 
 <div class="row g-3 mb-4">
     <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Phiếu nhập</div><div class="stat-num text-success">@ins.Count</div></div></div>
@@ -28,11 +68,36 @@
 </div>
 
 <div class="card p-3 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-lightning-charge text-success me-1"></i>Thao tác nhanh MobileGate API</h6>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-outline-success" onclick="invQuickSeqIn()"><i class="bi bi-hash me-1"></i>Sinh mã Nhập (Seq)</button>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="invQuickCreateIn()"><i class="bi bi-plus-circle me-1"></i>Tạo nhanh phiếu nhập PENDING</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="invQuickBalance()"><i class="bi bi-box-seam me-1"></i>Kiểm tra API Tồn kho</button>
+        </div>
+    </div>
+    <div class="row g-2">
+        <div class="col-md-3">
+            <input id="quickInInvCode" class="form-control form-control-sm" value="@(warehouses.FirstOrDefault()?.InvCode ?? "KHO_TONG")" placeholder="Mã kho nhập" />
+        </div>
+        <div class="col-md-3">
+            <input id="quickInPrdCode" class="form-control form-control-sm" value="@(products.FirstOrDefault()?.ProductCode ?? "SP001")" placeholder="Mã sản phẩm" />
+        </div>
+        <div class="col-md-2">
+            <input id="quickInQty" type="number" step="1" min="1" class="form-control form-control-sm" value="5" placeholder="Số lượng" />
+        </div>
+        <div class="col-md-4">
+            <input id="quickInRemark" class="form-control form-control-sm" value="Tạo từ Razor UI /Inventory" placeholder="Ghi chú phiếu nhập" />
+        </div>
+    </div>
+</div>
+
+<div class="card p-3 mb-4">
     <h6 class="fw-bold mb-3"><i class="bi bi-box-arrow-in-down me-1 text-success"></i>Phiếu nhập kho (InvF_InventoryIn)</h6>
     <div class="table-responsive">
         <table class="table table-sm table-hover align-middle mb-0">
             <thead>
-                <tr><th>Số phiếu</th><th>Kho nhập</th><th>Loại</th><th>NCC / KH</th><th>Tổng tiền sau CK</th><th>Trạng thái</th><th>Ghi chú</th><th>Ngày tạo UTC</th></tr>
+                <tr><th>Số phiếu</th><th>Kho nhập</th><th>Loại</th><th>NCC / KH</th><th class="text-end">Tổng sau CK</th><th>Trạng thái</th><th>Ghi chú</th><th>Ngày tạo UTC</th><th class="text-end">Thao tác</th></tr>
             </thead>
             <tbody>
                 @foreach (var x in ins)
@@ -46,6 +111,17 @@
                         <td><span class="badge @(x.IF_InvInStatus == "APPROVE" ? "text-bg-success" : x.IF_InvInStatus == "CANCEL" ? "text-bg-danger" : "text-bg-warning")">@x.IF_InvInStatus</span></td>
                         <td>@x.Remark</td>
                         <td class="small text-muted">@x.CreateDTimeUTC</td>
+                        <td class="text-end text-nowrap">
+                            @if (x.IF_InvInStatus == "PENDING")
+                            {
+                                <button type="button" class="btn btn-xs btn-success py-0 px-2" onclick="invPost('/Inventory/WA_InvF_InventoryIn_Appr', { invInNo: '@x.IF_InvInNo' })">Duyệt</button>
+                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" onclick="invPost('/Inventory/WA_InvF_InventoryIn_Cancel', { invInNo: '@x.IF_InvInNo' })">Hủy</button>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" onclick="invPost('/Inventory/WA_InvF_InventoryIn_GetByIF_InvInNo', { invInNo: '@x.IF_InvInNo' }, false)">Chi tiết</button>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>
@@ -59,7 +135,7 @@
             <h6 class="fw-bold mb-3"><i class="bi bi-box-arrow-up me-1 text-primary"></i>Phiếu xuất kho (InvF_InventoryOut)</h6>
             <div class="table-responsive">
                 <table class="table table-sm table-hover align-middle mb-0">
-                    <thead><tr><th>Số phiếu</th><th>Kho xuất</th><th>KH</th><th>Hồ sơ</th><th>Trạng thái</th></tr></thead>
+                    <thead><tr><th>Số phiếu</th><th>Kho xuất</th><th>KH</th><th>Hồ sơ</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
                     <tbody>
                         @foreach (var x in outs)
                         {
@@ -69,6 +145,13 @@
                                 <td>@x.CustomerCode</td>
                                 <td>@x.ProfileStatus</td>
                                 <td><span class="badge @(x.IF_InvOutStatus == "APPROVE" ? "text-bg-success" : x.IF_InvOutStatus == "CANCEL" ? "text-bg-danger" : "text-bg-warning")">@x.IF_InvOutStatus</span></td>
+                                <td class="text-end text-nowrap">
+                                    @if (x.IF_InvOutStatus == "PENDING")
+                                    {
+                                        <button type="button" class="btn btn-xs btn-primary py-0 px-2" onclick="invPost('/Inventory/WA_InvF_InventoryOut_Appr', { invOutNo: '@x.IF_InvOutNo' })">Duyệt</button>
+                                        <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" onclick="invPost('/Inventory/WA_InvF_InventoryOut_Cancel', { invOutNo: '@x.IF_InvOutNo' })">Hủy</button>
+                                    }
+                                </td>
                             </tr>
                         }
                     </tbody>
@@ -81,7 +164,7 @@
             <h6 class="fw-bold mb-3"><i class="bi bi-clipboard-check me-1 text-warning"></i>Kiểm kho &amp; Điều chuyển (InvAudit / MoveOrd)</h6>
             <div class="table-responsive">
                 <table class="table table-sm table-hover align-middle mb-0">
-                    <thead><tr><th>Loại</th><th>Số phiếu</th><th>Kho</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead>
+                    <thead><tr><th>Loại</th><th>Số phiếu</th><th>Kho</th><th>Trạng thái</th><th>Ghi chú</th><th class="text-end">Thao tác</th></tr></thead>
                     <tbody>
                         @foreach (var a in audits)
                         {
@@ -91,6 +174,13 @@
                                 <td>@a.InvCodeAudit</td>
                                 <td><span class="badge text-bg-secondary">@a.IF_InvAuditStatus</span></td>
                                 <td class="small">@a.Remark</td>
+                                <td class="text-end text-nowrap">
+                                    @if (a.IF_InvAuditStatus != "APPROVE" && a.IF_InvAuditStatus != "CANCEL")
+                                    {
+                                        <button type="button" class="btn btn-xs btn-warning py-0 px-2" onclick="invPost('/Inventory/WA_InvF_InvAudit_Appr', { invAudNo: '@a.IF_InvAudNo' })">Duyệt</button>
+                                        <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" onclick="invPost('/Inventory/WA_InvF_InvAudit_Cancel', { invAudNo: '@a.IF_InvAudNo' })">Hủy</button>
+                                    }
+                                </td>
                             </tr>
                         }
                         @foreach (var m in moves)
@@ -101,6 +191,13 @@
                                 <td>@m.InvCodeOut → @m.InvCodeIn</td>
                                 <td><span class="badge text-bg-info">@m.IF_MOStatus</span></td>
                                 <td class="small">@m.Remark</td>
+                                <td class="text-end text-nowrap">
+                                    @if (m.IF_MOStatus == "PENDING")
+                                    {
+                                        <button type="button" class="btn btn-xs btn-info py-0 px-2" onclick="invPost('/Inventory/WA_InvF_MoveOrd_Appr', { iFMONo: '@m.IF_MONo' })">Duyệt</button>
+                                        <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" onclick="invPost('/Inventory/WA_InvF_MoveOrd_Cancel', { iFMONo: '@m.IF_MONo' })">Hủy</button>
+                                    }
+                                </td>
                             </tr>
                         }
                     </tbody>
@@ -131,3 +228,46 @@
         </table>
     </div>
 </div>
+
+@section Scripts {
+<script>
+async function invPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('invActionResult');
+    const token = document.getElementById('mgToken').value.trim();
+    const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: '7368001000', OrgID: '7368001000', WAUserCode: 'ADMIN' }, payload || {});
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': token },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+function invQuickSeqIn() {
+    invPost('/Inventory/WA_InventoryInNo_GetSeq', {}, false);
+}
+function invQuickBalance() {
+    const invCode = document.getElementById('quickInInvCode').value.trim();
+    const productCode = document.getElementById('quickInPrdCode').value.trim();
+    invPost('/Inventory/WA_Inv_InventoryBalance_Get', { invCode, productCode }, false);
+}
+function invQuickCreateIn() {
+    const invCode = document.getElementById('quickInInvCode').value.trim() || 'KHO_TONG';
+    const prdCode = document.getElementById('quickInPrdCode').value.trim() || 'SP001';
+    const qty = Number(document.getElementById('quickInQty').value || 1);
+    const remark = document.getElementById('quickInRemark').value.trim();
+    invPost('/Inventory/WA_InvF_InventoryIn_Save', {
+        InvF_InventoryIn: { InvCodeIn: invCode, InvInType: 'NHAPMUA', IF_InvInStatus: 'PENDING', Remark: remark, TotalValIn: qty * 100000, TotalValInAfterDesc: qty * 100000 },
+        Lst_InvF_InventoryInDtl: [{ InvCodeInActual: invCode, ProductCode: prdCode, UnitCode: 'CAI', Qty: qty, UPIn: 100000, ValIn: qty * 100000, ValInAfterDesc: qty * 100000 }]
+    }, true);
+}
+</script>
+}

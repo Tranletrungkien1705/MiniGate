@@ -1,0 +1,260 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "QRBrand & Điểm (32 API)";
+    var stamps = ViewBag.Stamps as List<InvInventoryVerifiedID> ?? new();
+    var boxMaps = ViewBag.BoxMaps as List<MapIDInBox> ?? new();
+    var storePoints = ViewBag.StorePoints as List<RptSvNDStorePoint> ?? new();
+    var exchangePoints = ViewBag.ExchangePoints as List<RptSvNDExchangePoint> ?? new();
+    var productRatings = ViewBag.ProductRatings as List<RptSvNDProductRating> ?? new();
+    var ratingTimes = ViewBag.RatingTimes as List<RptSvNDRatingTimes> ?? new();
+    var ratingStandards = ViewBag.RatingStandards as List<MstRatingStandard> ?? new();
+    var etemLogs = ViewBag.EtemLogs as List<EltsEtemQueryLog> ?? new();
+    var topics = ViewBag.Topics as List<RptSvNDUserRegisterTopic> ?? new();
+    var versions = ViewBag.Versions as List<MstNotifyUpdVersion> ?? new();
+
+    var idNo = (string)(ViewBag.IdNo ?? "");
+    var boxNo = (string)(ViewBag.BoxNo ?? "");
+    var userId = (string)(ViewBag.UserId ?? "");
+    var productCode = (string)(ViewBag.ProductCode ?? "");
+    var trackingCode = (string)(ViewBag.TrackingCode ?? "");
+}
+<!-- port 1:1 QRBrandController.cs — Inv_InvVerifiedID_GetStatusQR / Map_IDInBox / RptSvND_StorePoint / RptSvND_ExchangePoint / RptSvND_ProductRating -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">QRBrand MobileGate — QR / Thùng / Tích điểm / Đánh giá / eTEM <span class="badge bg-success-subtle text-success border border-success-subtle ms-2" style="font-size:11px">port 1:1 QRBrandController.cs — Inv_InvVerifiedID_GetStatusQR / Map_IDInBox / RptSvND_StorePoint / RptSvND_ExchangePoint / RptSvND_ProductRating</span></h1>
+        <div class="text-muted small">32 action POST chuẩn QRBrand (Tra cứu QR, Map/Del/Merge thùng, StorePoint, ExchangePoint, Đánh giá Rating &amp; tiêu chuẩn, eTEM, Chủ đề thông báo, NotifyUpdVersion).</div>
+    </div>
+    <input id="qrbToken" type="text" class="form-control form-control-sm" style="width:210px" value="Bearer gk_demo_mobile" title="Authorization header" />
+</div>
+
+<div id="qrbActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/QRBrand" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Mã tem (IDNo)</label>
+            <input type="text" name="idNo" value="@idNo" class="form-control form-control-sm" placeholder="ID..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Thùng (BoxNo)</label>
+            <input type="text" name="boxNo" value="@boxNo" class="form-control form-control-sm" placeholder="BOX..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">UserID / SĐT</label>
+            <input type="text" name="userId" value="@userId" class="form-control form-control-sm" placeholder="USER / 09..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">ProductCode</label>
+            <input type="text" name="productCode" value="@productCode" class="form-control form-control-sm" placeholder="SP..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">TrackingCode</label>
+            <input type="text" name="trackingCode" value="@trackingCode" class="form-control form-control-sm" placeholder="StampCode..." />
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-fill"><i class="bi bi-search me-1"></i>Lọc</button>
+            <a href="/QRBrand" class="btn btn-sm btn-outline-secondary">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Tem QR / Thùng</div><div class="stat-num text-success">@stamps.Count / @boxMaps.Count</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Tích điểm</div><div class="stat-num text-primary">@storePoints.Count</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Đổi quà</div><div class="stat-num text-warning">@exchangePoints.Count</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Đánh giá SP</div><div class="stat-num text-info">@productRatings.Count (@ratingTimes.Count)</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Log eTEM</div><div class="stat-num">@etemLogs.Count</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Topic / Version</div><div class="stat-num">@topics.Count / @versions.Count</div></div></div>
+</div>
+
+<div class="card p-3 mb-4">
+    <h6 class="fw-bold mb-3"><i class="bi bi-award text-primary me-1"></i>Thao tác nhanh QRBrandController API</h6>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">1. Gửi đánh giá SP (WA_RptSvND_RatingTimes_Add)</div>
+                <div class="input-group input-group-sm mb-2">
+                    <input id="rtPrd" class="form-control" placeholder="ProductCode" value="@(productRatings.FirstOrDefault()?.ProductCode ?? "SP001")" />
+                    <input id="rtScore" type="number" min="1" max="5" step="0.5" class="form-control" value="5" />
+                </div>
+                <input id="rtComment" class="form-control form-control-sm mb-2" placeholder="Nhận xét" value="Sản phẩm chính hãng, chất lượng tốt" />
+                <button type="button" class="btn btn-sm btn-success w-100" onclick="qrbAddRating()">Gửi đánh giá</button>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">2. Tra cứu eTEM (WA_ELTS_eTEM_Search)</div>
+                <div class="input-group input-group-sm mb-2">
+                    <input id="etUri" class="form-control" placeholder="URI / IDNo" value="@(stamps.FirstOrDefault()?.IDNo ?? "")" />
+                    <input id="etPhone" class="form-control" placeholder="SĐT" value="0901234567" />
+                </div>
+                <button type="button" class="btn btn-sm btn-primary w-100" onclick="qrbSearchEtem()">Tra cứu &amp; Ghi log eTEM</button>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">3. Kiểm tra phiên bản &amp; Tóm tắt điểm</div>
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-info" onclick="qrbPost('/QRBrand/WA_Mst_NotifyUpdVersion_Get', {}, false)">Check NotifyUpdVersion</button>
+                    <button type="button" class="btn btn-sm btn-outline-warning" onclick="qrbPost('/QRBrand/WA_RptSvND_StorePoint_SummaryGet', { UserId: '@(storePoints.FirstOrDefault()?.UserID ?? "USER01")' }, false)">Tổng hợp điểm StorePoint</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-coin me-1 text-warning"></i>Tích điểm &amp; Đổi quà (StorePoint / ExchangePoint)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>Loại</th><th>User / SĐT</th><th>Chương trình / Phiếu</th><th class="text-end">Điểm khả dụng / Đổi</th></tr></thead>
+                    <tbody>
+                        @foreach (var sp in storePoints)
+                        {
+                            <tr>
+                                <td><span class="badge text-bg-success">TÍCH</span></td>
+                                <td class="small">@sp.UserID (@sp.PhoneNumber)</td>
+                                <td><code>@sp.ProgramNo</code></td>
+                                <td class="text-end fw-bold text-success">@sp.TotalValPointAvail / @sp.TotalValPoint</td>
+                            </tr>
+                        }
+                        @foreach (var ep in exchangePoints)
+                        {
+                            <tr>
+                                <td><span class="badge text-bg-warning">ĐỔI</span></td>
+                                <td class="small">@ep.UserID (@ep.PhoneNumber)</td>
+                                <td><code>@ep.ExchangeNo</code></td>
+                                <td class="text-end fw-bold text-danger">-@ep.ValUsedPoint</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-star-fill me-1 text-warning"></i>Đánh giá sản phẩm (ProductRating &amp; RatingTimes)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>SP / Mã lượt</th><th>Người dùng</th><th>Nhận xét</th><th class="text-end">Điểm TB / Lượt</th></tr></thead>
+                    <tbody>
+                        @foreach (var pr in productRatings)
+                        {
+                            <tr>
+                                <td><code>@pr.ProductCode</code> <span class="badge text-bg-light border">TB</span></td>
+                                <td class="small">@pr.ProductName</td>
+                                <td class="small text-muted">@pr.RatingQty lượt</td>
+                                <td class="text-end fw-bold text-primary">@pr.RatingTotalValue.ToString("0.00") ★</td>
+                            </tr>
+                        }
+                        @foreach (var rt in ratingTimes)
+                        {
+                            <tr>
+                                <td><code>@rt.RatingNo</code></td>
+                                <td class="small">@rt.UserName</td>
+                                <td class="small">@rt.Comment</td>
+                                <td class="text-end">@rt.RatingTotalValue ★</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-qr-code me-1 text-success"></i>Tem QR &amp; Ghép thùng (Map_IDInBox)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>IDNo</th><th>SP</th><th>BoxNo</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var s in stamps)
+                        {
+                            <tr>
+                                <td><code>@s.IDNo</code></td>
+                                <td>@s.ProductCode</td>
+                                <td><code>@s.BoxNo</code></td>
+                                <td><span class="badge @(s.FlagSales == "1" ? "text-bg-primary" : "text-bg-success")">@s.Status</span></td>
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" onclick="qrbPost('/QRBrand/WA_Inv_InvVerifiedID_GetStatusQR', { IDNo: '@s.IDNo' }, false)">StatusQR</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-journal-text me-1 text-info"></i>Nhật ký eTEM &amp; Thông báo phiên bản</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>Loại</th><th>Mã / Version</th><th>Người dùng / Tiêu đề</th><th>Chi tiết</th></tr></thead>
+                    <tbody>
+                        @foreach (var l in etemLogs)
+                        {
+                            <tr>
+                                <td><span class="badge text-bg-info">eTEM</span></td>
+                                <td><code>@l.IDNo</code></td>
+                                <td class="small">@l.PhoneNumber @l.UserID</td>
+                                <td class="small">Lần #@l.QueryCount · @l.Location</td>
+                            </tr>
+                        }
+                        @foreach (var v in versions)
+                        {
+                            <tr>
+                                <td><span class="badge text-bg-secondary">VER</span></td>
+                                <td><code>@v.LatestVersion</code></td>
+                                <td class="small">@v.NotifyName</td>
+                                <td class="small">Min: @v.MinVersion · Force: @v.FlagForcedUpdate</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function qrbPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('qrbActionResult');
+    const token = document.getElementById('qrbToken').value.trim();
+    const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: '7368001000', OrgID: '7368001000', WAUserCode: 'ADMIN' }, payload || {});
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': token },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+function qrbAddRating() {
+    const ProductCode = document.getElementById('rtPrd').value.trim() || 'SP001';
+    const RatingTotalValue = Number(document.getElementById('rtScore').value || 5);
+    const Comment = document.getElementById('rtComment').value.trim();
+    qrbPost('/QRBrand/WA_RptSvND_RatingTimes_Add', { ProductCode, RatingTotalValue, Comment, UserId: 'USER_UI', UserName: 'Người dùng UI' }, true);
+}
+function qrbSearchEtem() {
+    const URI = document.getElementById('etUri').value.trim();
+    const PhoneNumber = document.getElementById('etPhone').value.trim();
+    qrbPost('/QRBrand/WA_ELTS_eTEM_Search', { URI, PhoneNumber, FlagIncreaseQueryCount: '1', Location: 'Web UI' }, true);
+}
+</script>
+}

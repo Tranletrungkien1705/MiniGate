@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 namespace MiniGate.Models;
 
 // ============================================================================
@@ -222,6 +222,8 @@ public class MstDevice : IOrgOwned
     public string OrgID { get; set; } = "";
     public string OSVersion { get; set; } = "";
     public string AppVersion { get; set; } = "";
+    /// <summary>Mô tả thiết bị (port 1:1 Mst_Device.DeviceDescription).</summary>
+    public string DeviceDescription { get; set; } = "";
     public string FlagActive { get; set; } = "1";
     public string Remark { get; set; } = "";
     public string LogLUDTimeUTC { get; set; } = "";
@@ -284,6 +286,12 @@ public class InvFInventoryIn : IOrgOwned
     public string InvFCFInCode08 { get; set; } = "";
     public string InvFCFInCode09 { get; set; } = "";
     public string InvFCFInCode10 { get; set; } = "";
+    /// <summary>Mô tả phiếu nhập kho.</summary>
+    public string InvInDesc { get; set; } = "";
+    /// <summary>Mã khu vực.</summary>
+    public string AreaCode { get; set; } = "";
+    /// <summary>Cờ nhập xuất (1=Nhập, 0=Xuất).</summary>
+    public string FlagIn_Out { get; set; } = "1";
 }
 
 /// <summary>Chi tiết phiếu nhập kho — port 1:1 InvF_InventoryInDtl.cs (22 cột).</summary>
@@ -325,6 +333,8 @@ public class InvFInventoryInInstLot : IOrgOwned
     public string ProductCode { get; set; } = "";
     public string ProductLotNo { get; set; } = "";
     public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID MobileGate.</summary>
+    public string OrgID { get; set; } = "";
     public double Qty { get; set; }
     public string ProductionDate { get; set; } = "";
     public string ValDateExpired { get; set; } = "";
@@ -366,6 +376,8 @@ public class InvFInventoryInQR : IOrgOwned
     public string QRCode { get; set; } = "";
     public string ShiftInCode { get; set; } = "";
     public string UserKCS { get; set; } = "";
+    /// <summary>Trạng thái đợt sinh tem (ACTIVE | CLOSED | CANCEL).</summary>
+    public string Status { get; set; } = "ACTIVE";
 }
 
 /// <summary>Phiếu xuất kho — port 1:1 InvF_InventoryOut.cs (47 cột).</summary>
@@ -420,6 +432,24 @@ public class InvFInventoryOut : IOrgOwned
     public string ShippingAreaCode { get; set; } = "";
     public string AreaCode { get; set; } = "";
     public string ShippingCustomerName { get; set; } = "";
+    /// <summary>Tên khách hàng xuất kho.</summary>
+    public string CustomerName { get; set; } = "";
+    /// <summary>Số đơn hàng hệ thống.</summary>
+    public string OrderNoSys { get; set; } = "";
+    /// <summary>Số đơn hàng.</summary>
+    public string OrderNo { get; set; } = "";
+    /// <summary>Loại đơn hàng.</summary>
+    public string OrderType { get; set; } = "";
+    /// <summary>Mô tả phiếu xuất kho.</summary>
+    public string InvOutDesc { get; set; } = "";
+    /// <summary>Cờ dùng tem QR.</summary>
+    public string FlagQR { get; set; } = "0";
+    /// <summary>Biển số xe giao hàng.</summary>
+    public string PlateNo { get; set; } = "";
+    /// <summary>Tên tài xế.</summary>
+    public string DriverName { get; set; } = "";
+    /// <summary>SĐT tài xế.</summary>
+    public string DriverPhoneNo { get; set; } = "";
 }
 
 /// <summary>Chi tiết phiếu xuất kho — port 1:1 InvF_InventoryOutDtl.cs (26 cột).</summary>
@@ -466,6 +496,8 @@ public class InvFInventoryOutInstLot : IOrgOwned
     public string ProductCode { get; set; } = "";
     public string ProductLotNo { get; set; } = "";
     public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID MobileGate.</summary>
+    public string OrgID { get; set; } = "";
     public double Qty { get; set; }
     public string IF_InvOutILStatus { get; set; } = "PENDING";
     public string LogLUDTimeUTC { get; set; } = "";
@@ -666,6 +698,8 @@ public class InvFMoveOrdInstLot : IOrgOwned
     public string ProductCode { get; set; } = "";
     public string ProductLotNo { get; set; } = "";
     public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID MobileGate.</summary>
+    public string OrgID { get; set; } = "";
     public double Qty { get; set; }
     public string IF_MOILStatus { get; set; } = "PENDING";
     public string LogLUDTimeUTC { get; set; } = "";
@@ -693,6 +727,8 @@ public class InvFMoveOrdInstSerial : IOrgOwned
     public string SerialNo { get; set; } = "";
     public string ProductLotNo { get; set; } = "";
     public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID MobileGate.</summary>
+    public string OrgID { get; set; } = "";
     public string IF_MOISStatus { get; set; } = "PENDING";
     public string LogLUDTimeUTC { get; set; } = "";
     public string LogLUBy { get; set; } = "";
@@ -842,6 +878,8 @@ public class InvGenTimes : IOrgOwned
     public string ProductionDate { get; set; } = "";
     public string ShiftInCode { get; set; } = "";
     public string UserKCS { get; set; } = "";
+    /// <summary>Trạng thái đợt sinh tem (ACTIVE | CLOSED | CANCEL).</summary>
+    public string Status { get; set; } = "ACTIVE";
 }
 
 /// <summary>Tem xác thực InBrand — port 1:1 Inv_InventoryVerifiedID.cs (46 cột + thông tin kích hoạt bảo hành).</summary>
@@ -901,6 +939,29 @@ public class InvInventoryVerifiedID : IOrgOwned
     public string IpAddress { get; set; } = "";
     public string MapLongitude { get; set; } = "";
     public string MapLatitude { get; set; } = "";
+    // Bổ sung cột Wave 2 (EQRController & QRBrandController)
+    /// <summary>Mã đợt sinh tem liên kết.</summary>
+    public string GenTimesNo { get; set; } = "";
+    /// <summary>Mã Pallet chứa thùng/tem.</summary>
+    public string PalletNo { get; set; } = "";
+    /// <summary>Mã Block chứa tem.</summary>
+    public string BlockNo { get; set; } = "";
+    /// <summary>Thời gian sản xuất UTC (WA_Inv_InventoryVerifiedID_UpdPrdDTime).</summary>
+    public string ProductionDTimeUTC { get; set; } = "";
+    /// <summary>Mã tem hiển thị cho người dùng.</summary>
+    public string IDNo_User { get; set; } = "";
+    /// <summary>Mã tem Combo.</summary>
+    public string IDNo_Combo { get; set; } = "";
+    /// <summary>Cờ tem Combo (1/0).</summary>
+    public string FlagStampCombo { get; set; } = "0";
+    /// <summary>Mã vị trí kho.</summary>
+    public string InvLocalCode { get; set; } = "";
+    /// <summary>Mã kiện hàng.</summary>
+    public string PackNo { get; set; } = "";
+    /// <summary>Mã container.</summary>
+    public string ContNo { get; set; } = "";
+    /// <summary>Trạng thái tem (IN | OUT | CANCEL | NG).</summary>
+    public string Status { get; set; } = "IN";
 }
 
 /// <summary>Phiếu xuất/nhập/kích hoạt bán hàng tem xác thực — port 1:1 Inv_VerifiedIDInOut.cs (31 cột).</summary>
@@ -944,6 +1005,19 @@ public class InvVerifiedIDInOut : IOrgOwned
     public string CustomerName { get; set; } = "";
     public string Status { get; set; } = "APPROVE"; // APPROVE | CANCEL
     public string Remark { get; set; } = "";
+    // Bổ sung cột Wave 2 (EQR StampGeneral & OutByBlock)
+    /// <summary>Số lô sản xuất.</summary>
+    public string LotNo { get; set; } = "";
+    /// <summary>Số lượng thực tế.</summary>
+    public double Qty { get; set; }
+    /// <summary>Số lượng người dùng nhập.</summary>
+    public double UserQty { get; set; }
+    /// <summary>Đơn giá.</summary>
+    public double Price { get; set; }
+    /// <summary>Đơn giá người dùng nhập.</summary>
+    public double UserPrice { get; set; }
+    /// <summary>Đơn vị tính người dùng.</summary>
+    public string UserUnitCode { get; set; } = "";
 }
 
 /// <summary>Ghép tem vào thùng/hộp — port 1:1 InBrand/Map_IDInBox.cs (17 cột).</summary>
@@ -1047,22 +1121,1072 @@ public class MapIDRFId : IOrgOwned
     public string LogLUBy { get; set; } = "";
 }
 
-/// <summary>Phiếu ghi nhận tem hỏng — port 1:1 InvF_BrokenStamp.cs (WA_InvF_BrokenStamp_Get/Save).</summary>
+/// <summary>Phiếu ghi nhận tem rách/hỏng — port 1:1 InvF_BrokenStamp.cs (11 cột canonical).</summary>
 public class InvFBrokenStamp : IOrgOwned
 {
     public int Id { get; set; }
     [JsonIgnore] public Guid OrgId { get; set; }
-    public string IF_BrokenStampNo { get; set; } = "";
+    /// <summary>Số phiếu ghi nhận tem rách vỡ.</summary>
+    public string IF_BSNo { get; set; } = "";
+    /// <summary>Mã Network.</summary>
     public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
     public string OrgID { get; set; } = "";
-    public string InvCode { get; set; } = "";
-    public string ProductCode { get; set; } = "";
-    public double QtyBroken { get; set; }
-    public string Status { get; set; } = "APPROVE";
-    public string Remark { get; set; } = "";
-    public string IDNoListJson { get; set; } = "[]";
+    /// <summary>Mã xưởng / kho.</summary>
+    public string WorkShopCode { get; set; } = "";
+    /// <summary>Số lượng tem nhập.</summary>
+    public double Qty { get; set; }
+    /// <summary>Số lượng ghi nhận rách vỡ.</summary>
+    public double QtyVerify { get; set; }
+    /// <summary>Trạng thái phiếu tem hỏng (APPROVE | PENDING | CANCEL).</summary>
+    public string IF_BSStatus { get; set; } = "APPROVE";
+    /// <summary>Thời điểm tạo UTC.</summary>
     public string CreateDTimeUTC { get; set; } = "";
+    /// <summary>Người tạo.</summary>
     public string CreateBy { get; set; } = "";
+    /// <summary>Thời điểm cập nhật cuối UTC.</summary>
     public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
     public string LogLUBy { get; set; } = "";
 }
+
+/// <summary>Chi tiết tem rách/hỏng — port 1:1 InvF_BrokenStampDtl.cs (6 cột canonical).</summary>
+public class InvFBrokenStampDtl : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã phiếu tem rách vỡ.</summary>
+    public string IF_BSNo { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Mã tem IDNo.</summary>
+    public string IDNo { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+// Đóng Block DVP, Phiên SX, Lệnh xuất FrmOut, Điểm tích lũy, Đổi quà, Đánh giá, eTEM
+// ============================================================================
+
+/// <summary>Người nộp thuế / Doanh nghiệp — port 1:1 Mst_NNT.cs (42 cột nghiệp vụ).</summary>
+public class MstNNT : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã template hóa đơn.</summary>
+    public string TempCode { get; set; } = "";
+    /// <summary>Mã số thuế doanh nghiệp.</summary>
+    public string MST { get; set; } = "";
+    /// <summary>Mã OrgID MobileGate.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Tên đầy đủ doanh nghiệp / người nộp thuế.</summary>
+    public string NNTFullName { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã số thuế đơn vị trực thuộc.</summary>
+    public string MSTParent { get; set; } = "";
+    /// <summary>Mã đơn vị kinh doanh.</summary>
+    public string MSTBUCode { get; set; } = "";
+    /// <summary>Cây phân cấp đơn vị.</summary>
+    public string MSTBUPattern { get; set; } = "";
+    /// <summary>Cấp đơn vị.</summary>
+    public string MSTLevel { get; set; } = "1";
+    /// <summary>Mã tỉnh/thành phố.</summary>
+    public string ProvinceCode { get; set; } = "";
+    /// <summary>Mã quận/huyện.</summary>
+    public string DistrictCode { get; set; } = "";
+    /// <summary>Mã đại lý.</summary>
+    public string DLCode { get; set; } = "";
+    /// <summary>Địa chỉ doanh nghiệp.</summary>
+    public string NNTAddress { get; set; } = "";
+    /// <summary>Điện thoại di động.</summary>
+    public string NNTMobile { get; set; } = "";
+    /// <summary>Điện thoại cố định.</summary>
+    public string NNTPhone { get; set; } = "";
+    /// <summary>Số Fax.</summary>
+    public string NNTFax { get; set; } = "";
+    /// <summary>Người đại diện pháp luật.</summary>
+    public string PresentBy { get; set; } = "";
+    /// <summary>Số giấy phép kinh doanh.</summary>
+    public string BusinessRegNo { get; set; } = "";
+    /// <summary>Chức vụ người đại diện.</summary>
+    public string NNTPosition { get; set; } = "";
+    /// <summary>Số CMND/CCCD.</summary>
+    public string PresentIDNo { get; set; } = "";
+    /// <summary>Loại giấy tờ tùy thân.</summary>
+    public string PresentIDType { get; set; } = "";
+    /// <summary>Mã cơ quan thuế quản lý.</summary>
+    public string GovTaxID { get; set; } = "";
+    /// <summary>Tên người liên hệ.</summary>
+    public string ContactName { get; set; } = "";
+    /// <summary>Điện thoại người liên hệ.</summary>
+    public string ContactPhone { get; set; } = "";
+    /// <summary>Email người liên hệ.</summary>
+    public string ContactEmail { get; set; } = "";
+    /// <summary>Website doanh nghiệp.</summary>
+    public string Website { get; set; } = "";
+    /// <summary>Số chứng thư số CA.</summary>
+    public string CANumber { get; set; } = "";
+    /// <summary>Tổ chức cấp chứng thư số.</summary>
+    public string CAOrg { get; set; } = "";
+    /// <summary>Số tài khoản ngân hàng.</summary>
+    public string AccNo { get; set; } = "";
+    /// <summary>Chủ tài khoản.</summary>
+    public string AccHolder { get; set; } = "";
+    /// <summary>Tên ngân hàng.</summary>
+    public string BankName { get; set; } = "";
+    /// <summary>Loại hình tổ chức.</summary>
+    public string BizType { get; set; } = "";
+    /// <summary>Lĩnh vực hoạt động.</summary>
+    public string BizFieldCode { get; set; } = "";
+    /// <summary>Quy mô tổ chức.</summary>
+    public string BizSizeCode { get; set; } = "";
+    /// <summary>Trạng thái đăng ký.</summary>
+    public string RegisterStatus { get; set; } = "APPROVED";
+    /// <summary>Trạng thái TCT.</summary>
+    public string TCTStatus { get; set; } = "ACTIVE";
+    /// <summary>Cờ hoạt động.</summary>
+    public string FlagActive { get; set; } = "1";
+    /// <summary>Ghi chú.</summary>
+    public string Remark { get; set; } = "";
+    /// <summary>Đường dẫn tuyệt đối logo doanh nghiệp.</summary>
+    public string LogoFilePathFull { get; set; } = "";
+    /// <summary>Thời gian tạo UTC.</summary>
+    public string CreateDTimeUTC { get; set; } = "";
+    /// <summary>Người tạo.</summary>
+    public string CreateBy { get; set; } = "";
+    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Hóa đơn điện tử liên kết EQR/eTEM — port 1:1 Invoice_Invoice.cs.</summary>
+public class InvoiceInvoice : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Số tra cứu hóa đơn.</summary>
+    public string InvoiceCode { get; set; } = "";
+    /// <summary>Mã số thuế đơn vị phát hành.</summary>
+    public string MST { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Mã tham chiếu.</summary>
+    public string RefNo { get; set; } = "";
+    /// <summary>Mẫu số hóa đơn.</summary>
+    public string FormNo { get; set; } = "";
+    /// <summary>Ký hiệu hóa đơn.</summary>
+    public string Sign { get; set; } = "";
+    /// <summary>Nguồn hóa đơn.</summary>
+    public string SourceInvoiceCode { get; set; } = "";
+    /// <summary>Loại điều chỉnh hóa đơn.</summary>
+    public string InvoiceAdjType { get; set; } = "";
+    /// <summary>Hình thức thanh toán.</summary>
+    public string PaymentMethodCode { get; set; } = "TM/CK";
+    /// <summary>Loại hóa đơn (DMS, EQR...).</summary>
+    public string InvoiceType2 { get; set; } = "";
+    /// <summary>Ngày hóa đơn UTC.</summary>
+    public string InvoiceDateUTC { get; set; } = "";
+    /// <summary>Mã khách hàng NNT.</summary>
+    public string CustomerNNTCode { get; set; } = "";
+    /// <summary>Tên khách hàng.</summary>
+    public string CustomerNNTName { get; set; } = "";
+    /// <summary>Địa chỉ khách hàng.</summary>
+    public string CustomerNNTAddress { get; set; } = "";
+    /// <summary>Số điện thoại khách hàng.</summary>
+    public string CustomerNNTPhone { get; set; } = "";
+    /// <summary>Mã số thuế khách hàng.</summary>
+    public string CustomerMST { get; set; } = "";
+    /// <summary>Mã mẫu hóa đơn.</summary>
+    public string TInvoiceCode { get; set; } = "";
+    /// <summary>Số hóa đơn.</summary>
+    public string InvoiceNo { get; set; } = "";
+    /// <summary>Email nhận hóa đơn.</summary>
+    public string EmailSend { get; set; } = "";
+    /// <summary>Đường dẫn file XML hóa đơn.</summary>
+    public string InvoiceFilePath { get; set; } = "";
+    /// <summary>Đường dẫn file PDF hóa đơn.</summary>
+    public string InvoicePDFFilePath { get; set; } = "";
+    /// <summary>Link tuyệt đối file XML/PDF.</summary>
+    public string InvoiceFilePathFull { get; set; } = "";
+    /// <summary>Tổng tiền hàng trước thuế.</summary>
+    public double TotalValInvoice { get; set; }
+    /// <summary>Tổng tiền thuế GTGT.</summary>
+    public double TotalValVAT { get; set; }
+    /// <summary>Tổng tiền thanh toán.</summary>
+    public double TotalValPmt { get; set; }
+    /// <summary>Mã xác thực cơ quan thuế.</summary>
+    public string InvoiceVerifyCQTCode { get; set; } = "";
+    /// <summary>Loại tiền tệ.</summary>
+    public string CurrencyCode { get; set; } = "VND";
+    /// <summary>Tỷ giá.</summary>
+    public double CurrencyRate { get; set; } = 1;
+    /// <summary>Tên doanh nghiệp phát hành.</summary>
+    public string NNTFullName { get; set; } = "";
+    /// <summary>Địa chỉ doanh nghiệp phát hành.</summary>
+    public string NNTFullAdress { get; set; } = "";
+    /// <summary>Trạng thái hóa đơn (ISSUED | PENDING | CANCEL).</summary>
+    public string InvoiceStatus { get; set; } = "ISSUED";
+    /// <summary>Cờ in chuyển đổi.</summary>
+    public string FlagChange { get; set; } = "1";
+    /// <summary>Ghi chú.</summary>
+    public string Remark { get; set; } = "";
+    /// <summary>Thời gian tạo UTC.</summary>
+    public string CreateDTimeUTC { get; set; } = "";
+    /// <summary>Người tạo.</summary>
+    public string CreateBy { get; set; } = "";
+    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Chi tiết hóa đơn điện tử — port 1:1 Invoice_InvoiceDtl.cs.</summary>
+public class InvoiceInvoiceDtl : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Số tra cứu hóa đơn.</summary>
+    public string InvoiceCode { get; set; } = "";
+    /// <summary>Số thứ tự dòng.</summary>
+    public int Idx { get; set; }
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã hàng hóa / Spec.</summary>
+    public string SpecCode { get; set; } = "";
+    /// <summary>Tên hàng hóa / Spec.</summary>
+    public string SpecName { get; set; } = "";
+    /// <summary>Mã sản phẩm.</summary>
+    public string ProductID { get; set; } = "";
+    /// <summary>Tên sản phẩm.</summary>
+    public string ProductName { get; set; } = "";
+    /// <summary>Mã thuế suất.</summary>
+    public string VATRateCode { get; set; } = "VAT10";
+    /// <summary>Thuế suất (%).</summary>
+    public double VATRate { get; set; } = 10;
+    /// <summary>Mã đơn vị tính.</summary>
+    public string UnitCode { get; set; } = "CAI";
+    /// <summary>Tên đơn vị tính.</summary>
+    public string UnitName { get; set; } = "Cái";
+    /// <summary>Đơn giá.</summary>
+    public double UnitPrice { get; set; }
+    /// <summary>Số lượng.</summary>
+    public double Qty { get; set; }
+    /// <summary>Thành tiền trước thuế.</summary>
+    public double ValInvoice { get; set; }
+    /// <summary>Tiền thuế.</summary>
+    public double ValTax { get; set; }
+    /// <summary>Mã kho.</summary>
+    public string InventoryCode { get; set; } = "";
+    /// <summary>Tỷ lệ chiết khấu.</summary>
+    public double DiscountRate { get; set; }
+    /// <summary>Tiền chiết khấu.</summary>
+    public double ValDiscount { get; set; }
+    /// <summary>Trạng thái dòng chi tiết.</summary>
+    public string InvoiceDtlStatus { get; set; } = "ACTIVE";
+    /// <summary>Ghi chú.</summary>
+    public string Remark { get; set; } = "";
+    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Đóng Block cùng loại sản phẩm DVP — port 1:1 DVP_Pack_Block_SamePrd.cs (28 cột).</summary>
+public class DvpPackBlockSamePrd : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã block cùng loại sản phẩm.</summary>
+    public string BlockNo { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Loại Block.</summary>
+    public string BlockType { get; set; } = "";
+    /// <summary>Mã sản phẩm.</summary>
+    public string ProductCode { get; set; } = "";
+    /// <summary>Số lượng quy chuẩn.</summary>
+    public double Qty { get; set; }
+    /// <summary>Số lượng tem đã quét.</summary>
+    public double QtySerial { get; set; }
+    /// <summary>Mã phiếu nhập kho.</summary>
+    public string IF_InvInNo { get; set; } = "";
+    /// <summary>Mã phiếu xuất kho.</summary>
+    public string IF_InvOutNo { get; set; } = "";
+    /// <summary>Mã kho.</summary>
+    public string InvCode { get; set; } = "";
+    /// <summary>Mã vị trí trong kho.</summary>
+    public string InvLocalCode { get; set; } = "";
+    /// <summary>Số lô sản xuất.</summary>
+    public string LotNo { get; set; } = "";
+    /// <summary>Tọa độ / mã Block cha X1.</summary>
+    public string BlockPX1 { get; set; } = "";
+    /// <summary>Tọa độ / mã Block cha X2.</summary>
+    public string BlockPX2 { get; set; } = "";
+    /// <summary>Tọa độ / mã Block cha Y1.</summary>
+    public string BlockPY1 { get; set; } = "";
+    /// <summary>Tọa độ / mã Block cha Y2.</summary>
+    public string BlockPY2 { get; set; } = "";
+    /// <summary>Thời gian tạo.</summary>
+    public string CreateDTime { get; set; } = "";
+    /// <summary>Người tạo.</summary>
+    public string CreateBy { get; set; } = "";
+    /// <summary>Thời gian cập nhật.</summary>
+    public string LUDTime { get; set; } = "";
+    /// <summary>Người cập nhật.</summary>
+    public string LUBy { get; set; } = "";
+    /// <summary>Ghi chú.</summary>
+    public string Remark { get; set; } = "";
+    /// <summary>Cờ hoạt động.</summary>
+    public string FlagActive { get; set; } = "1";
+    /// <summary>Thời gian cập nhật log.</summary>
+    public string LogLUDTime { get; set; } = "";
+    /// <summary>Người cập nhật log.</summary>
+    public string LogLUBy { get; set; } = "";
+    /// <summary>Mã loại sản phẩm (join Mst_Product).</summary>
+    public string mp_ProductCode { get; set; } = "";
+    /// <summary>Tên loại sản phẩm.</summary>
+    public string mp_ProductName { get; set; } = "";
+    /// <summary>Mã sản phẩm gốc.</summary>
+    public string mp_ProductCodeBase { get; set; } = "";
+    /// <summary>Mã sản phẩm người dùng.</summary>
+    public string mp_ProductCodeUser { get; set; } = "";
+}
+
+/// <summary>Đóng Block hỗn hợp nhiều sản phẩm DVP — port 1:1 DVP_Pack_Block_MixPrd.cs (21 cột).</summary>
+public class DvpPackBlockMixPrd : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã Block hỗn hợp nhiều loại sản phẩm.</summary>
+    public string BlockMixNo { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Loại Block.</summary>
+    public string BlockType { get; set; } = "";
+    /// <summary>Số phiếu nhập kho.</summary>
+    public string IF_InvInNo { get; set; } = "";
+    /// <summary>Số phiếu xuất kho.</summary>
+    public string IF_InvOutNo { get; set; } = "";
+    /// <summary>Mã kho.</summary>
+    public string InvCode { get; set; } = "";
+    /// <summary>Mã vị trí kho.</summary>
+    public string InvLocalCode { get; set; } = "";
+    /// <summary>Số lô sản xuất.</summary>
+    public string LotNo { get; set; } = "";
+    /// <summary>Mã Block cha 1.</summary>
+    public string BlockPX1 { get; set; } = "";
+    /// <summary>Mã Block cha 2.</summary>
+    public string BlockPX2 { get; set; } = "";
+    /// <summary>Mã Block cha Y1.</summary>
+    public string BlockPY1 { get; set; } = "";
+    /// <summary>Mã Block cha Y2.</summary>
+    public string BlockPY2 { get; set; } = "";
+    /// <summary>Thời gian tạo.</summary>
+    public string CreateDTime { get; set; } = "";
+    /// <summary>Người tạo.</summary>
+    public string CreateBy { get; set; } = "";
+    /// <summary>Thời gian cập nhật.</summary>
+    public string LUDTime { get; set; } = "";
+    /// <summary>Người cập nhật.</summary>
+    public string LUBy { get; set; } = "";
+    /// <summary>Ghi chú.</summary>
+    public string Remark { get; set; } = "";
+    /// <summary>Cờ hoạt động.</summary>
+    public string FlagActive { get; set; } = "1";
+    /// <summary>Thời gian cập nhật log.</summary>
+    public string LogLUDTime { get; set; } = "";
+    /// <summary>Người cập nhật log.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Danh sách tem trong Block DVP (cùng loại &amp; hỗn hợp) — port 1:1 DVP_Pack_IDInBox.cs &amp; DVP_Pack_IDInBlockMixPrd.cs.</summary>
+public class DvpPackIdInBox : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã tem IDNo.</summary>
+    public string IDNo { get; set; } = "";
+    /// <summary>Mã tem người dùng.</summary>
+    public string IDNo_User { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Mã kho.</summary>
+    public string InvCode { get; set; } = "";
+    /// <summary>Mã Block cùng loại SP.</summary>
+    public string BlockNo { get; set; } = "";
+    /// <summary>Mã Block hỗn hợp nhiều SP.</summary>
+    public string BlockMixNo { get; set; } = "";
+    /// <summary>Loại Block.</summary>
+    public string BlockType { get; set; } = "";
+    /// <summary>Mã sản phẩm.</summary>
+    public string ProductCode { get; set; } = "";
+    /// <summary>Mã sản phẩm người dùng.</summary>
+    public string ProductCodeUser { get; set; } = "";
+    /// <summary>Cờ hoạt động.</summary>
+    public string FlagActive { get; set; } = "1";
+    /// <summary>Thời gian tạo tạm.</summary>
+    public string CreateTmpDTime { get; set; } = "";
+    /// <summary>Người tạo tạm.</summary>
+    public string CreateTmpBy { get; set; } = "";
+    /// <summary>Thời gian cập nhật log.</summary>
+    public string LogLUDTime { get; set; } = "";
+    /// <summary>Người cập nhật log.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Phiên sản xuất — port 1:1 InvF_ProductionSession.cs (13 cột).</summary>
+public class InvFProductionSession : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã phiên / ca sản xuất.</summary>
+    public string IF_PSNo { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Mã ca làm việc.</summary>
+    public string ShiftCode { get; set; } = "";
+    /// <summary>Mã lô sản xuất.</summary>
+    public string LotCode { get; set; } = "";
+    /// <summary>Mã sản phẩm.</summary>
+    public string ProductCode { get; set; } = "";
+    /// <summary>Số lượng đầu vào.</summary>
+    public double QtyInput { get; set; }
+    /// <summary>Số lượng tem đã xác thực.</summary>
+    public double QtyVerified { get; set; }
+    /// <summary>Cờ hoạt động.</summary>
+    public string FlagActive { get; set; } = "1";
+    /// <summary>Thời gian tạo UTC.</summary>
+    public string CreateDTimeUTC { get; set; } = "";
+    /// <summary>Người tạo.</summary>
+    public string CreateBy { get; set; } = "";
+    /// <summary>Thời gian thực hiện cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người thực hiện cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Chi tiết tem thuộc phiên sản xuất — port 1:1 InvF_ProductionSessionDtl.cs.</summary>
+public class InvFProductionSessionDtl : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã phiên sản xuất.</summary>
+    public string IF_PSNo { get; set; } = "";
+    /// <summary>Mã tem IDNo.</summary>
+    public string IDNo { get; set; } = "";
+    /// <summary>Mã thẻ RFID (nếu có).</summary>
+    public string RFId { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Thời gian thực hiện.</summary>
+    public string LogLUDTime { get; set; } = "";
+    /// <summary>Người thực hiện.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Ghép Block theo phiên sản xuất — port 1:1 Map_BlockBySession.cs (12 cột).</summary>
+public class MapBlockBySession : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã Block.</summary>
+    public string BlockNo { get; set; } = "";
+    /// <summary>Mã lần tạo block theo phiên.</summary>
+    public string MMSTBSNo { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Mã phiên sản xuất.</summary>
+    public string IF_PSNo { get; set; } = "";
+    /// <summary>Mã sản phẩm.</summary>
+    public string ProductCode { get; set; } = "";
+    /// <summary>Mã kho.</summary>
+    public string InvCode { get; set; } = "";
+    /// <summary>Loại Block.</summary>
+    public string BlockType { get; set; } = "";
+    /// <summary>Kích thước Block.</summary>
+    public double BlockSize { get; set; }
+    /// <summary>Mã vị trí pallet/block.</summary>
+    public string BlockLocalID { get; set; } = "";
+    /// <summary>Số lượng nhập.</summary>
+    public double QtyInput { get; set; }
+    /// <summary>Số lượng tem đã ghép.</summary>
+    public double QtyVerified { get; set; }
+    /// <summary>Cờ cho phép thiếu tem (AddForgive = 1).</summary>
+    public string FlagForgive { get; set; } = "0";
+    /// <summary>Thời gian thực hiện UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người thực hiện.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Tem trong Block theo phiên — port 1:1 Map_IDInBlockBySession.cs.</summary>
+public class MapIdInBlockBySession : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã Block.</summary>
+    public string BlockNo { get; set; } = "";
+    /// <summary>Mã tem IDNo.</summary>
+    public string IDNo { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Trạng thái hoạt động.</summary>
+    public string FlagActive { get; set; } = "1";
+    /// <summary>Thời gian tạo UTC.</summary>
+    public string CreateDTimeUTC { get; set; } = "";
+    /// <summary>Người tạo.</summary>
+    public string CreateBy { get; set; } = "";
+    /// <summary>Thời gian cập nhật UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Phiếu lệnh xuất kho EQR — port 1:1 InvF_FrmOut.cs (24 cột).</summary>
+public class InvFFrmOut : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã lệnh xuất kho.</summary>
+    public string IF_FONo { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Phiên bản QRCode của lệnh xuất.</summary>
+    public string QRCodeVersion { get; set; } = "1.0";
+    /// <summary>Mã phiếu xuất kho người dùng.</summary>
+    public string IF_InvOutNoUser { get; set; } = "";
+    /// <summary>Ngày xuất kho người dùng.</summary>
+    public string InvOutDateUser { get; set; } = "";
+    /// <summary>Mã đơn vị tiêu thụ / khách hàng.</summary>
+    public string CustomerCode { get; set; } = "";
+    /// <summary>Mã khách hàng hệ thống.</summary>
+    public string CustomerCodeSys { get; set; } = "";
+    /// <summary>Tên khách hàng.</summary>
+    public string CustomerName { get; set; } = "";
+    /// <summary>Mã vùng tiêu thụ.</summary>
+    public string MarketAreaCode { get; set; } = "";
+    /// <summary>Tên vùng tiêu thụ.</summary>
+    public string MarketAreaName { get; set; } = "";
+    /// <summary>Mã kho xuất hàng.</summary>
+    public string InvCode { get; set; } = "";
+    /// <summary>Tên kho.</summary>
+    public string InvName { get; set; } = "";
+    /// <summary>Loại xuất kho.</summary>
+    public string InvOutType { get; set; } = "";
+    /// <summary>Hình thức vận chuyển.</summary>
+    public string TransportType { get; set; } = "";
+    /// <summary>Biển số phương tiện.</summary>
+    public string LicensePlates { get; set; } = "";
+    /// <summary>Thông tin bổ sung.</summary>
+    public string ExInfo { get; set; } = "";
+    /// <summary>Dữ liệu QRCode lệnh xuất.</summary>
+    public string QRCode { get; set; } = "";
+    /// <summary>Ghi chú.</summary>
+    public string Remark { get; set; } = "";
+    /// <summary>Trạng thái lệnh xuất (PENDING | APPROVE | DONE | CANCEL).</summary>
+    public string FOutStatus { get; set; } = "PENDING";
+    /// <summary>Thời gian tạo UTC.</summary>
+    public string CreateDTimeUTC { get; set; } = "";
+    /// <summary>Người tạo.</summary>
+    public string CreateBy { get; set; } = "";
+    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Chi tiết lệnh xuất kho EQR — port 1:1 InvF_FrmOutDtl.cs (12 cột).</summary>
+public class InvFFrmOutDtl : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã lệnh xuất kho.</summary>
+    public string IF_FONo { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Mã sản phẩm người dùng.</summary>
+    public string ProductCodeUser { get; set; } = "";
+    /// <summary>Mã sản phẩm.</summary>
+    public string ProductCode { get; set; } = "";
+    /// <summary>Tên sản phẩm.</summary>
+    public string ProductName { get; set; } = "";
+    /// <summary>Đơn vị tính.</summary>
+    public string UnitCode { get; set; } = "";
+    /// <summary>Số lượng.</summary>
+    public double Qty { get; set; }
+    /// <summary>Giá trị quy đổi.</summary>
+    public double ValConvert { get; set; } = 1;
+    /// <summary>Loại SP: 0=Khuyến mại, 1=Sản xuất.</summary>
+    public string FlagProduct { get; set; } = "1";
+    /// <summary>Trạng thái dòng chi tiết.</summary>
+    public string FOutStatusDtl { get; set; } = "PENDING";
+    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Cấu hình chế độ kỹ thuật viên hỗ trợ — port 1:1 ModeSupporter.cs.</summary>
+public class ModeSupporterConfig : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã tham số.</summary>
+    public string ParamCode { get; set; } = "";
+    /// <summary>Mô tả tham số.</summary>
+    public string ParamDesc { get; set; } = "";
+    /// <summary>Giá trị tham số.</summary>
+    public string ParamValue { get; set; } = "";
+    /// <summary>Mật khẩu xác thực Mode Supporter.</summary>
+    public string SupporterPassword { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Cờ hoạt động.</summary>
+    public string FlagActive { get; set; } = "1";
+}
+
+/// <summary>Tổng hợp điểm tích lũy StorePoint — port 1:1 RptSvND_StorePoint.cs (24 cột).</summary>
+public class RptSvNDStorePoint : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Số điện thoại người dùng.</summary>
+    public string PhoneNumber { get; set; } = "";
+    /// <summary>Mã chương trình hệ thống sinh.</summary>
+    public string ProgramNoSys { get; set; } = "";
+    /// <summary>OrgID của chương trình.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Mã chương trình tích điểm.</summary>
+    public string ProgramNo { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>ID người dùng.</summary>
+    public string UserID { get; set; } = "";
+    /// <summary>Tổng số điểm đã tích.</summary>
+    public double TotalValPoint { get; set; }
+    /// <summary>Tổng số điểm đã sử dụng.</summary>
+    public double TotalValPointUsed { get; set; }
+    /// <summary>Tổng số điểm hết hạn.</summary>
+    public double TotalValPointExpired { get; set; }
+    /// <summary>Tổng số điểm khả dụng.</summary>
+    public double TotalValPointAvail { get; set; }
+    /// <summary>Hạn sử dụng điểm.</summary>
+    public string ExpiryDTime { get; set; } = "";
+    /// <summary>Cờ hoạt động.</summary>
+    public string FlagActive { get; set; } = "1";
+    /// <summary>Cờ quà tặng (1=có chương trình đổi quà, 0=không).</summary>
+    public string FlagGift { get; set; } = "1";
+    /// <summary>Mã số thuế doanh nghiệp.</summary>
+    public string MST { get; set; } = "";
+    /// <summary>Tên doanh nghiệp.</summary>
+    public string NNTFullName { get; set; } = "";
+    /// <summary>Đường dẫn logo doanh nghiệp.</summary>
+    public string NNTLogoFilePath { get; set; } = "";
+    /// <summary>Mã sản phẩm.</summary>
+    public string ProductID { get; set; } = "";
+    /// <summary>Mã ProductCode.</summary>
+    public string ProductCode { get; set; } = "";
+    /// <summary>OrgID sản phẩm.</summary>
+    public string OrgID_PD { get; set; } = "";
+    /// <summary>Số bảo hành.</summary>
+    public string WarrantyNo { get; set; } = "";
+    /// <summary>Thời điểm kích hoạt bảo hành.</summary>
+    public string WarrantyDTimeUTC { get; set; } = "";
+    /// <summary>Người kích hoạt.</summary>
+    public string WarrantyBy { get; set; } = "";
+    /// <summary>Ghi chú.</summary>
+    public string Remark { get; set; } = "";
+    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Chi tiết giao dịch tích điểm — port 1:1 RptSvND_StorePointDtl.cs (18 cột).</summary>
+public class RptSvNDStorePointDtl : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Số điện thoại người dùng.</summary>
+    public string PhoneNumber { get; set; } = "";
+    /// <summary>Mã chương trình hệ thống sinh.</summary>
+    public string ProgramNoSys { get; set; } = "";
+    /// <summary>OrgID của chương trình.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>ID sản phẩm.</summary>
+    public string ProductID { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Số thứ tự kích hoạt bảo hành.</summary>
+    public string WarrantyNo { get; set; } = "";
+    /// <summary>Thời điểm kích hoạt.</summary>
+    public string WarrantyDTimeUTC { get; set; } = "";
+    /// <summary>Người kích hoạt.</summary>
+    public string WarrantyBy { get; set; } = "";
+    /// <summary>Tọa độ vĩ độ GPS.</summary>
+    public string WarrantyGPSLat { get; set; } = "";
+    /// <summary>Tọa độ kinh độ GPS.</summary>
+    public string WarrantyGPSLong { get; set; } = "";
+    /// <summary>Số điểm tích được.</summary>
+    public double ValPoint { get; set; }
+    /// <summary>Nội dung giao dịch.</summary>
+    public string ContentType { get; set; } = "";
+    /// <summary>Mã chương trình tích điểm người dùng.</summary>
+    public string mlp_ProgramNo { get; set; } = "";
+    /// <summary>Mã sản phẩm người dùng.</summary>
+    public string mlpdl_ProductCodeUser { get; set; } = "";
+    /// <summary>Tên sản phẩm.</summary>
+    public string mlpdl_ProductName { get; set; } = "";
+    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Phiếu đổi điểm quà tặng — port 1:1 RptSvND_ExchangePoint.cs (17 cột).</summary>
+public class RptSvNDExchangePoint : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã phiếu đổi điểm.</summary>
+    public string ExchangeNo { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Số điện thoại người đổi điểm.</summary>
+    public string PhoneNumber { get; set; } = "";
+    /// <summary>ID người dùng.</summary>
+    public string UserID { get; set; } = "";
+    /// <summary>Tổng số điểm đã quy đổi.</summary>
+    public double ValUsedPoint { get; set; }
+    /// <summary>Mã số thuế doanh nghiệp.</summary>
+    public string MST { get; set; } = "";
+    /// <summary>Tên doanh nghiệp.</summary>
+    public string NNTFullName { get; set; } = "";
+    /// <summary>Nội dung đổi điểm.</summary>
+    public string ContentType { get; set; } = "Sử dụng điểm để đổi quà tặng";
+    /// <summary>Thời gian tạo UTC.</summary>
+    public string CreateDTimeUTC { get; set; } = "";
+    /// <summary>Người tạo.</summary>
+    public string CreateBy { get; set; } = "";
+    /// <summary>Thời gian cập nhật UTC.</summary>
+    public string LUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật.</summary>
+    public string LUBy { get; set; } = "";
+    /// <summary>Cờ hoạt động.</summary>
+    public string FlagActive { get; set; } = "1";
+    /// <summary>Ghi chú.</summary>
+    public string Remark { get; set; } = "";
+    /// <summary>Thời gian cập nhật log UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật log.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Sản phẩm quà tặng quy đổi điểm — port 1:1 RptSvND_ExchangePointInstProduct.cs.</summary>
+public class RptSvNDExchangePointInstProduct : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã phiếu đổi điểm.</summary>
+    public string ExchangeNo { get; set; } = "";
+    /// <summary>Mã sản phẩm quà tặng.</summary>
+    public string ProductCode { get; set; } = "";
+    /// <summary>OrgID sản phẩm.</summary>
+    public string OrgID_PD { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Số lượng quà quy đổi.</summary>
+    public double Qty { get; set; }
+    /// <summary>Số điểm quy đổi.</summary>
+    public double ValPoint { get; set; }
+    /// <summary>Mã sản phẩm người dùng.</summary>
+    public string peppdt_ProductCodeUser { get; set; } = "";
+    /// <summary>Tên sản phẩm quà tặng.</summary>
+    public string peppdt_ProductName { get; set; } = "";
+    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Chương trình trừ điểm khi đổi quà — port 1:1 RptSvND_ExchangePointInstProgram.cs.</summary>
+public class RptSvNDExchangePointInstProgram : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã phiếu đổi điểm.</summary>
+    public string ExchangeNo { get; set; } = "";
+    /// <summary>Mã chương trình hệ thống.</summary>
+    public string ProgramNoSys { get; set; } = "";
+    /// <summary>OrgID chương trình.</summary>
+    public string OrgID_PG { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Số điểm sử dụng từ chương trình.</summary>
+    public double ValPoint { get; set; }
+    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Tiêu chuẩn đánh giá sản phẩm — port 1:1 Mst_RatingStandard.cs (11 cột).</summary>
+public class MstRatingStandard : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã tiêu chuẩn đánh giá.</summary>
+    public string RateStandardNo { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Tên tiêu chuẩn đánh giá.</summary>
+    public string RateStandardName { get; set; } = "";
+    /// <summary>Mô tả tiêu chuẩn.</summary>
+    public string RateStandardDesc { get; set; } = "";
+    /// <summary>Mã sản phẩm gắn tiêu chuẩn.</summary>
+    public string ProductCode { get; set; } = "";
+    /// <summary>OrgID sản phẩm.</summary>
+    public string OrgID_PD { get; set; } = "";
+    /// <summary>Trọng số điểm của tiêu chuẩn.</summary>
+    public double PointValue { get; set; } = 1;
+    /// <summary>Ghi chú.</summary>
+    public string Remark { get; set; } = "";
+    /// <summary>Cờ hoạt động.</summary>
+    public string FlagActive { get; set; } = "1";
+    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Tổng hợp đánh giá sản phẩm — port 1:1 RptSvND_ProductRating.cs (16 cột).</summary>
+public class RptSvNDProductRating : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã sản phẩm.</summary>
+    public string ProductCode { get; set; } = "";
+    /// <summary>OrgID sản phẩm.</summary>
+    public string OrgID_PD { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã sản phẩm người dùng.</summary>
+    public string ProductCodeUser { get; set; } = "";
+    /// <summary>Tên sản phẩm.</summary>
+    public string ProductName { get; set; } = "";
+    /// <summary>Ảnh sản phẩm.</summary>
+    public string ProductImagePath { get; set; } = "";
+    /// <summary>Tổng số lượt đánh giá.</summary>
+    public int RatingQty { get; set; }
+    /// <summary>Điểm đánh giá trung bình.</summary>
+    public double RatingTotalValue { get; set; }
+    /// <summary>Thời gian tạo UTC.</summary>
+    public string CreateDTimeUTC { get; set; } = "";
+    /// <summary>Người tạo.</summary>
+    public string CreateBy { get; set; } = "";
+    /// <summary>Thời gian cập nhật UTC.</summary>
+    public string LUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật.</summary>
+    public string LUBy { get; set; } = "";
+    /// <summary>Ghi chú.</summary>
+    public string Remark { get; set; } = "";
+    /// <summary>Cờ hoạt động.</summary>
+    public string FlagActive { get; set; } = "1";
+    /// <summary>Thời gian cập nhật log UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật log.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Lịch sử lần đánh giá sản phẩm — port 1:1 RptSvND_RatingTimes.cs (24 cột).</summary>
+public class RptSvNDRatingTimes : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã lần đánh giá.</summary>
+    public string RatingNo { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã sản phẩm.</summary>
+    public string ProductCode { get; set; } = "";
+    /// <summary>OrgID sản phẩm.</summary>
+    public string OrgID_PD { get; set; } = "";
+    /// <summary>Mã sản phẩm người dùng.</summary>
+    public string ProductCodeUser { get; set; } = "";
+    /// <summary>Tên sản phẩm.</summary>
+    public string ProductName { get; set; } = "";
+    /// <summary>Ảnh sản phẩm.</summary>
+    public string ProductImagePath { get; set; } = "";
+    /// <summary>ID người dùng đánh giá.</summary>
+    public string UserID { get; set; } = "";
+    /// <summary>ID tài khoản.</summary>
+    public string AccountId { get; set; } = "";
+    /// <summary>Avatar người đánh giá.</summary>
+    public string UserAvatar { get; set; } = "";
+    /// <summary>Tên người đánh giá.</summary>
+    public string UserName { get; set; } = "";
+    /// <summary>Điểm đánh giá tổng của lần đánh giá.</summary>
+    public double RatingTotalValue { get; set; }
+    /// <summary>Nội dung nhận xét.</summary>
+    public string Comment { get; set; } = "";
+    /// <summary>Thời gian tạo UTC.</summary>
+    public string CreateDTimeUTC { get; set; } = "";
+    /// <summary>Người tạo.</summary>
+    public string CreateBy { get; set; } = "";
+    /// <summary>Thời gian cập nhật UTC.</summary>
+    public string LUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật.</summary>
+    public string LUBy { get; set; } = "";
+    /// <summary>Cờ hoạt động.</summary>
+    public string FlagActive { get; set; } = "1";
+    /// <summary>Ghi chú.</summary>
+    public string Remark { get; set; } = "";
+    /// <summary>Thời gian cập nhật log UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật log.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Điểm đánh giá chi tiết theo từng tiêu chuẩn — port 1:1 RptSvND_RatingTimesInstStandard.cs.</summary>
+public class RptSvNDRatingTimesInstStandard : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã lần đánh giá.</summary>
+    public string RatingNo { get; set; } = "";
+    /// <summary>Mã tiêu chuẩn đánh giá.</summary>
+    public string RateStandardNo { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Số điểm chấm cho tiêu chuẩn.</summary>
+    public double RatingStandardValue { get; set; }
+    /// <summary>Tên tiêu chuẩn.</summary>
+    public string mrsd_RateStandardName { get; set; } = "";
+    /// <summary>Trọng số tiêu chuẩn.</summary>
+    public double mrsipd_PointValue { get; set; } = 1;
+    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Chủ đề thông báo đăng ký của người dùng — port 1:1 RptSvND_UserRegisterTopic.cs.</summary>
+public class RptSvNDUserRegisterTopic : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>ID đăng ký chủ đề.</summary>
+    public string RegisterTopicID { get; set; } = "";
+    /// <summary>ID người dùng.</summary>
+    public string UserID { get; set; } = "";
+    /// <summary>Loại chủ đề (WARRANTY | PROMO | SYSTEM).</summary>
+    public string TopicType { get; set; } = "";
+    /// <summary>Giá trị dữ liệu 1.</summary>
+    public string DataValue1 { get; set; } = "";
+    /// <summary>Giá trị dữ liệu 2.</summary>
+    public string DataValue2 { get; set; } = "";
+    /// <summary>Khóa chủ đề FCM/Notify.</summary>
+    public string TopicKey { get; set; } = "";
+    /// <summary>Mã chủ đề hệ thống.</summary>
+    public string rsndurt_TopicID { get; set; } = "";
+    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Thông báo cập nhật phiên bản ứng dụng — port 1:1 Mst_NotifyUpdVersion.cs.</summary>
+public class MstNotifyUpdVersion : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã thông báo.</summary>
+    public string NotifyNo { get; set; } = "";
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Tên thông báo.</summary>
+    public string NotifyName { get; set; } = "";
+    /// <summary>Nội dung thông báo cập nhật.</summary>
+    public string NotifyContent { get; set; } = "";
+    /// <summary>Đường dẫn tải phiên bản mới.</summary>
+    public string LinkUpdUrl { get; set; } = "";
+    /// <summary>Phiên bản tối thiểu bắt buộc.</summary>
+    public string MinVersion { get; set; } = "1.0.0";
+    /// <summary>Phiên bản mới nhất hiện có.</summary>
+    public string LatestVersion { get; set; } = "2.1.0";
+    /// <summary>Cờ có phiên bản mới (1/0).</summary>
+    public string FlagNewVersion { get; set; } = "0";
+    /// <summary>Cờ bắt buộc cập nhật (1/0).</summary>
+    public string FlagForcedUpdate { get; set; } = "0";
+    /// <summary>Cờ bắt buộc cập nhật ngay (1/0).</summary>
+    public string FlagStrongForcedUpdate { get; set; } = "0";
+    /// <summary>Cờ hoạt động.</summary>
+    public string FlagActive { get; set; } = "1";
+    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
+}
+
+/// <summary>Nhật ký lượt tra cứu tem điện tử eTEM — port 1:1 Rpt_Inv_InventoryVerifiedIDForSearchQueryCount.cs.</summary>
+public class EltsEtemQueryLog : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã tra cứu eTEM.</summary>
+    public string TrackingCode { get; set; } = "";
+    /// <summary>Mã tem IDNo.</summary>
+    public string IDNo { get; set; } = "";
+    /// <summary>Số điện thoại người tra cứu.</summary>
+    public string PhoneNumber { get; set; } = "";
+    /// <summary>ID người dùng tra cứu.</summary>
+    public string UserID { get; set; } = "";
+    /// <summary>Tọa độ kinh độ.</summary>
+    public string MapLongitude { get; set; } = "";
+    /// <summary>Tọa độ vĩ độ.</summary>
+    public string MapLatitude { get; set; } = "";
+    /// <summary>Vị trí địa lý.</summary>
+    public string Location { get; set; } = "";
+    /// <summary>Số lần tra cứu.</summary>
+    public int QueryCount { get; set; } = 1;
+    /// <summary>Mã Network.</summary>
+    public string NetworkID { get; set; } = "";
+    /// <summary>Mã OrgID.</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Thời gian tạo UTC.</summary>
+    public string CreateDTimeUTC { get; set; } = "";
+    /// <summary>Thời gian cập nhật UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+}
+

@@ -41,6 +41,25 @@ public static class MgErr
     public const string InBrand_BlockNotFound = "ErroriNOSInBrand.Map_Block_NotFound";
     public const string InBrand_DeviceNotFound = "ErridInBrand.Mst_Device_NotFound";
     public const string InBrand_NetworkNotFound = "ErridInBrand.MstSv_Mst_Network_NotFound";
+
+    // Wave 2: EQRController & QRBrandController errors
+    public const string GenTimes_NotFound = "ErroriNOSInBrand.Inv_GenTimes_NotFound";
+    public const string InvID_AddMultiFailed = "ErroriNOSInBrand.Inv_InventoryVerifiedID_AddMultiFailed";
+    public const string Box_NotFound = "ErroriNOSInBrand.Box_NotFound";
+    public const string InvID_ListEmpty = "ErroriNOSInBrand.InvID_ListEmpty";
+    public const string InvID_NotIN = "ErroriNOSInBrand.InvID_NotIN";
+    public const string InvID_NotFound = "ErroriNOSInBrand.InvID_NotFound";
+    public const string Pack_Block_SamePrd_NotFound = "ErridInBrand.WAS_Pack_Block_SamePrd_Get";
+    public const string Pack_Block_MixPrd_NotFound = "ErridInBrand.WAS_Pack_Block_MixPrd_Get";
+    public const string FrmOut_NotFound = "ErridInBrand.WAS_InvF_FrmOut_Get";
+    public const string FrmOut_InvalidStatus = "ErridInBrand.WAS_InvF_FrmOut_UpdateStatus";
+    public const string ModeSupporter_InvalidPassword = "WAS_ModeSupporter_CheckInfo";
+    public const string StorePoint_NotFound = "ErridInBrand.WAS_RptSvND_StorePoint_Get";
+    public const string ExchangePoint_NotFound = "ErridInBrand.WAS_RptSvND_ExchangePoint_Get";
+    public const string ProductRating_NotFound = "ErridInBrand.WAS_RptSvND_ProductRating_Get";
+    public const string RatingTimes_NotFound = "ErridInBrand.WAS_RptSvND_RatingTimes_Update";
+    public const string ProductionSession_Invalid = "ErroriNOSDMS.WAS_Inbrand_InvF_ProductionSession_Add";
+    public const string BlockBySession_Invalid = "ErroriNOSDMS.WAS_Map_BlockBySession_Add";
 }
 
 /// <summary>Port 1:1 JsonResult.cs — FieldError.</summary>
@@ -348,6 +367,9 @@ public class MgRQ_Inv_GenTimes : MgWARQBase
     public string? genTimesNo { get; set; }
     public string? productCode { get; set; }
     public string? qrType { get; set; }
+    public string? status { get; set; }
+    public string? fromDate { get; set; }
+    public string? toDate { get; set; }
     public string? Rt_Cols_Inv_GenTimes { get; set; }
 }
 
@@ -356,13 +378,23 @@ public class MgRQ_Inv_InventoryVerifiedID : MgWARQBase
     public string? IDNo { get; set; }
     public string? BoxNo { get; set; }
     public string? CanNo { get; set; }
+    public string? PalletNo { get; set; }
+    public string? GenTimesNo { get; set; }
     public string? ProductCode { get; set; }
+    public string? CustomerCode { get; set; }
+    public string? Status { get; set; }
+    public string? FromDate { get; set; }
+    public string? ToDate { get; set; }
     public string? ObjectMixCode { get; set; }
     public string? ObjectQRMix { get; set; }
     public string? InvOutCode { get; set; }
     public string? InvCode { get; set; }
     public string? Keyword { get; set; }
+    public string? ProductCodeCombo { get; set; }
+    public string? strProductionDTimeUTC { get; set; }
+    public string? ProductionDTimeUTC { get; set; }
     public string? strLstInvInventoryVerifiedID { get; set; }
+    public string? lst_InventoryVerifiedID { get; set; }
     public List<InvInventoryVerifiedID>? Lst_Inv_InventoryVerifiedID { get; set; }
 }
 
@@ -379,6 +411,8 @@ public class MgRQ_Inv_InventoryVerifiedID_OutInv : MgWARQBase
     public string? ShiftInCode { get; set; }
     public string? ProductionLotNo { get; set; }
     public string? ProductCode { get; set; }
+    public string? BoxNo { get; set; }
+    public string? BlockNo { get; set; }
     public string? PlateNo { get; set; }
     public string? MoocNo { get; set; }
     public string? DriverName { get; set; }
@@ -398,7 +432,11 @@ public class MgRQ_Inv_InventoryVerifiedID_OutInv : MgWARQBase
     public string? datefrom { get; set; }
     public string? dateto { get; set; }
     public string? strLstInvInventoryVerifiedID { get; set; }
+    public string? lst_InventoryVerifiedID { get; set; }
+    public string? lst_InvVerifiedIDInOut { get; set; }
+    public string? lst_InventoryGenBox { get; set; }
     public List<InvInventoryVerifiedID>? Lst_Inv_InventoryVerifiedID { get; set; }
+    public List<InvVerifiedIDInOut>? Lst_Inv_VerifiedIDInOut { get; set; }
 }
 
 public class MgRQ_Inv_InvVerifiedID_ActivateSales : MgWARQBase
@@ -469,16 +507,21 @@ public class MgRQ_Map_ID_RFId : MgWARQBase
 {
     public string? strRQ_Map_ID_RFId { get; set; }
     public string? ShiftCode { get; set; }
+    public string? IDNo { get; set; }
+    public string? RFId { get; set; }
     public List<MapIDRFId>? Lst_Map_ID_RFId { get; set; }
 }
 
 public class MgRQ_InvF_BrokenStamp : MgWARQBase
 {
+    public string? IF_BSNo { get; set; }
     public string? brokenStampNo { get; set; }
+    public string? workShopCode { get; set; }
     public string? invCode { get; set; }
     public string? productCode { get; set; }
     public string? strRQ_InvF_BrokenStamp { get; set; }
     public InvFBrokenStamp? InvF_BrokenStamp { get; set; }
+    public List<InvFBrokenStampDtl>? Lst_InvF_BrokenStampDtl { get; set; }
     public List<string>? Lst_IDNo { get; set; }
 }
 
@@ -493,4 +536,191 @@ public class MgRQ_Device : MgWARQBase
 {
     public string? DeviceID { get; set; }
     public string? NetworkIDFilter { get; set; }
+}
+
+// ============================================================================
+// Wave 2: EQRController & QRBrandController RQ DTOs
+// ============================================================================
+
+public class MgRQ_Inv_InvVerifiedID_GetStatusQR : MgWARQBase
+{
+    public string? IDNo { get; set; }
+    public string? BoxNo { get; set; }
+    public string? PalletNo { get; set; }
+    public string? ObjectMixCode { get; set; }
+    public string? ObjectQRMix { get; set; }
+}
+
+public class MgRQ_Mst_NNT : MgWARQBase
+{
+    public string? MST { get; set; }
+    public string? DLCode { get; set; }
+    public string? nntKeyword { get; set; }
+}
+
+public class MgRQ_Invoice_Invoice : MgWARQBase
+{
+    public string? invoiceCode { get; set; }
+    public string? CustomerCode { get; set; }
+    public string? FromDate { get; set; }
+    public string? ToDate { get; set; }
+    public InvoiceInvoice? Invoice_Invoice { get; set; }
+}
+
+public class MgRQ_DVP_Pack_Block_SamePrd : MgWARQBase
+{
+    public string? IDNo { get; set; }
+    public string? BlockNo { get; set; }
+    public string? BoxNo { get; set; }
+    public string? ProductCode { get; set; }
+    public string? InvCode { get; set; }
+    public double? Qty { get; set; }
+    public string? strRQ_Pack_Block_SamePrd { get; set; }
+    public DvpPackBlockSamePrd? Pack_Block_SamePrd { get; set; }
+    public List<DvpPackIdInBox>? Lst_Pack_IDInBox { get; set; }
+}
+
+public class MgRQ_DVP_Pack_Block_MixPrd : MgWARQBase
+{
+    public string? IDNo { get; set; }
+    public string? BlockMixNo { get; set; }
+    public string? BoxNo { get; set; }
+    public string? InvCode { get; set; }
+    public string? strRQ_Pack_Block_MixPrd { get; set; }
+    public DvpPackBlockMixPrd? Pack_Block_MixPrd { get; set; }
+    public List<DvpPackIdInBox>? Lst_Pack_IDInBlockMixPrd { get; set; }
+}
+
+public class MgRQ_DVP_Inv_StampGeneral_OutInv : MgWARQBase
+{
+    public string? MST { get; set; }
+    public string? IF_InvOutNo_User { get; set; }
+    public string? IF_InvOutNo { get; set; }
+    public string? InvOutType { get; set; }
+    public string? InvCodeOut { get; set; }
+    public string? LotNo { get; set; }
+    public string? CustomerCode { get; set; }
+    public string? InvOutDTime { get; set; }
+    public string? Remark { get; set; }
+    public string? ProductCode { get; set; }
+    public string? AreaCode { get; set; }
+    public string? lst_InvStampGeneral { get; set; }
+    public string? lst_InvStampGeneralInOut { get; set; }
+    public string? lst_InvInventoryGenBox { get; set; }
+    public InvVerifiedIDInOut? Inv_StampGeneralInOut { get; set; }
+    public List<InvVerifiedIDInOut>? Lst_Inv_StampGeneralInOut { get; set; }
+    public List<InvInventoryVerifiedID>? Lst_Inv_StampGeneral { get; set; }
+}
+
+public class MgRQ_DVP_InvF_InventoryOut : MgWARQBase
+{
+    public string? strRQ_InvF_InventoryOut { get; set; }
+    public InvFInventoryOut? InvF_InventoryOut { get; set; }
+    public List<InvFInventoryOutDtl>? Lst_InvF_InventoryOutDtl { get; set; }
+    public List<InvFInventoryOutInstSerial>? Lst_InvF_InventoryOutInstSerial { get; set; }
+}
+
+public class MgRQ_InvF_ProductionSession : MgWARQBase
+{
+    public string? strRQ_InvF_ProductionSession { get; set; }
+    public InvFProductionSession? InvF_ProductionSession { get; set; }
+    public List<InvFProductionSessionDtl>? Lst_InvF_ProductionSessionDtl { get; set; }
+    public List<InvFProductionSessionDtl>? Lst_InvF_ProductionSessionInst { get; set; }
+}
+
+public class MgRQ_Map_BlockBySession : MgWARQBase
+{
+    public string? strRQ_Map_BlockBySession { get; set; }
+    public MapBlockBySession? Map_BlockBySession { get; set; }
+    public List<MapIdInBlockBySession>? Lst_Map_IDInBlockBySession { get; set; }
+}
+
+public class MgRQ_ModeSupporter : MgWARQBase
+{
+    public string? strRQ_ModeSupporter { get; set; }
+    public string? SupporterPassword { get; set; }
+    public ModeSupporterConfig? ModeSupporter { get; set; }
+}
+
+public class MgRQ_InvF_FrmOut : MgWARQBase
+{
+    public string? FromDTime { get; set; }
+    public string? ToDTime { get; set; }
+    public string? FOutStatus { get; set; }
+    public string? IF_FONo { get; set; }
+    public string? ProductCodeUser { get; set; }
+    public string? strRQ_InvF_FrmOut { get; set; }
+    public InvFFrmOut? InvF_FrmOut { get; set; }
+    public List<InvFFrmOutDtl>? Lst_InvF_FrmOutDtl { get; set; }
+}
+
+public class MgRQ_RptSvND_StorePoint : MgWARQBase
+{
+    public string? UserId { get; set; }
+    public string? PhoneNumber { get; set; }
+    public string? ProgramNoSys { get; set; }
+    public RptSvNDStorePoint? RptSvND_StorePoint { get; set; }
+}
+
+public class MgRQ_RptSvND_ExchangePoint : MgWARQBase
+{
+    public string? UserId { get; set; }
+    public string? ExchangeNo { get; set; }
+    public RptSvNDExchangePoint? RptSvND_ExchangePoint { get; set; }
+}
+
+public class MgRQ_Mst_RatingStandard : MgWARQBase
+{
+    public string? ProductCode { get; set; }
+    public string? OrgID_PD { get; set; }
+}
+
+public class MgRQ_RptSvND_ProductRating : MgWARQBase
+{
+    public string? UserId { get; set; }
+    public string? ProductCode { get; set; }
+    public string? OrgID_PD { get; set; }
+}
+
+public class MgRQ_RptSvND_RatingTimes : MgWARQBase
+{
+    public string? UserId { get; set; }
+    public string? UserAvatar { get; set; }
+    public string? UserName { get; set; }
+    public string? RatingNo { get; set; }
+    public string? ProductCode { get; set; }
+    public string? OrgID_PD { get; set; }
+    public double? RatingTotalValue { get; set; }
+    public string? Comment { get; set; }
+    public string? Remark { get; set; }
+    public string? strRatingTimes { get; set; }
+    public string? lst_RatingTimesInstStandard { get; set; }
+    public RptSvNDRatingTimes? RptSvND_RatingTimes { get; set; }
+    public List<RptSvNDRatingTimesInstStandard>? Lst_RptSvND_RatingTimesInstStandard { get; set; }
+}
+
+public class MgRQ_ELTS_eTEM_Search : MgWARQBase
+{
+    public string? URI { get; set; }
+    public string? ProdID { get; set; }
+    public string? PIN { get; set; }
+    public string? Box { get; set; }
+    public string? Carton { get; set; }
+    public string? tx { get; set; }
+    public string? PhoneNumber { get; set; }
+    public string? MapLongitude { get; set; }
+    public string? MapLatitude { get; set; }
+    public string? Location { get; set; }
+    public string? FlagIncreaseQueryCount { get; set; }
+    public string? UserID { get; set; }
+}
+
+public class MgRQ_RptSvND_UserRegisterTopic : MgWARQBase
+{
+    public string? UserID { get; set; }
+}
+
+public class MgRQ_Mst_NotifyUpdVersion : MgWARQBase
+{
+    public string? NotifyNo { get; set; }
 }

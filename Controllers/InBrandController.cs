@@ -16,15 +16,46 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
 
     // ─── Trang quản trị / tra cứu trực quan Razor View ───
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? q, string? boxNo, string? status)
     {
-        ViewBag.Stamps = await Db.InvInventoryVerifiedIDs.OrderByDescending(x => x.Id).Take(40).ToListAsync();
-        ViewBag.BoxMaps = await Db.MapIDInBoxes.OrderByDescending(x => x.Id).Take(40).ToListAsync();
+        var qStamps = Db.InvInventoryVerifiedIDs.AsQueryable();
+        var qBoxes = Db.MapIDInBoxes.AsQueryable();
+        var qInOuts = Db.InvVerifiedIDInOuts.AsQueryable();
+        var qGen = Db.InvGenTimesList.AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var kw = $"%{q.Trim()}%";
+            qStamps = qStamps.Where(x => EF.Functions.Like(x.IDNo, kw) || EF.Functions.Like(x.ProductCode, kw) || EF.Functions.Like(x.mp_ProductName, kw) || EF.Functions.Like(x.BoxNo, kw));
+            qBoxes = qBoxes.Where(x => EF.Functions.Like(x.IDNo, kw) || EF.Functions.Like(x.BoxNo, kw) || EF.Functions.Like(x.ProductCode, kw));
+            qInOuts = qInOuts.Where(x => EF.Functions.Like(x.IVerifiedIDInOutNo, kw) || EF.Functions.Like(x.CustomerName, kw) || EF.Functions.Like(x.ProductCode, kw));
+            qGen = qGen.Where(x => EF.Functions.Like(x.GenTimesNo, kw) || EF.Functions.Like(x.ProductCode, kw));
+        }
+        if (!string.IsNullOrWhiteSpace(boxNo))
+        {
+            var b = boxNo.Trim();
+            qStamps = qStamps.Where(x => x.BoxNo == b);
+            qBoxes = qBoxes.Where(x => x.BoxNo == b);
+        }
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            var st = status.Trim().ToUpperInvariant();
+            if (st == "IN") qStamps = qStamps.Where(x => x.FlagUI == "1" && x.FlagSales != "1");
+            else if (st == "OUT") qStamps = qStamps.Where(x => x.FlagSales == "1");
+            else if (st == "NG") qStamps = qStamps.Where(x => x.FlagNG == "1");
+            qInOuts = qInOuts.Where(x => x.Status == st);
+        }
+
+        ViewBag.Q = q ?? "";
+        ViewBag.BoxNo = boxNo ?? "";
+        ViewBag.Status = status ?? "";
+        ViewBag.Stamps = await qStamps.OrderByDescending(x => x.Id).Take(40).ToListAsync();
+        ViewBag.BoxMaps = await qBoxes.OrderByDescending(x => x.Id).Take(40).ToListAsync();
         ViewBag.Blocks = await Db.MapBlocks.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.InOuts = await Db.InvVerifiedIDInOuts.OrderByDescending(x => x.Id).Take(30).ToListAsync();
+        ViewBag.InOuts = await qInOuts.OrderByDescending(x => x.Id).Take(30).ToListAsync();
         ViewBag.Pairs = await Db.MapStampPairHists.OrderByDescending(x => x.Id).Take(30).ToListAsync();
         ViewBag.Rfids = await Db.MapIDRFIds.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.GenTimes = await Db.InvGenTimesList.OrderByDescending(x => x.Id).Take(20).ToListAsync();
+        ViewBag.GenTimes = await qGen.OrderByDescending(x => x.Id).Take(20).ToListAsync();
         return View();
     }
 
@@ -267,8 +298,11 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
     private async Task<IActionResult> ProcessVerifiedIDOutAsync(MgRQ_Inv_InventoryVerifiedID_OutInv? bound, string refType, string actionName)
     {
         var rq = await ReadRequestOrBoundAsync(bound);
-        if (rq.Lst_Inv_InventoryVerifiedID == null && !string.IsNullOrWhiteSpace(rq.strLstInvInventoryVerifiedID))
-            rq.Lst_Inv_InventoryVerifiedID = TryDeserialize<List<InvInventoryVerifiedID>>(rq.strLstInvInventoryVerifiedID);
+        var rawStamps = rq.lst_InventoryVerifiedID ?? rq.strLstInvInventoryVerifiedID;
+        if (rq.Lst_Inv_InventoryVerifiedID == null && !string.IsNullOrWhiteSpace(rawStamps))
+            rq.Lst_Inv_InventoryVerifiedID = TryDeserialize<List<InvInventoryVerifiedID>>(rawStamps);
+        if (rq.Lst_Inv_VerifiedIDInOut == null && !string.IsNullOrWhiteSpace(rq.lst_InvVerifiedIDInOut))
+            rq.Lst_Inv_VerifiedIDInOut = TryDeserialize<List<InvVerifiedIDInOut>>(rq.lst_InvVerifiedIDInOut);
 
         var (token, netId, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
@@ -385,8 +419,9 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
     public async Task<IActionResult> WA_Inv_InvVerifiedID_OutGenInAndOutPrecheck(MgRQ_Inv_InventoryVerifiedID_OutInv? objRQ_Inv_InventoryVerifiedID_OutInv)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_Inv_InventoryVerifiedID_OutInv);
-        if (rq.Lst_Inv_InventoryVerifiedID == null && !string.IsNullOrWhiteSpace(rq.strLstInvInventoryVerifiedID))
-            rq.Lst_Inv_InventoryVerifiedID = TryDeserialize<List<InvInventoryVerifiedID>>(rq.strLstInvInventoryVerifiedID);
+        var rawStamps = rq.lst_InventoryVerifiedID ?? rq.strLstInvInventoryVerifiedID;
+        if (rq.Lst_Inv_InventoryVerifiedID == null && !string.IsNullOrWhiteSpace(rawStamps))
+            rq.Lst_Inv_InventoryVerifiedID = TryDeserialize<List<InvInventoryVerifiedID>>(rawStamps);
 
         var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
@@ -416,8 +451,9 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
     public async Task<IActionResult> WA_Inv_InvVerifiedID_CalcOutGenInAndOut(MgRQ_Inv_InventoryVerifiedID_OutInv? objRQ_Inv_InventoryVerifiedID_OutInv)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_Inv_InventoryVerifiedID_OutInv);
-        if (rq.Lst_Inv_InventoryVerifiedID == null && !string.IsNullOrWhiteSpace(rq.strLstInvInventoryVerifiedID))
-            rq.Lst_Inv_InventoryVerifiedID = TryDeserialize<List<InvInventoryVerifiedID>>(rq.strLstInvInventoryVerifiedID);
+        var rawStamps = rq.lst_InventoryVerifiedID ?? rq.strLstInvInventoryVerifiedID;
+        if (rq.Lst_Inv_InventoryVerifiedID == null && !string.IsNullOrWhiteSpace(rawStamps))
+            rq.Lst_Inv_InventoryVerifiedID = TryDeserialize<List<InvInventoryVerifiedID>>(rawStamps);
 
         var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
@@ -461,8 +497,9 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         var rq = await ReadRequestOrBoundAsync(bound);
         var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
-        var (ok, user) = await CheckAuthorizeAsync(token, orgId);
-        if (!ok) return AuthorizeFailedJson();
+        // Nguồn canonical InBrandController:1502/3237/12651 cho phép kích hoạt PIN công khai không bắt buộc Bearer login
+        var (ok, authUser) = await CheckAuthorizeAsync(token, orgId);
+        var user = ok ? authUser : (!string.IsNullOrWhiteSpace(rq.WAUserCode) ? rq.WAUserCode.Trim() : "public-pin");
 
         try
         {
@@ -502,8 +539,8 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         var rq = await ReadRequestOrBoundAsync(objRQ_InvID_UpdWarrantyDateStartFromPIN);
         var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
-        var (ok, user) = await CheckAuthorizeAsync(token, orgId);
-        if (!ok) return AuthorizeFailedJson();
+        var (ok, authUser) = await CheckAuthorizeAsync(token, orgId);
+        var user = ok ? authUser : (!string.IsNullOrWhiteSpace(rq.WAUserCode) ? rq.WAUserCode.Trim() : "public-pin");
 
         try
         {
@@ -597,7 +634,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         var rq = await ReadRequestOrBoundAsync(bound);
         var overrideStr = strJson ?? rq.strRQ_Map_IDInBox;
         if (!string.IsNullOrWhiteSpace(overrideStr))
-            rq = TryDeserialize<MgRQ_Map_IDInBox>(overrideStr) ?? rq;
+            rq = DeserializePreservingOuter(overrideStr, rq);
 
         var (token, netId, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
@@ -684,9 +721,9 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         var rq = await ReadRequestOrBoundAsync(bound);
         var overrideStr = strJson ?? rq.strRQ_Map_IDInBox;
         if (!string.IsNullOrWhiteSpace(overrideStr))
-            rq = TryDeserialize<MgRQ_Map_IDInBox>(overrideStr) ?? rq;
+            rq = DeserializePreservingOuter(overrideStr, rq);
 
-        var (token, _, orgId, _) = ExtractHeaders();
+        var (token, netId, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
         var (ok, user) = await CheckAuthorizeAsync(token, orgId);
         if (!ok) return AuthorizeFailedJson();
@@ -702,21 +739,46 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
             if (existing.Count == 0)
                 throw new MgBizException(MgErr.InBrand_BoxNotFound, $"Không tìm thấy thùng '{boxNo}'.");
 
+            var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
             var newItems = rq.Lst_Map_IDInBox ?? new();
+            foreach (var it in newItems)
+            {
+                var idCheck = (it.IDNo ?? "").Trim();
+                if (string.IsNullOrEmpty(idCheck)) continue;
+                var other = await Db.MapIDInBoxes.FirstOrDefaultAsync(x => x.IDNo == idCheck && x.FlagActive == "1" && x.BoxNo != boxNo);
+                if (other != null)
+                    throw new MgBizException(MgErr.InBrand_DuplicateIDInBox, $"Tem '{idCheck}' đã được ghép vào thùng khác '{other.BoxNo}'.", ("IDNo", idCheck), ("BoxNo", other.BoxNo));
+            }
             if (!precheckOnly && newItems.Count > 0)
             {
                 var now = NowUtcStr();
-                foreach (var old in existing) { old.FlagActive = "0"; old.LogLUDTimeUTC = now; old.LogLUBy = user; }
+                foreach (var old in existing)
+                {
+                    old.FlagActive = "0"; old.LogLUDTimeUTC = now; old.LogLUBy = actor;
+                    var oldStamp = await Db.InvInventoryVerifiedIDs.FirstOrDefaultAsync(s => s.IDNo == old.IDNo);
+                    if (oldStamp != null && oldStamp.BoxNo == boxNo)
+                    {
+                        oldStamp.BoxNo = ""; oldStamp.FlagBox = "0"; oldStamp.LogLUDTimeUTC = now; oldStamp.LogLUBy = actor;
+                    }
+                }
                 foreach (var it in newItems)
                 {
+                    var idNo = (it.IDNo ?? "").Trim();
+                    if (string.IsNullOrEmpty(idNo)) continue;
                     Db.MapIDInBoxes.Add(new MapIDInBox
                     {
-                        BoxNo = boxNo, IDNo = it.IDNo.Trim(), OrgID = orgId, NetworkID = "DEMO",
+                        BoxNo = boxNo, IDNo = idNo, OrgID = orgId, NetworkID = string.IsNullOrWhiteSpace(rq.NetworkID) ? netId : rq.NetworkID,
                         InvCode = string.IsNullOrWhiteSpace(it.InvCode) ? "KHO_TONG" : it.InvCode,
                         ProductCode = it.ProductCode ?? "", ProductCodeUser = it.ProductCodeUser ?? "",
                         ProductName = it.ProductName ?? "", FlagActive = "1", FlagReplace = "1",
-                        CreateTmpDTime = now, CreateTmpBy = user, MobileScanDTime = now, LogLUDTimeUTC = now, LogLUBy = user
+                        CreateTmpDTime = now, CreateTmpBy = actor, MobileScanDTime = now, LogLUDTimeUTC = now, LogLUBy = actor
                     });
+                    var stamp = await Db.InvInventoryVerifiedIDs.FirstOrDefaultAsync(s => s.IDNo == idNo);
+                    if (stamp != null)
+                    {
+                        stamp.BoxNo = boxNo; stamp.FlagBox = "1"; stamp.FlagMap = "1";
+                        stamp.MapBoxDTimeUTC = now; stamp.MapBoxBy = actor; stamp.LogLUDTimeUTC = now; stamp.LogLUBy = actor;
+                    }
                 }
                 await Db.SaveChangesAsync();
             }
@@ -779,7 +841,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         var rq = await ReadRequestOrBoundAsync(objRQ_Map_IDInBox);
         var overrideStr = strRQ_Map_IDInBox ?? rq.strRQ_Map_IDInBox;
         if (!string.IsNullOrWhiteSpace(overrideStr))
-            rq = TryDeserialize<MgRQ_Map_IDInBox>(overrideStr) ?? rq;
+            rq = DeserializePreservingOuter(overrideStr, rq);
 
         var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
@@ -863,11 +925,11 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
     // ========================================================================
     [HttpPost]
     public Task<IActionResult> WA_Inv_InvVerifiedID_OutGenInAndOut_Get(MgRQ_Inv_InventoryVerifiedID_OutInv? objRQ_Inv_InventoryVerifiedID_OutInv)
-        => QueryVerifiedIDInOutAsync(objRQ_Inv_InventoryVerifiedID_OutInv?.IVerifiedIDInOutNo, objRQ_Inv_InventoryVerifiedID_OutInv?.ProductCode, "OUTGENINOUT", objRQ_Inv_InventoryVerifiedID_OutInv, nameof(WA_Inv_InvVerifiedID_OutGenInAndOut_Get));
+        => QueryVerifiedIDInOutAsync(objRQ_Inv_InventoryVerifiedID_OutInv, "OUTGENINOUT", nameof(WA_Inv_InvVerifiedID_OutGenInAndOut_Get));
 
     [HttpPost]
     public Task<IActionResult> WA_Inv_InvVerifiedID_OutGenInAndOut_Search(MgRQ_Inv_InventoryVerifiedID_OutInv? objRQ_Inv_InventoryVerifiedID_OutInv)
-        => QueryVerifiedIDInOutAsync(objRQ_Inv_InventoryVerifiedID_OutInv?.IVerifiedIDInOutNo, objRQ_Inv_InventoryVerifiedID_OutInv?.ProductCode, null, objRQ_Inv_InventoryVerifiedID_OutInv, nameof(WA_Inv_InvVerifiedID_OutGenInAndOut_Search));
+        => QueryVerifiedIDInOutAsync(objRQ_Inv_InventoryVerifiedID_OutInv, null, nameof(WA_Inv_InvVerifiedID_OutGenInAndOut_Search));
 
     [HttpPost]
     public async Task<IActionResult> WA_Inv_InvVerifiedID_OutGenInAndOut_Upd(MgRQ_Inv_InventoryVerifiedID_OutInv? objRQ_Inv_InventoryVerifiedID_OutInv)
@@ -967,11 +1029,17 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
 
     [HttpPost]
     public Task<IActionResult> WA_Inv_InvVerifiedID_ActivateSales_Get(MgRQ_Inv_InvVerifiedID_ActivateSales? objRQ_Inv_InvVerifiedID_ActivateSales)
-        => QueryVerifiedIDInOutAsync(objRQ_Inv_InvVerifiedID_ActivateSales?.IVerifiedIDInOutNo, objRQ_Inv_InvVerifiedID_ActivateSales?.ProductCode, "ACTIVATESALES", objRQ_Inv_InvVerifiedID_ActivateSales, nameof(WA_Inv_InvVerifiedID_ActivateSales_Get));
+        => QueryActivateSalesAsync(objRQ_Inv_InvVerifiedID_ActivateSales, nameof(WA_Inv_InvVerifiedID_ActivateSales_Get));
 
     [HttpPost]
     public Task<IActionResult> WA_Inv_InvVerifiedID_ActivateSales_Search(MgRQ_Inv_InvVerifiedID_ActivateSales? objRQ_Inv_InvVerifiedID_ActivateSales)
-        => QueryVerifiedIDInOutAsync(objRQ_Inv_InvVerifiedID_ActivateSales?.IVerifiedIDInOutNo, objRQ_Inv_InvVerifiedID_ActivateSales?.ProductCode, "ACTIVATESALES", objRQ_Inv_InvVerifiedID_ActivateSales, nameof(WA_Inv_InvVerifiedID_ActivateSales_Search));
+        => QueryActivateSalesAsync(objRQ_Inv_InvVerifiedID_ActivateSales, nameof(WA_Inv_InvVerifiedID_ActivateSales_Search));
+
+    private async Task<IActionResult> QueryActivateSalesAsync(MgRQ_Inv_InvVerifiedID_ActivateSales? bound, string actionName)
+    {
+        var rq = await ReadRequestOrBoundAsync(bound);
+        return await QueryVerifiedIDInOutCoreAsync(rq.IVerifiedIDInOutNo, rq.ProductCode, "ACTIVATESALES", rq, actionName);
+    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Inv_InvVerifiedID_ActivateSales_Upd(MgRQ_Inv_InvVerifiedID_ActivateSales? objRQ_Inv_InvVerifiedID_ActivateSales)
@@ -998,9 +1066,14 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Inv_InvVerifiedID_ActivateSales_Upd), tid)); }
     }
 
-    private async Task<IActionResult> QueryVerifiedIDInOutAsync(string? no, string? productCode, string? refType, MgWARQBase? rqBase, string actionName)
+    private async Task<IActionResult> QueryVerifiedIDInOutAsync(MgRQ_Inv_InventoryVerifiedID_OutInv? bound, string? refType, string actionName)
     {
-        var rq = rqBase ?? new MgWARQBase();
+        var rq = await ReadRequestOrBoundAsync(bound);
+        return await QueryVerifiedIDInOutCoreAsync(rq.IVerifiedIDInOutNo, rq.ProductCode, refType, rq, actionName);
+    }
+
+    private async Task<IActionResult> QueryVerifiedIDInOutCoreAsync(string? no, string? productCode, string? refType, MgWARQBase rq, string actionName)
+    {
         var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
         var (ok, _) = await CheckAuthorizeAsync(token, orgId);
@@ -1011,7 +1084,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var q = Db.InvVerifiedIDInOuts.AsQueryable();
             if (!string.IsNullOrWhiteSpace(refType)) q = q.Where(x => x.RefType == refType);
-            if (!string.IsNullOrWhiteSpace(no)) q = q.Where(x => EF.Functions.Like(x.IVerifiedIDInOutNo, $"%{no.Trim()}%"));
+            if (!string.IsNullOrWhiteSpace(no)) q = q.Where(x => x.IVerifiedIDInOutNo == no.Trim());
             if (!string.IsNullOrWhiteSpace(productCode)) q = q.Where(x => x.ProductCode == productCode.Trim());
             var list = await q.OrderByDescending(x => x.Id).ToListAsync();
             var nos = list.Select(x => x.IVerifiedIDInOutNo).ToList();
@@ -1057,7 +1130,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_Map_StampPairHist);
         var raw = strRQ_Map_StampPairHist ?? rq.strRQ_Map_StampPairHist;
-        if (!string.IsNullOrWhiteSpace(raw)) rq = TryDeserialize<MgRQ_Map_StampPairHist>(raw) ?? rq;
+        if (!string.IsNullOrWhiteSpace(raw)) rq = DeserializePreservingOuter(raw, rq);
 
         var (token, netId, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
@@ -1124,7 +1197,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_Map_Block);
         var raw = strRQ_Map_Block ?? rq.strRQ_Map_Block;
-        if (!string.IsNullOrWhiteSpace(raw)) rq = TryDeserialize<MgRQ_Map_Block>(raw) ?? rq;
+        if (!string.IsNullOrWhiteSpace(raw)) rq = DeserializePreservingOuter(raw, rq);
 
         var (token, netId, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
@@ -1137,14 +1210,21 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
             var blk = rq.Map_Block ?? throw new MgBizException(MgErr.InBrand_InvalidInput, "Thiếu đối tượng Map_Block.");
             if (string.IsNullOrWhiteSpace(blk.BoxNo)) throw new MgBizException(MgErr.InBrand_InvalidInput, "Thiếu mã thùng BoxNo.");
 
+            var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
             var now = NowUtcStr();
             var existing = await Db.MapBlocks.FirstOrDefaultAsync(x => x.BoxNo == blk.BoxNo.Trim());
             if (existing != null)
             {
-                existing.ProductCode = string.IsNullOrWhiteSpace(blk.ProductCode) ? existing.ProductCode : blk.ProductCode;
-                existing.Qty = blk.Qty > 0 ? blk.Qty : existing.Qty;
-                existing.QtyVerified = (rq.Lst_Map_IDInBox?.Count ?? 0) > 0 ? rq.Lst_Map_IDInBox!.Count : blk.QtyVerified;
-                existing.LUDTimeUTC = now; existing.LUBy = user; existing.LogLUDTimeUTC = now; existing.LogLUBy = user;
+                if (!string.IsNullOrWhiteSpace(blk.ProductCode)) existing.ProductCode = blk.ProductCode;
+                if (!string.IsNullOrWhiteSpace(blk.InvCode)) existing.InvCode = blk.InvCode;
+                if (!string.IsNullOrWhiteSpace(blk.ShiftCode)) existing.ShiftCode = blk.ShiftCode;
+                if (!string.IsNullOrWhiteSpace(blk.LotCode)) existing.LotCode = blk.LotCode;
+                if (!string.IsNullOrWhiteSpace(blk.BlockType)) existing.BlockType = blk.BlockType;
+                if (!string.IsNullOrWhiteSpace(blk.BlockLocalID)) existing.BlockLocalID = blk.BlockLocalID;
+                if (!string.IsNullOrWhiteSpace(blk.Remark)) existing.Remark = blk.Remark;
+                if (blk.Qty > 0) existing.Qty = blk.Qty;
+                existing.QtyVerified = (rq.Lst_Map_IDInBox?.Count ?? 0) > 0 ? rq.Lst_Map_IDInBox!.Count : (blk.QtyVerified > 0 ? blk.QtyVerified : existing.QtyVerified);
+                existing.LUDTimeUTC = now; existing.LUBy = actor; existing.LogLUDTimeUTC = now; existing.LogLUBy = actor;
                 blk = existing;
             }
             else
@@ -1179,7 +1259,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_Map_Block);
         var raw = strRQ_Map_Block ?? rq.strRQ_Map_Block;
-        if (!string.IsNullOrWhiteSpace(raw)) rq = TryDeserialize<MgRQ_Map_Block>(raw) ?? rq;
+        if (!string.IsNullOrWhiteSpace(raw)) rq = DeserializePreservingOuter(raw, rq);
 
         var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
@@ -1194,12 +1274,18 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
                 ?? throw new MgBizException(MgErr.InBrand_BlockNotFound, $"Không tìm thấy block '{boxNo}'.");
             if (rq.Map_Block != null)
             {
+                if (!string.IsNullOrWhiteSpace(rq.Map_Block.ProductCode)) blk.ProductCode = rq.Map_Block.ProductCode;
+                if (!string.IsNullOrWhiteSpace(rq.Map_Block.InvCode)) blk.InvCode = rq.Map_Block.InvCode;
+                if (!string.IsNullOrWhiteSpace(rq.Map_Block.ShiftCode)) blk.ShiftCode = rq.Map_Block.ShiftCode;
+                if (!string.IsNullOrWhiteSpace(rq.Map_Block.LotCode)) blk.LotCode = rq.Map_Block.LotCode;
+                if (!string.IsNullOrWhiteSpace(rq.Map_Block.BlockLocalID)) blk.BlockLocalID = rq.Map_Block.BlockLocalID;
                 if (!string.IsNullOrWhiteSpace(rq.Map_Block.Remark)) blk.Remark = rq.Map_Block.Remark;
                 if (rq.Map_Block.Qty > 0) blk.Qty = rq.Map_Block.Qty;
                 if (!string.IsNullOrWhiteSpace(rq.Map_Block.BlockType)) blk.BlockType = rq.Map_Block.BlockType;
             }
+            var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
             var now = NowUtcStr();
-            blk.LUDTimeUTC = now; blk.LUBy = user; blk.LogLUDTimeUTC = now; blk.LogLUBy = user;
+            blk.LUDTimeUTC = now; blk.LUBy = actor; blk.LogLUDTimeUTC = now; blk.LogLUBy = actor;
             await Db.SaveChangesAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Map_Block = new[] { blk } }));
         }
@@ -1222,11 +1308,14 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var q = Db.InvFBrokenStamps.AsQueryable();
-            if (!string.IsNullOrWhiteSpace(rq.brokenStampNo)) q = q.Where(x => EF.Functions.Like(x.IF_BrokenStampNo, $"%{rq.brokenStampNo.Trim()}%"));
-            if (!string.IsNullOrWhiteSpace(rq.invCode)) q = q.Where(x => x.InvCode == rq.invCode.Trim());
-            if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => x.ProductCode == rq.productCode.Trim());
+            var bsNo = rq.IF_BSNo ?? rq.brokenStampNo;
+            if (!string.IsNullOrWhiteSpace(bsNo)) q = q.Where(x => x.IF_BSNo == bsNo.Trim());
+            var ws = rq.workShopCode ?? rq.invCode;
+            if (!string.IsNullOrWhiteSpace(ws)) q = q.Where(x => x.WorkShopCode == ws.Trim());
             var list = await q.OrderByDescending(x => x.Id).ToListAsync();
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_InvF_BrokenStamp = list }));
+            var nos = list.Select(x => x.IF_BSNo).ToList();
+            var dtls = await Db.InvFBrokenStampDtls.Where(d => nos.Contains(d.IF_BSNo)).ToListAsync();
+            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_InvF_BrokenStamp = list, Lst_InvF_BrokenStampDtl = dtls }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_InvF_BrokenStamp_Get), tid)); }
     }
@@ -1236,7 +1325,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_InvF_BrokenStamp);
         var raw = strRQ_InvF_BrokenStamp ?? rq.strRQ_InvF_BrokenStamp;
-        if (!string.IsNullOrWhiteSpace(raw)) rq = TryDeserialize<MgRQ_InvF_BrokenStamp>(raw) ?? rq;
+        if (!string.IsNullOrWhiteSpace(raw)) rq = DeserializePreservingOuter(raw, rq);
 
         var (token, netId, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
@@ -1246,27 +1335,39 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var hdr = rq.InvF_BrokenStamp ?? new InvFBrokenStamp { InvCode = rq.invCode ?? "KHO_TONG", ProductCode = rq.productCode ?? "" };
-            var ids = rq.Lst_IDNo ?? new();
+            var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
+            var hdr = rq.InvF_BrokenStamp ?? new InvFBrokenStamp { WorkShopCode = rq.workShopCode ?? rq.invCode ?? "KHO_TONG" };
+            var ids = (rq.Lst_InvF_BrokenStampDtl?.Select(d => d.IDNo) ?? rq.Lst_IDNo ?? Enumerable.Empty<string>())
+                .Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct().ToList();
             var now = NowUtcStr();
-            var no = string.IsNullOrWhiteSpace(hdr.IF_BrokenStampNo)
-                ? await NextSeqAsync("BrokenStampNo", "BRK")
-                : hdr.IF_BrokenStampNo.Trim();
+            var no = string.IsNullOrWhiteSpace(hdr.IF_BSNo)
+                ? await NextSeqAsync("IFBSNo", "BS")
+                : hdr.IF_BSNo.Trim();
 
-            hdr.Id = 0; hdr.IF_BrokenStampNo = no; hdr.NetworkID = netId; hdr.OrgID = orgId;
-            hdr.QtyBroken = ids.Count > 0 ? ids.Count : hdr.QtyBroken;
-            hdr.IDNoListJson = JsonSerializer.Serialize(ids);
-            hdr.Status = "APPROVE"; hdr.CreateDTimeUTC = now; hdr.CreateBy = user; hdr.LogLUDTimeUTC = now; hdr.LogLUBy = user;
+            hdr.Id = 0; hdr.IF_BSNo = no; hdr.NetworkID = netId; hdr.OrgID = orgId;
+            if (string.IsNullOrWhiteSpace(hdr.WorkShopCode)) hdr.WorkShopCode = rq.workShopCode ?? rq.invCode ?? "KHO_TONG";
+            hdr.QtyVerify = ids.Count > 0 ? ids.Count : hdr.QtyVerify;
+            if (hdr.Qty <= 0) hdr.Qty = hdr.QtyVerify;
+            hdr.IF_BSStatus = string.IsNullOrWhiteSpace(hdr.IF_BSStatus) ? "APPROVE" : hdr.IF_BSStatus;
+            hdr.CreateDTimeUTC = now; hdr.CreateBy = actor; hdr.LogLUDTimeUTC = now; hdr.LogLUBy = actor;
             Db.InvFBrokenStamps.Add(hdr);
+
+            var dtls = new List<InvFBrokenStampDtl>();
+            foreach (var idNo in ids)
+            {
+                var dtl = new InvFBrokenStampDtl { IF_BSNo = no, OrgID = orgId, IDNo = idNo, NetworkID = netId, LogLUDTimeUTC = now, LogLUBy = actor };
+                Db.InvFBrokenStampDtls.Add(dtl);
+                dtls.Add(dtl);
+            }
 
             // Đánh dấu FlagNG = "1" trên các tem bị hỏng
             if (ids.Count > 0)
             {
                 var stamps = await Db.InvInventoryVerifiedIDs.Where(x => ids.Contains(x.IDNo)).ToListAsync();
-                foreach (var s in stamps) { s.FlagNG = "1"; s.LogLUDTimeUTC = now; s.LogLUBy = user; }
+                foreach (var s in stamps) { s.FlagNG = "1"; s.Status = "NG"; s.LogLUDTimeUTC = now; s.LogLUBy = actor; }
             }
             await Db.SaveChangesAsync();
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_InvF_BrokenStamp = new[] { hdr } }));
+            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_InvF_BrokenStamp = new[] { hdr }, Lst_InvF_BrokenStampDtl = dtls }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_InvF_BrokenStamp_Save), tid)); }
     }
@@ -1279,7 +1380,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_Map_ID_RFId);
         var raw = strRQ_Map_ID_RFId ?? rq.strRQ_Map_ID_RFId;
-        if (!string.IsNullOrWhiteSpace(raw)) rq = TryDeserialize<MgRQ_Map_ID_RFId>(raw) ?? rq;
+        if (!string.IsNullOrWhiteSpace(raw)) rq = DeserializePreservingOuter(raw, rq);
 
         var (token, netId, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();

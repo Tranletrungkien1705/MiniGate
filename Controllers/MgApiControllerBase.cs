@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
@@ -49,6 +51,7 @@ public abstract class MgApiControllerBase(AppDbContext db, IConfiguration cfg) :
 
     protected (string? Token, string NetworkId, string OrgId, string AppVer) ExtractHeaders()
     {
+        if (Request == null) return (null, "DEMO", "1001", "");
         string? token = null;
         var auth = Request.Headers["Authorization"].FirstOrDefault();
         if (!string.IsNullOrEmpty(auth) && auth.StartsWith("Bearer ", StringComparison.Ordinal))
@@ -60,12 +63,15 @@ public abstract class MgApiControllerBase(AppDbContext db, IConfiguration cfg) :
         return (token, netId, orgId, appVer);
     }
 
+    private static readonly HttpClient JwksHttp = new() { Timeout = TimeSpan.FromSeconds(5) };
+    private static readonly ConcurrentDictionary<string, (DateTime FetchedAt, List<(string Kid, RSAParameters Params)> Keys)> JwksCache = new();
+
     /// <summary>
     /// Port 1:1 ApiControllerBase.CheckAuthorize (dòng 179-210).
     /// Hỗ trợ 3 nguồn token hợp lệ:
     /// 1) MbGAccessToken shortcut (phân biệt hoa/thường theo nguồn)
     /// 2) ApiClient.ApiKey đang hoạt động trong DB (vd gk_demo_mobile)
-    /// 3) JWT Bearer token từ MiniSSO (3 phần hợp lệ, có claim sub)
+    /// 3) JWT Bearer token từ MiniSSO: BẮT BUỘC verify chữ ký (RS256 JWKS / HS256 secret) &amp; exp/nbf.
     /// </summary>
     protected async Task<(bool Ok, string UserCode)> CheckAuthorizeAsync(string? token, string? orgId)
     {
@@ -85,30 +91,143 @@ public abstract class MgApiControllerBase(AppDbContext db, IConfiguration cfg) :
         if (client != null)
             return (true, client.Name);
 
-        // 3. JWT Bearer từ MiniSSO (hỗ trợ test với http://127.0.0.1:8140/token)
+        // 3. JWT Bearer từ MiniSSO — verify chữ ký & exp/nbf nghiêm ngặt
         var parts = token.Split('.');
-        if (parts.Length == 3 && !string.IsNullOrWhiteSpace(parts[1]))
+        if (parts.Length == 3 && !string.IsNullOrWhiteSpace(parts[0]) && !string.IsNullOrWhiteSpace(parts[1]) && !string.IsNullOrWhiteSpace(parts[2]))
         {
             try
             {
-                var payload = parts[1].Replace('-', '+').Replace('_', '/');
-                switch (payload.Length % 4)
+                var headerBytes = Base64UrlDecode(parts[0]);
+                var payloadBytes = Base64UrlDecode(parts[1]);
+                var sigBytes = Base64UrlDecode(parts[2]);
+
+                using var hdrDoc = JsonDocument.Parse(headerBytes);
+                var alg = hdrDoc.RootElement.TryGetProperty("alg", out var algEl) ? algEl.GetString() : null;
+                var kid = hdrDoc.RootElement.TryGetProperty("kid", out var kidEl) ? kidEl.GetString() : null;
+                if (string.IsNullOrWhiteSpace(alg) || string.Equals(alg, "none", StringComparison.OrdinalIgnoreCase))
+                    return (false, "");
+
+                var signingInput = Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}");
+                var sigValid = false;
+
+                if (string.Equals(alg, "HS256", StringComparison.OrdinalIgnoreCase))
                 {
-                    case 2: payload += "=="; break;
-                    case 3: payload += "="; break;
+                    var hmacSecret = Cfg["Jwt:HmacSecret"] ?? Environment.GetEnvironmentVariable("SSO_HMAC_SECRET");
+                    if (!string.IsNullOrWhiteSpace(hmacSecret))
+                    {
+                        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(hmacSecret));
+                        var expected = hmac.ComputeHash(signingInput);
+                        sigValid = expected.Length == sigBytes.Length && CryptographicOperations.FixedTimeEquals(expected, sigBytes);
+                    }
                 }
-                var bytes = Convert.FromBase64String(payload);
-                using var doc = JsonDocument.Parse(bytes);
-                if (doc.RootElement.TryGetProperty("sub", out var subEl) && !string.IsNullOrWhiteSpace(subEl.GetString()))
+                else if (string.Equals(alg, "RS256", StringComparison.OrdinalIgnoreCase))
                 {
-                    var name = doc.RootElement.TryGetProperty("name", out var nEl) ? nEl.GetString() : subEl.GetString();
+                    var keys = await GetRsaKeysAsync();
+                    foreach (var k in keys)
+                    {
+                        if (!string.IsNullOrEmpty(kid) && !string.IsNullOrEmpty(k.Kid) && !string.Equals(kid, k.Kid, StringComparison.Ordinal))
+                            continue;
+                        using var rsa = RSA.Create();
+                        rsa.ImportParameters(k.Params);
+                        if (rsa.VerifyData(signingInput, sigBytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
+                        {
+                            sigValid = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!sigValid) return (false, "");
+
+                using var doc = JsonDocument.Parse(payloadBytes);
+                var root = doc.RootElement;
+                var nowUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                if (!root.TryGetProperty("exp", out var expEl) || !expEl.TryGetInt64(out var exp) || exp <= nowUnix - 30)
+                    return (false, "");
+                if (root.TryGetProperty("nbf", out var nbfEl) && nbfEl.TryGetInt64(out var nbf) && nbf > nowUnix + 30)
+                    return (false, "");
+
+                if (root.TryGetProperty("sub", out var subEl) && !string.IsNullOrWhiteSpace(subEl.GetString()))
+                {
+                    var name = root.TryGetProperty("name", out var nEl) ? nEl.GetString() : subEl.GetString();
                     return (true, name ?? subEl.GetString() ?? "sso-user");
                 }
             }
-            catch { }
+            catch { return (false, ""); }
         }
 
         return (false, "");
+    }
+
+    private static byte[] Base64UrlDecode(string input)
+    {
+        var s = input.Replace('-', '+').Replace('_', '/');
+        switch (s.Length % 4)
+        {
+            case 2: s += "=="; break;
+            case 3: s += "="; break;
+        }
+        return Convert.FromBase64String(s);
+    }
+
+    private async Task<List<(string Kid, RSAParameters Params)>> GetRsaKeysAsync()
+    {
+        var jwksJsonCfg = Cfg["Jwt:JwksJson"] ?? Environment.GetEnvironmentVariable("SSO_JWKS_JSON");
+        if (!string.IsNullOrWhiteSpace(jwksJsonCfg))
+            return ParseJwks(jwksJsonCfg);
+
+        var authority = (Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? Cfg["SSO_AUTHORITY"] ?? "http://127.0.0.1:8140").TrimEnd('/');
+        if (JwksCache.TryGetValue(authority, out var cached) && (DateTime.UtcNow - cached.FetchedAt).TotalMinutes < 5 && cached.Keys.Count > 0)
+            return cached.Keys;
+
+        try
+        {
+            var json = await JwksHttp.GetStringAsync($"{authority}/.well-known/jwks.json");
+            var keys = ParseJwks(json);
+            if (keys.Count > 0)
+                JwksCache[authority] = (DateTime.UtcNow, keys);
+            return keys;
+        }
+        catch
+        {
+            return cached.Keys ?? new();
+        }
+    }
+
+    private static List<(string Kid, RSAParameters Params)> ParseJwks(string jwksJson)
+    {
+        var list = new List<(string Kid, RSAParameters Params)>();
+        using var doc = JsonDocument.Parse(jwksJson);
+        if (!doc.RootElement.TryGetProperty("keys", out var keysEl) || keysEl.ValueKind != JsonValueKind.Array)
+            return list;
+        foreach (var k in keysEl.EnumerateArray())
+        {
+            var kty = k.TryGetProperty("kty", out var ktyEl) ? ktyEl.GetString() : null;
+            if (!string.Equals(kty, "RSA", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!k.TryGetProperty("n", out var nEl) || !k.TryGetProperty("e", out var eEl)) continue;
+            var nStr = nEl.GetString();
+            var eStr = eEl.GetString();
+            if (string.IsNullOrEmpty(nStr) || string.IsNullOrEmpty(eStr)) continue;
+            var kid = k.TryGetProperty("kid", out var kidEl) ? (kidEl.GetString() ?? "") : "";
+            list.Add((kid, new RSAParameters { Modulus = Base64UrlDecode(nStr), Exponent = Base64UrlDecode(eStr) }));
+        }
+        return list;
+    }
+
+    /// <summary>Deserialize chuỗi JSON lồng nhưng giữ nguyên các trường điều khiển từ outer request (WAUserCode, FlagIsDelete, GwUserCode, GwPassword, Tid).</summary>
+    protected static T DeserializePreservingOuter<T>(string? json, T outer) where T : MgWARQBase
+    {
+        if (string.IsNullOrWhiteSpace(json)) return outer;
+        var inner = TryDeserialize<T>(json);
+        if (inner == null) return outer;
+        if (string.IsNullOrWhiteSpace(inner.WAUserCode)) inner.WAUserCode = outer.WAUserCode;
+        if (string.IsNullOrWhiteSpace(inner.FlagIsDelete)) inner.FlagIsDelete = outer.FlagIsDelete;
+        if (string.IsNullOrWhiteSpace(inner.GwUserCode)) inner.GwUserCode = outer.GwUserCode;
+        if (string.IsNullOrWhiteSpace(inner.GwPassword)) inner.GwPassword = outer.GwPassword;
+        if (string.IsNullOrWhiteSpace(inner.Tid)) inner.Tid = outer.Tid;
+        if (string.IsNullOrWhiteSpace(inner.NetworkID)) inner.NetworkID = outer.NetworkID;
+        if (string.IsNullOrWhiteSpace(inner.OrgID)) inner.OrgID = outer.OrgID;
+        return inner;
     }
 
     /// <summary>
@@ -191,7 +310,7 @@ public abstract class MgApiControllerBase(AppDbContext db, IConfiguration cfg) :
     /// <summary>Hỗ trợ cả form-urlencoded lẫn JSON body (nếu client gửi Content-Type: application/json).</summary>
     protected async Task<T> ReadRequestOrBoundAsync<T>(T? bound) where T : class, new()
     {
-        if (Request.ContentType != null && Request.ContentType.Contains("application/json", StringComparison.OrdinalIgnoreCase))
+        if (Request?.ContentType != null && Request.ContentType.Contains("application/json", StringComparison.OrdinalIgnoreCase))
         {
             Request.EnableBuffering();
             Request.Body.Position = 0;
