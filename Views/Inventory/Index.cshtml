@@ -1,0 +1,133 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "Kho MobileGate (42 API)";
+    var ins = ViewBag.Ins as List<InvFInventoryIn> ?? new();
+    var outs = ViewBag.Outs as List<InvFInventoryOut> ?? new();
+    var audits = ViewBag.Audits as List<InvFInvAudit> ?? new();
+    var moves = ViewBag.Moves as List<InvFMoveOrd> ?? new();
+    var balances = ViewBag.Balances as List<InvInventoryBalance> ?? new();
+    var warehouses = ViewBag.Warehouses as List<MstInventory> ?? new();
+    var products = ViewBag.Products as List<MstProduct> ?? new();
+}
+<!-- port 1:1 InventoryController.cs — InvF_InventoryIn / InvF_InventoryOut / InvF_InvAudit / InvF_MoveOrd / Inv_InventoryBalance -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Kho MobileGate — Nhập / Xuất / Kiểm kho / Điều chuyển <span class="badge bg-success-subtle text-success border border-success-subtle ms-2" style="font-size:11px">port 1:1 InventoryController.cs — InvF_InventoryIn / InvF_InventoryOut / InvF_InvAudit / InvF_MoveOrd</span></h1>
+        <div class="text-muted small">42/42 action POST chuẩn MobileGate (phong bì PascalCase <code>JsonResultEntry</code>, kiểm tra Bearer token + tồn kho + cân bằng kiểm kê).</div>
+    </div>
+    <span class="badge text-bg-dark">Token demo: <code>Bearer gk_demo_mobile</code></span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Phiếu nhập</div><div class="stat-num text-success">@ins.Count</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Phiếu xuất</div><div class="stat-num text-primary">@outs.Count</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Kiểm kho</div><div class="stat-num text-warning">@audits.Count</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Điều chuyển</div><div class="stat-num text-info">@moves.Count</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Dòng tồn kho</div><div class="stat-num">@balances.Count</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Kho / Hàng hóa</div><div class="stat-num">@warehouses.Count / @products.Count</div></div></div>
+</div>
+
+<div class="card p-3 mb-4">
+    <h6 class="fw-bold mb-3"><i class="bi bi-box-arrow-in-down me-1 text-success"></i>Phiếu nhập kho (InvF_InventoryIn)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+                <tr><th>Số phiếu</th><th>Kho nhập</th><th>Loại</th><th>NCC / KH</th><th>Tổng tiền sau CK</th><th>Trạng thái</th><th>Ghi chú</th><th>Ngày tạo UTC</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var x in ins)
+                {
+                    <tr>
+                        <td><code>@x.IF_InvInNo</code></td>
+                        <td>@x.InvCodeIn</td>
+                        <td>@x.InvInType</td>
+                        <td>@x.CustomerCode</td>
+                        <td class="text-end">@x.TotalValInAfterDesc.ToString("N0")</td>
+                        <td><span class="badge @(x.IF_InvInStatus == "APPROVE" ? "text-bg-success" : x.IF_InvInStatus == "CANCEL" ? "text-bg-danger" : "text-bg-warning")">@x.IF_InvInStatus</span></td>
+                        <td>@x.Remark</td>
+                        <td class="small text-muted">@x.CreateDTimeUTC</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-box-arrow-up me-1 text-primary"></i>Phiếu xuất kho (InvF_InventoryOut)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>Số phiếu</th><th>Kho xuất</th><th>KH</th><th>Hồ sơ</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                        @foreach (var x in outs)
+                        {
+                            <tr>
+                                <td><code>@x.IF_InvOutNo</code></td>
+                                <td>@x.InvCodeOut</td>
+                                <td>@x.CustomerCode</td>
+                                <td>@x.ProfileStatus</td>
+                                <td><span class="badge @(x.IF_InvOutStatus == "APPROVE" ? "text-bg-success" : x.IF_InvOutStatus == "CANCEL" ? "text-bg-danger" : "text-bg-warning")">@x.IF_InvOutStatus</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-clipboard-check me-1 text-warning"></i>Kiểm kho &amp; Điều chuyển (InvAudit / MoveOrd)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>Loại</th><th>Số phiếu</th><th>Kho</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in audits)
+                        {
+                            <tr>
+                                <td><span class="badge text-bg-light border">AUDIT</span></td>
+                                <td><code>@a.IF_InvAudNo</code></td>
+                                <td>@a.InvCodeAudit</td>
+                                <td><span class="badge text-bg-secondary">@a.IF_InvAuditStatus</span></td>
+                                <td class="small">@a.Remark</td>
+                            </tr>
+                        }
+                        @foreach (var m in moves)
+                        {
+                            <tr>
+                                <td><span class="badge text-bg-light border">MOVE</span></td>
+                                <td><code>@m.IF_MONo</code></td>
+                                <td>@m.InvCodeOut → @m.InvCodeIn</td>
+                                <td><span class="badge text-bg-info">@m.IF_MOStatus</span></td>
+                                <td class="small">@m.Remark</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-3"><i class="bi bi-boxes me-1 text-success"></i>Tồn kho hiện hành (Inv_InventoryBalance)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>Kho</th><th>Mã SP</th><th class="text-end">Tồn tổng OK</th><th class="text-end">Khả dụng OK</th><th class="text-end">Tạm khóa</th><th>Cập nhật UTC</th></tr></thead>
+            <tbody>
+                @foreach (var b in balances)
+                {
+                    <tr>
+                        <td><code>@b.InvCode</code></td>
+                        <td><code>@b.ProductCode</code></td>
+                        <td class="text-end fw-bold">@b.QtyTotalOK</td>
+                        <td class="text-end text-success">@b.QtyAvailOK</td>
+                        <td class="text-end">@b.QtyBlockOK</td>
+                        <td class="small text-muted">@b.LogLUDTimeUTC</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

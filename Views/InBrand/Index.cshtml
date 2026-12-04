@@ -1,0 +1,107 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "Tem InBrand (44 API)";
+    var stamps = ViewBag.Stamps as List<InvInventoryVerifiedID> ?? new();
+    var boxMaps = ViewBag.BoxMaps as List<MapIDInBox> ?? new();
+    var blocks = ViewBag.Blocks as List<MapBlock> ?? new();
+    var inOuts = ViewBag.InOuts as List<InvVerifiedIDInOut> ?? new();
+    var pairs = ViewBag.Pairs as List<MapStampPairHist> ?? new();
+    var rfids = ViewBag.Rfids as List<MapIDRFId> ?? new();
+    var genTimes = ViewBag.GenTimes as List<InvGenTimes> ?? new();
+}
+<!-- port 1:1 InBrandController.cs — Inv_InventoryVerifiedID / Map_IDInBox / Map_Block / Inv_VerifiedIDInOut -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">InBrand MobileGate — Tra cứu / Xác thực / Ghép tem <span class="badge bg-success-subtle text-success border border-success-subtle ms-2" style="font-size:11px">port 1:1 InBrandController.cs — Inv_InventoryVerifiedID / Map_IDInBox / Map_Block / Inv_VerifiedIDInOut</span></h1>
+        <div class="text-muted small">44 action POST lõi (Lô sinh tem, Tra cứu QR/ID, Bảo hành PIN, Xuất/Kích hoạt bán hàng, Ghép hộp/Gộp thùng/Block/Cặp tem/RFID, Tem hỏng).</div>
+    </div>
+    <span class="badge text-bg-dark">Token demo: <code>Bearer gk_demo_mobile</code></span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Tem xác thực</div><div class="stat-num text-success">@stamps.Count</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Ghép thùng</div><div class="stat-num text-primary">@boxMaps.Count</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Block</div><div class="stat-num text-info">@blocks.Count</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Phiếu xuất/KH</div><div class="stat-num text-warning">@inOuts.Count</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Ghép cặp / RFID</div><div class="stat-num">@pairs.Count / @rfids.Count</div></div></div>
+    <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Lô sinh tem</div><div class="stat-num">@genTimes.Count</div></div></div>
+</div>
+
+<div class="card p-3 mb-4">
+    <h6 class="fw-bold mb-3"><i class="bi bi-qr-code-scan me-1 text-success"></i>Danh sách Tem xác thực (Inv_InventoryVerifiedID)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+                <tr><th>IDNo</th><th>Sản phẩm</th><th>Kho</th><th>Thùng (BoxNo)</th><th>CanNo</th><th>Nhập / Bán</th><th>Bảo hành PIN</th><th>Đại lý / SĐT</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var s in stamps)
+                {
+                    <tr>
+                        <td><code>@s.IDNo</code></td>
+                        <td><code>@s.ProductCode</code> <span class="small text-muted">@s.mp_ProductName</span></td>
+                        <td>@s.InvCode</td>
+                        <td><code>@s.BoxNo</code></td>
+                        <td><code>@s.CanNo</code></td>
+                        <td>
+                            <span class="badge @(s.FlagUI == "1" ? "text-bg-success" : "text-bg-light border")">IN:@s.FlagUI</span>
+                            <span class="badge @(s.FlagSales == "1" ? "text-bg-primary" : "text-bg-light border")">OUT:@s.FlagSales</span>
+                            @if (s.FlagNG == "1") { <span class="badge text-bg-danger">NG</span> }
+                        </td>
+                        <td class="small">@(string.IsNullOrEmpty(s.WarrantyDateStart) ? "Chưa kích hoạt" : s.WarrantyDateStart)</td>
+                        <td class="small">@s.DealerNameUser @s.PhoneNoUser</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-box-seam me-1 text-primary"></i>Ghép tem vào thùng (Map_IDInBox)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>BoxNo</th><th>IDNo</th><th>Sản phẩm</th><th>RefBox</th><th>Gộp</th><th>Active</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in boxMaps)
+                        {
+                            <tr>
+                                <td><code>@m.BoxNo</code></td>
+                                <td><code>@m.IDNo</code></td>
+                                <td>@m.ProductCode</td>
+                                <td class="small text-muted">@m.RefBoxNo</td>
+                                <td>@m.FlagMerge</td>
+                                <td><span class="badge @(m.FlagActive == "1" ? "text-bg-success" : "text-bg-secondary")">@m.FlagActive</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-truck me-1 text-warning"></i>Phiếu xuất / Kích hoạt tem (Inv_VerifiedIDInOut)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>Số phiếu</th><th>Loại</th><th>SP</th><th>SL</th><th>Khách hàng</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                        @foreach (var io in inOuts)
+                        {
+                            <tr>
+                                <td><code>@io.IVerifiedIDInOutNo</code></td>
+                                <td>@io.RefType</td>
+                                <td>@io.ProductCode</td>
+                                <td>@io.QtyVerified</td>
+                                <td class="small">@io.CustomerCode @io.CustomerName</td>
+                                <td><span class="badge @(io.Status == "APPROVE" ? "text-bg-success" : "text-bg-danger")">@io.Status</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

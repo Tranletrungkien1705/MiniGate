@@ -1,3 +1,5 @@
+using System.Data;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Models;
 
@@ -8,6 +10,7 @@ public static class Seeder
     public static async Task SeedAsync(AppDbContext db)
     {
         await db.Database.EnsureCreatedAsync();
+        await MigrateSqliteAutoAsync(db);
         await MigratePostgresAsync(db);
 
         if (!await db.Orgs.AnyAsync(o => o.Id == TenantContext.DefaultOrgId))
@@ -15,8 +18,8 @@ public static class Seeder
             db.Orgs.Add(new Org { Id = TenantContext.DefaultOrgId, Name = "Demo Gate", ApiKey = TenantContext.DefaultApiKey });
             await db.SaveChangesAsync();
         }
-        // Tuyến trỏ tới CHÍNH các dịch vụ fleet. UPSERT theo Prefix (idempotent): thêm tuyến thiếu +
-        // cập nhật URL khi app relocate — chạy MỖI boot nên đúng kể cả khi DB là SQLite ephemeral.
+
+        // Tuyến trỏ tới CHÍNH các dịch vụ fleet. UPSERT theo Prefix (idempotent).
         var desired = new (string Name, string Prefix, string Url, bool Auth)[]
         {
             ("Identity (SSO/OIDC)", "sso", "https://minisso.onrender.com", false),
@@ -55,7 +58,7 @@ public static class Seeder
         {
             if (existing.TryGetValue(d.Prefix, out var r))
             {
-                if (r.UpstreamBaseUrl != d.Url) { r.UpstreamBaseUrl = d.Url; changed = true; }   // app relocate
+                if (r.UpstreamBaseUrl != d.Url) { r.UpstreamBaseUrl = d.Url; changed = true; }
             }
             else
             {
@@ -64,10 +67,84 @@ public static class Seeder
             }
         }
         if (changed) await db.SaveChangesAsync();
+
         if (!await db.Clients.AnyAsync())
         {
             db.Clients.Add(new ApiClient { Name = "Mobile App Demo", ApiKey = "gk_demo_mobile", RateLimitPerMin = 60 });
             await db.SaveChangesAsync();
+        }
+
+        await SeedMobileGateDataAsync(db);
+    }
+
+    /// <summary>
+    /// Bẫy #28: EnsureCreated() là NO-OP khi DB SQLite cũ đã tồn tại.
+    /// Tự động tạo bảng/index thiếu từ EF model và ALTER TABLE ADD COLUMN cho cột mới (idempotent).
+    /// </summary>
+    private static async Task MigrateSqliteAutoAsync(AppDbContext db)
+    {
+        if (!db.Database.IsSqlite()) return;
+        var conn = db.Database.GetDbConnection();
+        if (conn.State != ConnectionState.Open) await conn.OpenAsync();
+
+        // 1. Tạo các bảng & index còn thiếu từ script EF Core
+        var existingTables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table'";
+            await using var rdr = await cmd.ExecuteReaderAsync();
+            while (await rdr.ReadAsync()) existingTables.Add(rdr.GetString(0));
+        }
+
+        var script = db.Database.GenerateCreateScript();
+        var statements = script.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var raw in statements)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            var stmt = raw;
+            if (stmt.StartsWith("CREATE TABLE ", StringComparison.OrdinalIgnoreCase))
+            {
+                stmt = Regex.Replace(stmt, @"^CREATE TABLE\s+", "CREATE TABLE IF NOT EXISTS ", RegexOptions.IgnoreCase);
+            }
+            else if (stmt.StartsWith("CREATE UNIQUE INDEX ", StringComparison.OrdinalIgnoreCase))
+            {
+                stmt = Regex.Replace(stmt, @"^CREATE UNIQUE INDEX\s+", "CREATE UNIQUE INDEX IF NOT EXISTS ", RegexOptions.IgnoreCase);
+            }
+            else if (stmt.StartsWith("CREATE INDEX ", StringComparison.OrdinalIgnoreCase))
+            {
+                stmt = Regex.Replace(stmt, @"^CREATE INDEX\s+", "CREATE INDEX IF NOT EXISTS ", RegexOptions.IgnoreCase);
+            }
+            try { await db.Database.ExecuteSqlRawAsync(stmt); } catch { }
+        }
+
+        // 2. Bổ sung cột còn thiếu trên các bảng đã tồn tại từ trước
+        foreach (var entityType in db.Model.GetEntityTypes())
+        {
+            var tableName = entityType.GetTableName();
+            if (string.IsNullOrWhiteSpace(tableName) || !existingTables.Contains(tableName)) continue;
+
+            var existingCols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            await using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = $"PRAGMA table_info(\"{tableName}\")";
+                await using var rdr = await cmd.ExecuteReaderAsync();
+                while (await rdr.ReadAsync()) existingCols.Add(rdr.GetString(1));
+            }
+
+            foreach (var prop in entityType.GetProperties())
+            {
+                var colName = prop.GetColumnName();
+                if (string.IsNullOrWhiteSpace(colName) || existingCols.Contains(colName)) continue;
+                var clr = Nullable.GetUnderlyingType(prop.ClrType) ?? prop.ClrType;
+                string colDef = clr == typeof(int) || clr == typeof(long) || clr == typeof(bool)
+                    ? "INTEGER NOT NULL DEFAULT 0"
+                    : clr == typeof(double) || clr == typeof(decimal) || clr == typeof(float)
+                        ? "REAL NOT NULL DEFAULT 0"
+                        : "TEXT NOT NULL DEFAULT ''";
+#pragma warning disable EF1002
+                try { await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{tableName}\" ADD COLUMN \"{colName}\" {colDef}"); } catch { }
+#pragma warning restore EF1002
+            }
         }
     }
 
@@ -83,5 +160,346 @@ public static class Seeder
         };
         foreach (var t in tables) sql.Add($"ALTER TABLE minigate.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");
         foreach (var s in sql) try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
+
+        // Tạo bảng mới nếu thiếu từ GenerateCreateScript cho Postgres
+        var script = db.Database.GenerateCreateScript();
+        foreach (var raw in script.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var stmt = raw;
+            if (stmt.StartsWith("CREATE TABLE ", StringComparison.OrdinalIgnoreCase))
+                stmt = Regex.Replace(stmt, @"^CREATE TABLE\s+", "CREATE TABLE IF NOT EXISTS ", RegexOptions.IgnoreCase);
+            else if (stmt.StartsWith("CREATE UNIQUE INDEX ", StringComparison.OrdinalIgnoreCase))
+                stmt = Regex.Replace(stmt, @"^CREATE UNIQUE INDEX\s+", "CREATE UNIQUE INDEX IF NOT EXISTS ", RegexOptions.IgnoreCase);
+            else if (stmt.StartsWith("CREATE INDEX ", StringComparison.OrdinalIgnoreCase))
+                stmt = Regex.Replace(stmt, @"^CREATE INDEX\s+", "CREATE INDEX IF NOT EXISTS ", RegexOptions.IgnoreCase);
+            try { await db.Database.ExecuteSqlRawAsync(stmt); } catch { }
+        }
+    }
+
+    private static async Task SeedMobileGateDataAsync(AppDbContext db)
+    {
+        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        const string netId = "DEMO";
+        const string orgStr = "1001";
+
+        if (!await db.MstSvNetworks.AnyAsync())
+        {
+            db.MstSvNetworks.AddRange(
+                new MstSvNetwork
+                {
+                    NetworkID = "DEMO", NetworkName = "Mạng Demo MobileGate", GroupNetworkID = "GRP01",
+                    WSUrlAddr = "https://miniwms.onrender.com", WSUrlAddrNew = "https://miniwms.onrender.com",
+                    DefaultVersion = "2.0.0", MinVersion = "1.5.0", FlagActive = "1", MST = "0101234567",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                },
+                new MstSvNetwork
+                {
+                    NetworkID = "DEMO_OFF", NetworkName = "Mạng Tạm Ngừng", GroupNetworkID = "GRP01",
+                    WSUrlAddr = "https://miniwms.onrender.com", DefaultVersion = "1.0.0", MinVersion = "1.0.0",
+                    FlagActive = "0", MST = "0109999999", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                });
+        }
+
+        if (!await db.MstDevices.AnyAsync())
+        {
+            db.MstDevices.Add(new MstDevice
+            {
+                DeviceID = "DEV-PDA-001", DeviceCode = "PDA01", DeviceName = "Máy quét kho Zebra TC21",
+                NetworkID = netId, OrgID = orgStr, OSVersion = "Android 13", AppVersion = "2.1.0",
+                FlagActive = "1", Remark = "Thiết bị kiểm kho & quét tem", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.MstInventories.AnyAsync())
+        {
+            db.MstInventories.AddRange(
+                new MstInventory
+                {
+                    InvCode = "KHO_TONG", InvCodeParent = "", InvBUCode = "KHO_TONG", InvBUPattern = "KHO_TONG/",
+                    InvLevel = "1", InvLevelType = "ROOT", InvType = "MAIN", InvName = "Kho Tổng Hà Nội",
+                    InvAddress = "KCN Thăng Long, Đông Anh, Hà Nội", InvContactName = "Nguyễn Văn Kho",
+                    InvContactPhone = "0901234567", InvContactEmail = "kho.hn@idocnet.vn",
+                    FlagActive = "1", FlagIn_Out = "1", Remark = "Kho nhập xuất chính", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                },
+                new MstInventory
+                {
+                    InvCode = "KHO_HCM", InvCodeParent = "KHO_TONG", InvBUCode = "KHO_HCM", InvBUPattern = "KHO_TONG/KHO_HCM/",
+                    InvLevel = "2", InvLevelType = "BRANCH", InvType = "SUB", InvName = "Kho Chi Nhánh TP.HCM",
+                    InvAddress = "KCN Tân Bình, TP.HCM", InvContactName = "Trần Thị Miền Nam",
+                    InvContactPhone = "0907654321", InvContactEmail = "kho.hcm@idocnet.vn",
+                    FlagActive = "1", FlagIn_Out = "1", Remark = "Kho phân phối miền Nam", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                });
+        }
+
+        if (!await db.MstInvOutTypes.AnyAsync())
+        {
+            db.MstInvOutTypes.AddRange(
+                new MstInvOutType { OrgID = orgStr, NetworkID = netId, InvOutType = "OUT_SALE", InvOutTypeName = "Xuất bán hàng", FlagActive = "1", FlagStatistic = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstInvOutType { OrgID = orgStr, NetworkID = netId, InvOutType = "OUT_MOVE", InvOutTypeName = "Xuất điều chuyển nội bộ", FlagActive = "1", FlagStatistic = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstInvOutType { OrgID = orgStr, NetworkID = netId, InvOutType = "OUT_WARR", InvOutTypeName = "Xuất bảo hành", FlagActive = "1", FlagStatistic = "0", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.MstProductGroups.AnyAsync())
+        {
+            db.MstProductGroups.AddRange(
+                new MstProductGroup { OrgID = orgStr, NetworkID = netId, ProductGrpCode = "GRP_PT", ProductGrpBUCode = "GRP_PT", ProductGrpBUPattern = "GRP_PT/", ProductGrpName = "Phụ tùng chính hãng", ProductGrpLevel = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstProductGroup { OrgID = orgStr, NetworkID = netId, ProductGrpCode = "GRP_DN", ProductGrpBUCode = "GRP_DN", ProductGrpBUPattern = "GRP_DN/", ProductGrpName = "Dầu nhớt & Hóa chất", ProductGrpLevel = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.MstProducts.AnyAsync())
+        {
+            db.MstProducts.AddRange(
+                new MstProduct
+                {
+                    OrgID = orgStr, NetworkID = netId, ProductCode = "PRD001", ProductCodeUser = "LOC-DAU-01",
+                    ProductCodeBase = "PRD001", ProductCodeRoot = "PRD001", ProductLevelSys = "ROOTPRD",
+                    ProductType = "PRODUCT", ProductGrpCode = "GRP_PT", ProductName = "Lọc dầu động cơ Hyundai chính hãng",
+                    ProductNameEN = "Hyundai Genuine Oil Filter", ProductBarCode = "8936000000011",
+                    FlagLot = "1", FlagSerial = "0", UnitCode = "CAI", ValConvert = 1, FlagBuy = "1", FlagSell = "1",
+                    UPBuy = 120000, UPSell = 185000, QtyMinSt = 10, QtyMaxSt = 500, FlagActive = "1",
+                    CreateDTimeUTC = nowUtc, CreateBy = "SYSTEM", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                },
+                new MstProduct
+                {
+                    OrgID = orgStr, NetworkID = netId, ProductCode = "PRD002", ProductCodeUser = "AC-QUY-12V",
+                    ProductCodeBase = "PRD002", ProductCodeRoot = "PRD002", ProductLevelSys = "ROOTPRD",
+                    ProductType = "PRODUCT", ProductGrpCode = "GRP_PT", ProductName = "Ắc quy khô 12V-60Ah",
+                    ProductNameEN = "Dry Battery 12V 60Ah", ProductBarCode = "8936000000028",
+                    FlagLot = "0", FlagSerial = "1", UnitCode = "BINH", ValConvert = 1, FlagBuy = "1", FlagSell = "1",
+                    UPBuy = 1250000, UPSell = 1650000, QtyMinSt = 5, QtyMaxSt = 100, FlagActive = "1",
+                    CreateDTimeUTC = nowUtc, CreateBy = "SYSTEM", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                });
+        }
+
+        if (!await db.MstCustomers.AnyAsync())
+        {
+            db.MstCustomers.AddRange(
+                new MstCustomer
+                {
+                    OrgID = orgStr, NetworkID = netId, CustomerCodeSys = "CUS001", CustomerCode = "DL-HANOI-01",
+                    CustomerName = "Đại lý Ô tô Thành Công Hà Nội", CustomerPhoneNo = "02438889999",
+                    CustomerAddress = "Số 18 Phạm Hùng, Cầu Giấy, Hà Nội", TaxCode = "0101122334", MST = "0101122334",
+                    FlagDealer = "1", FlagSupplier = "0", FlagEndUser = "1", FlagActive = "1",
+                    CreateDTimeUTC = nowUtc, CreateBy = "SYSTEM", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                },
+                new MstCustomer
+                {
+                    OrgID = orgStr, NetworkID = netId, CustomerCodeSys = "SUP001", CustomerCode = "NCC-MOBIS",
+                    CustomerName = "Nhà cung cấp Hyundai Mobis VN", CustomerPhoneNo = "02437776666",
+                    CustomerAddress = "KCN Quế Võ, Bắc Ninh", TaxCode = "2300998877", MST = "2300998877",
+                    FlagDealer = "0", FlagSupplier = "1", FlagEndUser = "0", FlagActive = "1",
+                    CreateDTimeUTC = nowUtc, CreateBy = "SYSTEM", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                });
+        }
+
+        if (!await db.InvInventoryBalances.AnyAsync())
+        {
+            db.InvInventoryBalances.AddRange(
+                new InvInventoryBalance { OrgID = orgStr, NetworkID = netId, InvCode = "KHO_TONG", ProductCode = "PRD001", QtyTotalOK = 150, QtyAvailOK = 150, LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new InvInventoryBalance { OrgID = orgStr, NetworkID = netId, InvCode = "KHO_TONG", ProductCode = "PRD002", QtyTotalOK = 40, QtyAvailOK = 40, LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new InvInventoryBalance { OrgID = orgStr, NetworkID = netId, InvCode = "KHO_HCM", ProductCode = "PRD001", QtyTotalOK = 60, QtyAvailOK = 60, LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.InvInventoryBalanceLots.AnyAsync())
+        {
+            db.InvInventoryBalanceLots.Add(new InvInventoryBalanceLot
+            {
+                OrgID = orgStr, NetworkID = netId, InvCode = "KHO_TONG", ProductCode = "PRD001",
+                ProductLotNo = "LOT-2026-01", QtyTotalOK = 150, QtyAvailOK = 150,
+                ProductionDate = "2026-01-15", ExpiredDate = "2028-01-15", ValDateExpired = "2028-01-15",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.InvInventoryBalanceSerials.AnyAsync())
+        {
+            db.InvInventoryBalanceSerials.AddRange(
+                new InvInventoryBalanceSerial { OrgID = orgStr, NetworkID = netId, InvCode = "KHO_TONG", ProductCode = "PRD002", SerialNo = "SN-AQ-2026-0001", ProductLotNo = "LOT-AQ-01", BlockStatus = "0", FlagNG = "0", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new InvInventoryBalanceSerial { OrgID = orgStr, NetworkID = netId, InvCode = "KHO_TONG", ProductCode = "PRD002", SerialNo = "SN-AQ-2026-0002", ProductLotNo = "LOT-AQ-01", BlockStatus = "0", FlagNG = "0", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.InvFInventoryIns.AnyAsync())
+        {
+            db.InvFInventoryIns.Add(new InvFInventoryIn
+            {
+                IF_InvInNo = "IFIN20260001", NetworkID = netId, OrgID = orgStr, InvInType = "IN_BUY",
+                InvCodeIn = "KHO_TONG", CustomerCode = "SUP001", mct_CustomerCode = "NCC-MOBIS",
+                mct_CustomerName = "Nhà cung cấp Hyundai Mobis VN", mii_InvCode = "KHO_TONG", mii_InvName = "Kho Tổng Hà Nội",
+                TotalValIn = 12000000, TotalValInDesc = 0, TotalValInAfterDesc = 12000000,
+                IF_InvInStatus = "APPROVE", Remark = "Nhập lô phụ tùng định kỳ tháng 1",
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", ApprDTimeUTC = nowUtc, ApprBy = "kien",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.InvFInventoryInDtls.Add(new InvFInventoryInDtl
+            {
+                IF_InvInNo = "IFIN20260001", InvCodeInActual = "KHO_TONG", ProductCode = "PRD001", NetworkID = netId,
+                Qty = 100, UPIn = 120000, ValInvIn = 12000000, ValInAfterDesc = 12000000, UnitCode = "CAI",
+                IF_InvInStatusDtl = "APPROVE", mp_ProductCodeUser = "LOC-DAU-01", mp_ProductName = "Lọc dầu động cơ Hyundai chính hãng",
+                mp_FlagLot = "1", mii_InvCode = "KHO_TONG", mii_InvName = "Kho Tổng Hà Nội", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
+        if (!await db.InvFInventoryOuts.AnyAsync())
+        {
+            db.InvFInventoryOuts.Add(new InvFInventoryOut
+            {
+                IF_InvOutNo = "IFOUT20260001", NetworkID = netId, OrgID = orgStr, InvOutType = "OUT_SALE",
+                InvCodeOut = "KHO_TONG", CustomerCode = "CUS001", mct_CustomerCode = "DL-HANOI-01",
+                mct_CustomerName = "Đại lý Ô tô Thành Công Hà Nội", mii_InvCode = "KHO_TONG", mii_InvName = "Kho Tổng Hà Nội",
+                TotalValOut = 3700000, TotalValOutAfterDesc = 3700000, IF_InvOutStatus = "PENDING",
+                ProfileStatus = "NEW", Remark = "Xuất phụ tùng cho Đại lý Hà Nội",
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.InvFInventoryOutDtls.Add(new InvFInventoryOutDtl
+            {
+                IF_InvOutNo = "IFOUT20260001", InvCodeOutActual = "KHO_TONG", ProductCode = "PRD001", ProductCodeRoot = "PRD001",
+                NetworkID = netId, Qty = 20, UPOut = 185000, ValOut = 3700000, ValOutAfterDesc = 3700000, UnitCode = "CAI",
+                IF_InvOutStatusDtl = "PENDING", mp_ProductCodeUser = "LOC-DAU-01", mp_ProductName = "Lọc dầu động cơ Hyundai chính hãng",
+                QtyInv = 150, mii_InvCode = "KHO_TONG", mii_InvName = "Kho Tổng Hà Nội", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
+        if (!await db.InvFInvAudits.AnyAsync())
+        {
+            db.InvFInvAudits.Add(new InvFInvAudit
+            {
+                IF_InvAudNo = "IFAUD20260001", NetworkID = netId, OrgID = orgStr, InvCodeAudit = "KHO_TONG",
+                IF_InvAuditStatus = "PENDING", Remark = "Kiểm kê định kỳ quý I",
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.InvFInvAuditDtls.Add(new InvFInvAuditDtl
+            {
+                IF_InvAudNo = "IFAUD20260001", InvCodeInit = "KHO_TONG", InvCodeActual = "KHO_TONG",
+                ProductCode = "PRD001", QtyInit = 150, QtyActual = 148, UnitCode = "CAI",
+                InventoryAction = "OUT", FlagExist = "1", FlagAudit = "1", IF_InvAuditStatusDtl = "PENDING",
+                mp_ProductCode = "PRD001", mp_ProductCodeUser = "LOC-DAU-01", mp_ProductName = "Lọc dầu động cơ Hyundai chính hãng",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
+        if (!await db.InvFMoveOrds.AnyAsync())
+        {
+            db.InvFMoveOrds.Add(new InvFMoveOrd
+            {
+                IF_MONo = "IFMO20260001", NetworkID = netId, OrgID = orgStr, MoveOrdType = "MOVE",
+                InvCodeOut = "KHO_TONG", InvCodeIn = "KHO_HCM", IF_MOStatus = "PENDING",
+                Remark = "Điều chuyển 10 lọc dầu vào Kho HCM", CreateDTimeUTC = nowUtc, CreateBy = "kien",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.InvFMoveOrdDtls.Add(new InvFMoveOrdDtl
+            {
+                IF_MONo = "IFMO20260001", InvCodeOut = "KHO_TONG", InvCodeIn = "KHO_HCM",
+                ProductCode = "PRD001", NetworkID = netId, OrgID = orgStr, Qty = 10, UnitCode = "CAI",
+                IF_MOStatusDtl = "PENDING", mp_ProductCode = "PRD001", mp_ProductCodeUser = "LOC-DAU-01",
+                mp_ProductName = "Lọc dầu động cơ Hyundai chính hãng", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
+        if (!await db.SerRODocs.AnyAsync())
+        {
+            db.SerRODocs.Add(new SerRODoc
+            {
+                RONoSys = "RO-SYS-2026-001", RONo = "RO-2026-0001", NetworkID = netId, OrgID = orgStr,
+                PlateNo = "30K-123.45", CustomerCodeSys = "CUS001", CustomerCode = "DL-HANOI-01",
+                CustomerName = "Đại lý Ô tô Thành Công Hà Nội", ROStatus = "REPAIR", FlagRORepair = "1",
+                CheckInDTimeUTC = nowUtc, Remark = "Bảo dưỡng định kỳ 20.000km", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.DmsOrderDocs.AnyAsync())
+        {
+            db.DmsOrderDocs.AddRange(
+                new DmsOrderDoc { OrderCategory = "DL", OrderNoSys = "ORD-DL-001", OrderNo = "DL2026001", OrderType = "ORDERDL", NetworkID = netId, OrgID = orgStr, CustomerCodeSys = "CUS001", CustomerCode = "DL-HANOI-01", CustomerName = "Đại lý Ô tô Thành Công Hà Nội", ProductCode = "PRD001", ProductCodeUser = "LOC-DAU-01", ProductName = "Lọc dầu động cơ Hyundai chính hãng", QtyAppr = 50, QtyInvOutAvail = 30, OrderStatus = "APPROVE", CreateDTimeUTC = nowUtc, ApprDTimeUTC = nowUtc, LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new DmsOrderDoc { OrderCategory = "SR", OrderNoSys = "ORD-SR-001", OrderNo = "SR2026001", OrderType = "ORDERSR", NetworkID = netId, OrgID = orgStr, CustomerCodeSys = "CUS001", CustomerCode = "DL-HANOI-01", CustomerName = "Đại lý Ô tô Thành Công Hà Nội", ProductCode = "PRD002", ProductCodeUser = "AC-QUY-12V", ProductName = "Ắc quy khô 12V-60Ah", QtyAppr = 10, QtyInvOutAvail = 10, OrderStatus = "APPROVE", CreateDTimeUTC = nowUtc, ApprDTimeUTC = nowUtc, LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new DmsOrderDoc { OrderCategory = "SO", OrderNoSys = "ORD-SO-001", OrderNo = "SO2026001", OrderType = "ORDERSO", NetworkID = netId, OrgID = orgStr, CustomerCodeSys = "CUS001", CustomerCode = "DL-HANOI-01", CustomerName = "Đại lý Ô tô Thành Công Hà Nội", ProductCode = "PRD001", ProductCodeUser = "LOC-DAU-01", ProductName = "Lọc dầu động cơ Hyundai chính hãng", QtyAppr = 25, QtyInvOutAvail = 25, OrderStatus = "APPROVE", CreateDTimeUTC = nowUtc, ApprDTimeUTC = nowUtc, LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        // ─── InBrand Seed Data ───
+        if (!await db.InvGenTimesList.AnyAsync())
+        {
+            db.InvGenTimesList.Add(new InvGenTimes
+            {
+                GenTimesNo = "GT20260001", NetworkID = netId, OrgID = orgStr, PrintTempCode = "TMP_QR_01",
+                ConfigDomain = "https://inbrand.vn/check", QRType = "QR", FlagMap = "1", Qty = 1000,
+                ProductCode = "PRD001", ProductionLotNo = "LOT-2026-01", ProductionDate = "2026-01-15",
+                ShiftInCode = "CA1", UserKCS = "kcs01", Remark = "Lô sinh tem QR đợt 1",
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
+        if (!await db.InvInventoryVerifiedIDs.AnyAsync())
+        {
+            db.InvInventoryVerifiedIDs.AddRange(
+                new InvInventoryVerifiedID
+                {
+                    IDNo = "TEM2026000001", NetworkID = netId, OrgID = orgStr, InvCode = "KHO_TONG",
+                    ProductCode = "PRD001", mp_ProductCodeUser = "LOC-DAU-01", mp_ProductName = "Lọc dầu động cơ Hyundai chính hãng",
+                    ProductionLotNo = "LOT-2026-01", ProductionDate = "2026-01-15", ShiftInCode = "CA1", UserKCS = "kcs01",
+                    BoxNo = "BOX2026001", CanNo = "CAN2026001", SecretNo = "PIN888999",
+                    FlagMap = "1", FlagBox = "1", FlagCan = "1", FlagUI = "1", FlagSales = "0", FlagNG = "0",
+                    IDType = "ID", StampCode = "ST-0001", StampType = "QR_PIN",
+                    InvInDTime = nowUtc, InvBy = "kien", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+                },
+                new InvInventoryVerifiedID
+                {
+                    IDNo = "TEM2026000002", NetworkID = netId, OrgID = orgStr, InvCode = "KHO_TONG",
+                    ProductCode = "PRD001", mp_ProductCodeUser = "LOC-DAU-01", mp_ProductName = "Lọc dầu động cơ Hyundai chính hãng",
+                    ProductionLotNo = "LOT-2026-01", ProductionDate = "2026-01-15", ShiftInCode = "CA1", UserKCS = "kcs01",
+                    BoxNo = "BOX2026001", CanNo = "", SecretNo = "PIN123456",
+                    FlagMap = "1", FlagBox = "1", FlagCan = "0", FlagUI = "1", FlagSales = "0", FlagNG = "0",
+                    IDType = "ID", StampCode = "ST-0002", StampType = "QR_PIN",
+                    InvInDTime = nowUtc, InvBy = "kien", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+                },
+                new InvInventoryVerifiedID
+                {
+                    IDNo = "TEM2026000003", NetworkID = netId, OrgID = orgStr, InvCode = "KHO_TONG",
+                    ProductCode = "PRD002", mp_ProductCodeUser = "AC-QUY-12V", mp_ProductName = "Ắc quy khô 12V-60Ah",
+                    ProductionLotNo = "LOT-AQ-01", ProductionDate = "2026-01-20", ShiftInCode = "CA2", UserKCS = "kcs02",
+                    BoxNo = "", CanNo = "", SecretNo = "PIN654321",
+                    FlagMap = "0", FlagBox = "0", FlagCan = "0", FlagUI = "1", FlagSales = "0", FlagNG = "0",
+                    IDType = "ID", StampCode = "ST-0003", StampType = "QR_PIN",
+                    InvInDTime = nowUtc, InvBy = "kien", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+                });
+        }
+
+        if (!await db.MapIDInBoxes.AnyAsync())
+        {
+            db.MapIDInBoxes.AddRange(
+                new MapIDInBox
+                {
+                    BoxNo = "BOX2026001", IDNo = "TEM2026000001", NetworkID = netId, OrgID = orgStr,
+                    InvCode = "KHO_TONG", ProductCode = "PRD001", ProductCodeUser = "LOC-DAU-01",
+                    ProductName = "Lọc dầu động cơ Hyundai chính hãng", FlagActive = "1",
+                    CreateTmpDTime = nowUtc, CreateTmpBy = "kien", MobileScanDTime = nowUtc,
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+                },
+                new MapIDInBox
+                {
+                    BoxNo = "BOX2026001", IDNo = "TEM2026000002", NetworkID = netId, OrgID = orgStr,
+                    InvCode = "KHO_TONG", ProductCode = "PRD001", ProductCodeUser = "LOC-DAU-01",
+                    ProductName = "Lọc dầu động cơ Hyundai chính hãng", FlagActive = "1",
+                    CreateTmpDTime = nowUtc, CreateTmpBy = "kien", MobileScanDTime = nowUtc,
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+                });
+        }
+
+        if (!await db.MapBlocks.AnyAsync())
+        {
+            db.MapBlocks.Add(new MapBlock
+            {
+                BoxNo = "BOX2026001", NetworkID = netId, OrgID = orgStr, ProductCode = "PRD001",
+                InvCode = "KHO_TONG", ShiftCode = "CA1", LotCode = "LOT-2026-01", BlockType = "THUNG_20",
+                BlockLocalID = "BLK-001", Qty = 20, QtyVerified = 2, FlagActive = "1",
+                mp_ProductCodeUser = "LOC-DAU-01", mp_ProductName = "Lọc dầu động cơ Hyundai chính hãng",
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
+        await db.SaveChangesAsync();
     }
 }
