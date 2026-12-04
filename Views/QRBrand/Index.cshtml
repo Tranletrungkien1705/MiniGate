@@ -78,7 +78,7 @@
                     <input id="rtScore" type="number" min="1" max="5" step="0.5" class="form-control" value="5" />
                 </div>
                 <input id="rtComment" class="form-control form-control-sm mb-2" placeholder="Nhận xét" value="Sản phẩm chính hãng, chất lượng tốt" />
-                <button type="button" class="btn btn-sm btn-success w-100" onclick="qrbAddRating()">Gửi đánh giá</button>
+                <button type="button" class="btn btn-sm btn-success w-100" data-qrb-action="add-rating">Gửi đánh giá</button>
             </div>
         </div>
         <div class="col-md-4">
@@ -88,15 +88,15 @@
                     <input id="etUri" class="form-control" placeholder="URI / IDNo" value="@(stamps.FirstOrDefault()?.IDNo ?? "")" />
                     <input id="etPhone" class="form-control" placeholder="SĐT" value="0901234567" />
                 </div>
-                <button type="button" class="btn btn-sm btn-primary w-100" onclick="qrbSearchEtem()">Tra cứu &amp; Ghi log eTEM</button>
+                <button type="button" class="btn btn-sm btn-primary w-100" data-qrb-action="search-etem">Tra cứu &amp; Ghi log eTEM</button>
             </div>
         </div>
         <div class="col-md-4">
             <div class="border rounded p-2 h-100">
                 <div class="fw-semibold small mb-2">3. Kiểm tra phiên bản &amp; Tóm tắt điểm</div>
                 <div class="d-grid gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-info" onclick="qrbPost('/QRBrand/WA_Mst_NotifyUpdVersion_Get', {}, false)">Check NotifyUpdVersion</button>
-                    <button type="button" class="btn btn-sm btn-outline-warning" onclick="qrbPost('/QRBrand/WA_RptSvND_StorePoint_SummaryGet', { UserId: '@(storePoints.FirstOrDefault()?.UserID ?? "USER01")' }, false)">Tổng hợp điểm StorePoint</button>
+                    <button type="button" class="btn btn-sm btn-outline-info" data-qrb-post="/QRBrand/WA_Mst_NotifyUpdVersion_Get" data-qrb-reload="0">Check NotifyUpdVersion</button>
+                    <button type="button" class="btn btn-sm btn-outline-warning" data-qrb-post="/QRBrand/WA_RptSvND_StorePoint_SummaryGet" data-qrb-user="@(storePoints.FirstOrDefault()?.UserID ?? "USER01")" data-qrb-reload="0">Tổng hợp điểm StorePoint</button>
                 </div>
             </div>
         </div>
@@ -182,7 +182,7 @@
                                 <td><code>@s.BoxNo</code></td>
                                 <td><span class="badge @(s.FlagSales == "1" ? "text-bg-primary" : "text-bg-success")">@s.Status</span></td>
                                 <td class="text-end">
-                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" onclick="qrbPost('/QRBrand/WA_Inv_InvVerifiedID_GetStatusQR', { IDNo: '@s.IDNo' }, false)">StatusQR</button>
+                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" data-qrb-post="/QRBrand/WA_Inv_InvVerifiedID_GetStatusQR" data-qrb-idno="@s.IDNo" data-qrb-reload="0">StatusQR</button>
                                 </td>
                             </tr>
                         }
@@ -256,5 +256,22 @@ function qrbSearchEtem() {
     const PhoneNumber = document.getElementById('etPhone').value.trim();
     qrbPost('/QRBrand/WA_ELTS_eTEM_Search', { URI, PhoneNumber, FlagIncreaseQueryCount: '1', Location: 'Web UI' }, true);
 }
+document.addEventListener('click', (ev) => {
+    const actBtn = ev.target.closest('[data-qrb-action]');
+    if (actBtn) {
+        const act = actBtn.dataset.qrbAction;
+        if (act === 'add-rating') qrbAddRating();
+        else if (act === 'search-etem') qrbSearchEtem();
+        return;
+    }
+    const postBtn = ev.target.closest('[data-qrb-post]');
+    if (!postBtn) return;
+    const url = postBtn.dataset.qrbPost;
+    const reload = postBtn.dataset.qrbReload !== '0';
+    const payload = {};
+    if (postBtn.dataset.qrbUser) payload.UserId = postBtn.dataset.qrbUser;
+    if (postBtn.dataset.qrbIdno) payload.IDNo = postBtn.dataset.qrbIdno;
+    qrbPost(url, payload, reload);
+});
 </script>
 }

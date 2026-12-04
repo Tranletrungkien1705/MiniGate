@@ -73,7 +73,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var q = Db.InvGenTimesList.AsQueryable();
-            if (!string.IsNullOrWhiteSpace(rq.genTimesNo)) q = q.Where(x => EF.Functions.Like(x.GenTimesNo, $"%{rq.genTimesNo.Trim()}%"));
+            if (!string.IsNullOrWhiteSpace(rq.genTimesNo)) q = q.Where(x => x.GenTimesNo == rq.genTimesNo.Trim());
             if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => x.ProductCode == rq.productCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.qrType)) q = q.Where(x => x.QRType == rq.qrType.Trim());
             if (!string.IsNullOrWhiteSpace(rq.status)) q = q.Where(x => x.Status == rq.status.Trim());
@@ -181,9 +181,9 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var items = rq.Lst_Inv_InventoryVerifiedID ?? new();
             if (items.Count == 0 && !string.IsNullOrWhiteSpace(rq.BoxNo))
-                items.Add(new InvInventoryVerifiedID { BoxNo = rq.BoxNo, CanNo = rq.CanNo ?? "", Status = rq.Status ?? "CANCEL" });
+                items.Add(new InvInventoryVerifiedID { BoxNo = rq.BoxNo, CanNo = rq.CanNo ?? "" });
             if (items.Count == 0)
-                throw new MgBizException(MgErr.InvID_ListEmpty, "Danh sách cập nhật/hủy thùng trống.");
+                throw new MgBizException(MgErr.InvID_ListEmpty, "Danh sách cập nhật lon/thùng trống.");
 
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
             var now = NowUtcStr();
@@ -196,13 +196,17 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
                 if (stamps.Count == 0)
                     throw new MgBizException(MgErr.Box_NotFound, $"Không tìm thấy thùng '{boxNo}'.", ("BoxNo", boxNo));
                 if (stamps.Any(s => s.FlagSales == "1"))
-                    throw new MgBizException(MgErr.InBrand_AlreadySoldOrOut, $"Thùng '{boxNo}' đã xuất kho, không thể cập nhật/hủy.");
+                    throw new MgBizException(MgErr.InBrand_AlreadySoldOrOut, $"Thùng '{boxNo}' đã xuất kho, không thể cập nhật.");
 
                 foreach (var s in stamps)
                 {
-                    if (!string.IsNullOrEmpty(it.CanNo)) { s.CanNo = it.CanNo; s.FlagCan = "1"; s.MapCanDTimeUTC = now; s.MapCanBy = actor; }
-                    if (string.Equals(it.Status, "CANCEL", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(it.CanNo))
-                        s.Status = "CANCEL";
+                    if (!string.IsNullOrEmpty(it.CanNo))
+                    {
+                        s.CanNo = it.CanNo;
+                        s.FlagCan = "1";
+                        s.MapCanDTimeUTC = now;
+                        s.MapCanBy = actor;
+                    }
                     s.LUDTimeUTC = now; s.LUBy = actor; s.LogLUDTimeUTC = now; s.LogLUBy = actor;
                     updated.Add(s);
                 }
@@ -216,14 +220,22 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Inv_InventoryVerifiedID_UpdCanFromBox), tid)); }
     }
 
-    [HttpPost]
-    public async Task<IActionResult> WA_Inv_InventoryVerifiedID_UpdBox(List<InvInventoryVerifiedID>? Lst_Inv_InventoryVerifiedID, string? strLstInvInventoryVerifiedID, string? WAUserCode)
+    private sealed class MgRQ_UpdBox : MgWARQBase
     {
-        var body = await ReadRequestOrBoundAsync<MgRQ_Inv_InventoryVerifiedID>(null);
-        var items = Lst_Inv_InventoryVerifiedID ?? body.Lst_Inv_InventoryVerifiedID;
+        public string? lst_InventoryVerifiedID { get; set; }
+        public string? strLstInvInventoryVerifiedID { get; set; }
+        public List<MgUpdBoxItem>? Lst_Inv_InventoryVerifiedID { get; set; }
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> WA_Inv_InventoryVerifiedID_UpdBox(List<MgUpdBoxItem>? Lst_Inv_InventoryVerifiedID, string? strLstInvInventoryVerifiedID, string? WAUserCode, string? GwUserCode = null, string? GwPassword = null)
+    {
+        var body = await ReadRequestOrBoundAsync<MgRQ_UpdBox>(null);
+        var items = (Lst_Inv_InventoryVerifiedID is { Count: > 0 } ? Lst_Inv_InventoryVerifiedID : null)
+            ?? body.Lst_Inv_InventoryVerifiedID;
         var rawStr = strLstInvInventoryVerifiedID ?? body.lst_InventoryVerifiedID ?? body.strLstInvInventoryVerifiedID;
         if ((items == null || items.Count == 0) && !string.IsNullOrWhiteSpace(rawStr))
-            items = TryDeserialize<List<InvInventoryVerifiedID>>(rawStr);
+            items = TryDeserialize<List<MgUpdBoxItem>>(rawStr);
         WAUserCode ??= body.WAUserCode;
 
         var (token, _, orgId, _) = ExtractHeaders();
@@ -233,7 +245,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
 
         try
         {
-            CheckGatewayAuthentication(body.GwUserCode, body.GwPassword);
+            CheckGatewayAuthentication(GwUserCode ?? body.GwUserCode, GwPassword ?? body.GwPassword);
             if (items == null || items.Count == 0)
                 throw new MgBizException(MgErr.InvID_ListEmpty, "Danh sách EQR cập nhật thùng rỗng.");
 
@@ -272,7 +284,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var q = Db.MstProducts.Where(x => x.FlagActive == "1");
-            if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => EF.Functions.Like(x.ProductCode, $"%{rq.productCode.Trim()}%"));
+            if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => x.ProductCode == rq.productCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.productGrpCode)) q = q.Where(x => x.ProductGrpCode == rq.productGrpCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.productKeyword))
             {
@@ -287,19 +299,22 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
 
     [HttpPost]
     public Task<IActionResult> WA_RptSv_Inv_InventoryVerifiedID_Get(MgRQ_Inv_InventoryVerifiedID? objRQ_Inv_InventoryVerifiedID)
-        => QueryVerifiedIDsAsync(objRQ_Inv_InventoryVerifiedID, nameof(WA_RptSv_Inv_InventoryVerifiedID_Get));
+        => QueryVerifiedIDsAsync(objRQ_Inv_InventoryVerifiedID, nameof(WA_RptSv_Inv_InventoryVerifiedID_Get), requireAuth: true);
 
     [HttpPost]
     public Task<IActionResult> WA_RptSv_Rpt_Inv_InventoryVerifiedIDForSearch(MgRQ_Inv_InventoryVerifiedID? objRQ_Rpt_Inv_InventoryVerifiedIDForSearch)
-        => QueryVerifiedIDsAsync(objRQ_Rpt_Inv_InventoryVerifiedIDForSearch, nameof(WA_RptSv_Rpt_Inv_InventoryVerifiedIDForSearch));
+        => QueryVerifiedIDsAsync(objRQ_Rpt_Inv_InventoryVerifiedIDForSearch, nameof(WA_RptSv_Rpt_Inv_InventoryVerifiedIDForSearch), requireAuth: false);
 
-    private async Task<IActionResult> QueryVerifiedIDsAsync(MgRQ_Inv_InventoryVerifiedID? bound, string actionName)
+    private async Task<IActionResult> QueryVerifiedIDsAsync(MgRQ_Inv_InventoryVerifiedID? bound, string actionName, bool requireAuth)
     {
         var rq = await ReadRequestOrBoundAsync(bound);
         var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
-        var (ok, _) = await CheckAuthorizeAsync(token, orgId);
-        if (!ok) return AuthorizeFailedJson();
+        if (requireAuth)
+        {
+            var (ok, _) = await CheckAuthorizeAsync(token, orgId);
+            if (!ok) return AuthorizeFailedJson();
+        }
 
         try
         {
@@ -308,7 +323,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
             var mix = (rq.ObjectQRMix ?? rq.ObjectMixCode ?? "").Trim();
             if (!string.IsNullOrWhiteSpace(mix))
                 q = q.Where(x => x.IDNo == mix || x.BoxNo == mix || x.CanNo == mix || x.StampCode == mix || x.PalletNo == mix);
-            if (!string.IsNullOrWhiteSpace(rq.IDNo)) q = q.Where(x => EF.Functions.Like(x.IDNo, $"%{rq.IDNo.Trim()}%"));
+            if (!string.IsNullOrWhiteSpace(rq.IDNo)) q = q.Where(x => x.IDNo == rq.IDNo.Trim());
             if (!string.IsNullOrWhiteSpace(rq.BoxNo)) q = q.Where(x => x.BoxNo == rq.BoxNo.Trim());
             if (!string.IsNullOrWhiteSpace(rq.CanNo)) q = q.Where(x => x.CanNo == rq.CanNo.Trim());
             if (!string.IsNullOrWhiteSpace(rq.PalletNo)) q = q.Where(x => x.PalletNo == rq.PalletNo.Trim());
@@ -342,10 +357,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
     public async Task<IActionResult> WA_Mst_Customer_Get(MgRQ_Mst_Customer? objRQ_InBrand_Mst_Customer)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_InBrand_Mst_Customer);
-        var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
-        var (ok, _) = await CheckAuthorizeAsync(token, orgId);
-        if (!ok) return AuthorizeFailedJson();
 
         try
         {
@@ -372,10 +384,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
     public async Task<IActionResult> WA_RptSv_Invoice_Invoice_Get(MgRQ_Invoice_Invoice? objRQ_Invoice_Invoice)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_Invoice_Invoice);
-        var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
-        var (ok, _) = await CheckAuthorizeAsync(token, orgId);
-        if (!ok) return AuthorizeFailedJson();
 
         try
         {
@@ -1084,10 +1093,45 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
             var now = NowUtcStr();
             var no = string.IsNullOrWhiteSpace(hdr.IF_InvOutNo) ? await NextSeqAsync("IFInvOutNo", "IFOUT") : hdr.IF_InvOutNo.Trim();
-            hdr.Id = 0; hdr.IF_InvOutNo = no; hdr.NetworkID = netId; hdr.OrgID = orgId;
-            hdr.IF_InvOutStatus = string.IsNullOrWhiteSpace(hdr.IF_InvOutStatus) ? "PENDING" : hdr.IF_InvOutStatus;
-            hdr.CreateDTimeUTC = now; hdr.CreateBy = actor; hdr.LogLUDTimeUTC = now; hdr.LogLUBy = actor;
-            Db.InvFInventoryOuts.Add(hdr);
+            var existing = await Db.InvFInventoryOuts.FirstOrDefaultAsync(x => x.IF_InvOutNo == no);
+
+            if (rq.FlagIsDelete == "1")
+            {
+                if (existing == null) throw new MgBizException(MgErr.InvF_InventoryOut_NotFound, $"Không tìm thấy phiếu xuất '{no}'.");
+                if (existing.IF_InvOutStatus == "APPROVE") throw new MgBizException(MgErr.InvF_InventoryOut_InvalidStatus, "Không thể xóa phiếu đã duyệt.");
+                Db.InvFInventoryOutInstSerials.RemoveRange(Db.InvFInventoryOutInstSerials.Where(x => x.IF_InvOutNo == no));
+                Db.InvFInventoryOutDtls.RemoveRange(Db.InvFInventoryOutDtls.Where(x => x.IF_InvOutNo == no));
+                Db.InvFInventoryOuts.Remove(existing);
+                await Db.SaveChangesAsync();
+                return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_InvF_InventoryOut = Array.Empty<InvFInventoryOut>() }));
+            }
+
+            if (existing != null)
+            {
+                if (existing.IF_InvOutStatus == "APPROVE")
+                    throw new MgBizException(MgErr.InvF_InventoryOut_InvalidStatus, $"Phiếu xuất '{no}' đã duyệt, không thể ghi đè.");
+                existing.InvOutType = hdr.InvOutType;
+                existing.InvCodeOut = hdr.InvCodeOut;
+                existing.CustomerCode = hdr.CustomerCode;
+                existing.RefNo = hdr.RefNo;
+                existing.RefType = hdr.RefType;
+                existing.TotalValOut = hdr.TotalValOut;
+                existing.TotalValOutAfterDesc = hdr.TotalValOutAfterDesc;
+                existing.Remark = hdr.Remark;
+                existing.LogLUDTimeUTC = now;
+                existing.LogLUBy = actor;
+                hdr = existing;
+                Db.InvFInventoryOutDtls.RemoveRange(Db.InvFInventoryOutDtls.Where(x => x.IF_InvOutNo == no));
+                Db.InvFInventoryOutInstSerials.RemoveRange(Db.InvFInventoryOutInstSerials.Where(x => x.IF_InvOutNo == no));
+            }
+            else
+            {
+                hdr.Id = 0; hdr.IF_InvOutNo = no; hdr.NetworkID = netId; hdr.OrgID = orgId;
+                hdr.IF_InvOutStatus = string.IsNullOrWhiteSpace(hdr.IF_InvOutStatus) ? "PENDING" : hdr.IF_InvOutStatus;
+                hdr.CreateDTimeUTC = now; hdr.CreateBy = actor; hdr.LogLUDTimeUTC = now; hdr.LogLUBy = actor;
+                Db.InvFInventoryOuts.Add(hdr);
+            }
+
             foreach (var d in rq.Lst_InvF_InventoryOutDtl ?? new())
             {
                 d.Id = 0; d.IF_InvOutNo = no; d.NetworkID = netId; d.InvCodeOutActual = string.IsNullOrWhiteSpace(d.InvCodeOutActual) ? hdr.InvCodeOut : d.InvCodeOutActual;
@@ -1412,13 +1456,39 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
                 .Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct().ToList();
             var now = NowUtcStr();
             var no = string.IsNullOrWhiteSpace(hdr.IF_BSNo) ? await NextSeqAsync("IFBSNo", "BS") : hdr.IF_BSNo.Trim();
-            hdr.Id = 0; hdr.IF_BSNo = no; hdr.NetworkID = netId; hdr.OrgID = orgId;
-            if (string.IsNullOrWhiteSpace(hdr.WorkShopCode)) hdr.WorkShopCode = rq.workShopCode ?? rq.invCode ?? "KHO_TONG";
-            hdr.QtyVerify = ids.Count > 0 ? ids.Count : hdr.QtyVerify;
-            if (hdr.Qty <= 0) hdr.Qty = hdr.QtyVerify;
-            hdr.IF_BSStatus = string.IsNullOrWhiteSpace(hdr.IF_BSStatus) ? "APPROVE" : hdr.IF_BSStatus;
-            hdr.CreateDTimeUTC = now; hdr.CreateBy = actor; hdr.LogLUDTimeUTC = now; hdr.LogLUBy = actor;
-            Db.InvFBrokenStamps.Add(hdr);
+            var existingBs = await Db.InvFBrokenStamps.FirstOrDefaultAsync(x => x.IF_BSNo == no);
+
+            if (rq.FlagIsDelete == "1")
+            {
+                if (existingBs != null)
+                {
+                    Db.InvFBrokenStampDtls.RemoveRange(Db.InvFBrokenStampDtls.Where(x => x.IF_BSNo == no));
+                    Db.InvFBrokenStamps.Remove(existingBs);
+                    await Db.SaveChangesAsync();
+                }
+                return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_InvF_BrokenStamp = Array.Empty<InvFBrokenStamp>() }));
+            }
+
+            if (existingBs != null)
+            {
+                if (!string.IsNullOrWhiteSpace(hdr.WorkShopCode)) existingBs.WorkShopCode = hdr.WorkShopCode;
+                existingBs.QtyVerify = ids.Count > 0 ? ids.Count : (hdr.QtyVerify > 0 ? hdr.QtyVerify : existingBs.QtyVerify);
+                existingBs.Qty = hdr.Qty > 0 ? hdr.Qty : existingBs.QtyVerify;
+                if (!string.IsNullOrWhiteSpace(hdr.IF_BSStatus)) existingBs.IF_BSStatus = hdr.IF_BSStatus;
+                existingBs.LogLUDTimeUTC = now; existingBs.LogLUBy = actor;
+                hdr = existingBs;
+                Db.InvFBrokenStampDtls.RemoveRange(Db.InvFBrokenStampDtls.Where(x => x.IF_BSNo == no));
+            }
+            else
+            {
+                hdr.Id = 0; hdr.IF_BSNo = no; hdr.NetworkID = netId; hdr.OrgID = orgId;
+                if (string.IsNullOrWhiteSpace(hdr.WorkShopCode)) hdr.WorkShopCode = rq.workShopCode ?? rq.invCode ?? "KHO_TONG";
+                hdr.QtyVerify = ids.Count > 0 ? ids.Count : hdr.QtyVerify;
+                if (hdr.Qty <= 0) hdr.Qty = hdr.QtyVerify;
+                hdr.IF_BSStatus = string.IsNullOrWhiteSpace(hdr.IF_BSStatus) ? "APPROVE" : hdr.IF_BSStatus;
+                hdr.CreateDTimeUTC = now; hdr.CreateBy = actor; hdr.LogLUDTimeUTC = now; hdr.LogLUBy = actor;
+                Db.InvFBrokenStamps.Add(hdr);
+            }
 
             var dtls = new List<InvFBrokenStampDtl>();
             foreach (var idNo in ids)
@@ -1451,7 +1521,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var q = Db.InvInventoryBalances.Where(x => x.QtyTotalOK > 0);
             if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => x.ProductCode == rq.productCode.Trim());
-            if (!string.IsNullOrWhiteSpace(rq.invCode)) q = q.Where(x => EF.Functions.Like(x.InvCode, $"%{rq.invCode.Trim()}%"));
+            if (!string.IsNullOrWhiteSpace(rq.invCode)) q = q.Where(x => x.InvCode == rq.invCode.Trim());
             var list = await q.OrderBy(x => x.InvCode).ThenBy(x => x.ProductCode).ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Inv_InventoryBalance = list }));
         }

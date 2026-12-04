@@ -303,6 +303,8 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
             rq.Lst_Inv_InventoryVerifiedID = TryDeserialize<List<InvInventoryVerifiedID>>(rawStamps);
         if (rq.Lst_Inv_VerifiedIDInOut == null && !string.IsNullOrWhiteSpace(rq.lst_InvVerifiedIDInOut))
             rq.Lst_Inv_VerifiedIDInOut = TryDeserialize<List<InvVerifiedIDInOut>>(rq.lst_InvVerifiedIDInOut);
+        if (rq.Lst_Inv_InventoryGenBox == null && !string.IsNullOrWhiteSpace(rq.lst_InventoryGenBox))
+            rq.Lst_Inv_InventoryGenBox = TryDeserialize<List<MgInvInventoryGenBox>>(rq.lst_InventoryGenBox);
 
         var (token, netId, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
@@ -312,9 +314,22 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var items = rq.Lst_Inv_InventoryVerifiedID;
-            if (items == null || items.Count == 0)
-                throw new MgBizException(MgErr.InBrand_InvalidInput, "Danh sách tem xuất kho trống (Lst_Inv_InventoryVerifiedID).");
+            var items = rq.Lst_Inv_InventoryVerifiedID ?? new List<InvInventoryVerifiedID>();
+            var boxList = (rq.Lst_Inv_InventoryGenBox ?? new List<MgInvInventoryGenBox>())
+                .Select(b => (b.BoxNo ?? b.QR_BoxNo ?? "").Trim())
+                .Where(b => !string.IsNullOrEmpty(b))
+                .Distinct()
+                .ToList();
+            if (boxList.Count > 0)
+            {
+                var boxStamps = await Db.InvInventoryVerifiedIDs.Where(x => boxList.Contains(x.BoxNo)).ToListAsync();
+                foreach (var bs in boxStamps)
+                {
+                    if (!items.Any(i => i.IDNo == bs.IDNo)) items.Add(bs);
+                }
+            }
+            if (items.Count == 0)
+                throw new MgBizException(MgErr.InBrand_InvalidInput, "Danh sách tem xuất kho trống (Lst_Inv_InventoryVerifiedID / lst_InventoryGenBox).");
 
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
             var now = NowUtcStr();
@@ -1343,14 +1358,39 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
             var no = string.IsNullOrWhiteSpace(hdr.IF_BSNo)
                 ? await NextSeqAsync("IFBSNo", "BS")
                 : hdr.IF_BSNo.Trim();
+            var existingBs = await Db.InvFBrokenStamps.FirstOrDefaultAsync(x => x.IF_BSNo == no);
 
-            hdr.Id = 0; hdr.IF_BSNo = no; hdr.NetworkID = netId; hdr.OrgID = orgId;
-            if (string.IsNullOrWhiteSpace(hdr.WorkShopCode)) hdr.WorkShopCode = rq.workShopCode ?? rq.invCode ?? "KHO_TONG";
-            hdr.QtyVerify = ids.Count > 0 ? ids.Count : hdr.QtyVerify;
-            if (hdr.Qty <= 0) hdr.Qty = hdr.QtyVerify;
-            hdr.IF_BSStatus = string.IsNullOrWhiteSpace(hdr.IF_BSStatus) ? "APPROVE" : hdr.IF_BSStatus;
-            hdr.CreateDTimeUTC = now; hdr.CreateBy = actor; hdr.LogLUDTimeUTC = now; hdr.LogLUBy = actor;
-            Db.InvFBrokenStamps.Add(hdr);
+            if (rq.FlagIsDelete == "1")
+            {
+                if (existingBs != null)
+                {
+                    Db.InvFBrokenStampDtls.RemoveRange(Db.InvFBrokenStampDtls.Where(x => x.IF_BSNo == no));
+                    Db.InvFBrokenStamps.Remove(existingBs);
+                    await Db.SaveChangesAsync();
+                }
+                return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_InvF_BrokenStamp = Array.Empty<InvFBrokenStamp>() }));
+            }
+
+            if (existingBs != null)
+            {
+                if (!string.IsNullOrWhiteSpace(hdr.WorkShopCode)) existingBs.WorkShopCode = hdr.WorkShopCode;
+                existingBs.QtyVerify = ids.Count > 0 ? ids.Count : (hdr.QtyVerify > 0 ? hdr.QtyVerify : existingBs.QtyVerify);
+                existingBs.Qty = hdr.Qty > 0 ? hdr.Qty : existingBs.QtyVerify;
+                if (!string.IsNullOrWhiteSpace(hdr.IF_BSStatus)) existingBs.IF_BSStatus = hdr.IF_BSStatus;
+                existingBs.LogLUDTimeUTC = now; existingBs.LogLUBy = actor;
+                hdr = existingBs;
+                Db.InvFBrokenStampDtls.RemoveRange(Db.InvFBrokenStampDtls.Where(x => x.IF_BSNo == no));
+            }
+            else
+            {
+                hdr.Id = 0; hdr.IF_BSNo = no; hdr.NetworkID = netId; hdr.OrgID = orgId;
+                if (string.IsNullOrWhiteSpace(hdr.WorkShopCode)) hdr.WorkShopCode = rq.workShopCode ?? rq.invCode ?? "KHO_TONG";
+                hdr.QtyVerify = ids.Count > 0 ? ids.Count : hdr.QtyVerify;
+                if (hdr.Qty <= 0) hdr.Qty = hdr.QtyVerify;
+                hdr.IF_BSStatus = string.IsNullOrWhiteSpace(hdr.IF_BSStatus) ? "APPROVE" : hdr.IF_BSStatus;
+                hdr.CreateDTimeUTC = now; hdr.CreateBy = actor; hdr.LogLUDTimeUTC = now; hdr.LogLUBy = actor;
+                Db.InvFBrokenStamps.Add(hdr);
+            }
 
             var dtls = new List<InvFBrokenStampDtl>();
             foreach (var idNo in ids)

@@ -780,5 +780,337 @@ public static class Seeder
         }
 
         await db.SaveChangesAsync();
+        await SeedWave3DataAsync(db, nowUtc, netId, orgStr);
+    }
+
+    private static async Task SeedWave3DataAsync(AppDbContext db, string nowUtc, string netId, string orgStr)
+    {
+        // --- iGoss seed ---
+        if (!await db.IgossConvTypes.AnyAsync())
+        {
+            db.IgossConvTypes.AddRange(
+                new IgossConvType { TypeId = 1, Name = "Hỗ trợ kỹ thuật", NameCustomer = "Hỗ trợ kỹ thuật", IsSystem = true, IsActive = true, OrgID = orgStr },
+                new IgossConvType { TypeId = 2, Name = "Tư vấn bán hàng", NameCustomer = "Tư vấn mua hàng", IsSystem = true, IsActive = true, OrgID = orgStr }
+            );
+        }
+        if (!await db.IgossConvStatuses.AnyAsync())
+        {
+            db.IgossConvStatuses.AddRange(
+                new IgossConvStatus { StatusId = 1, IgossOrgId = 1001, Name = "Mở", NameCustomer = "Đang tiếp nhận", IsSystem = true, IsActive = true, OrgID = orgStr },
+                new IgossConvStatus { StatusId = 2, IgossOrgId = 1001, Name = "Đang xử lý", NameCustomer = "Đang xử lý", IsSystem = true, IsActive = true, OrgID = orgStr },
+                new IgossConvStatus { StatusId = 3, IgossOrgId = 1001, Name = "Hoàn thành", NameCustomer = "Đã giải quyết", IsSystem = true, IsActive = true, OrgID = orgStr }
+            );
+        }
+        if (!await db.IgossConvPriorities.AnyAsync())
+        {
+            db.IgossConvPriorities.AddRange(
+                new IgossConvPriority { PriorityId = 1, Name = "Bình thường", NameCustomer = "Bình thường", IsSystem = true, IsActive = true },
+                new IgossConvPriority { PriorityId = 2, Name = "Khẩn cấp", NameCustomer = "Ưu tiên cao", IsSystem = true, IsActive = true }
+            );
+        }
+        if (!await db.IgossConvChannels.AnyAsync())
+        {
+            db.IgossConvChannels.AddRange(
+                new IgossConvChannel { ChannelId = 1, IgossOrgId = 1001, Name = "Mobile App", NameCustomer = "Ứng dụng Mobile", IsSystem = true, IsActive = true, OrgID = orgStr },
+                new IgossConvChannel { ChannelId = 2, IgossOrgId = 1001, Name = "Zalo OA", NameCustomer = "Zalo", IsSystem = true, IsActive = true, OrgID = orgStr }
+            );
+        }
+        if (!await db.IgossConvSources.AnyAsync())
+        {
+            db.IgossConvSources.Add(new IgossConvSource { SourceId = 1, IgossOrgId = 1001, Name = "MobileGate App", NameCustomer = "MobileGate", IsSystem = true, IsActive = true, OrgID = orgStr });
+        }
+        if (!await db.IgossUsers.AnyAsync())
+        {
+            db.IgossUsers.Add(new IgossUserEntity { UserId = 101, Name = "Kiên Nguyễn", Email = "kien@idocnet.com", Phone = "0901234567", IsAdmin = true, OrgID = orgStr });
+        }
+        if (!await db.IgossTeams.AnyAsync())
+        {
+            db.IgossTeams.Add(new IgossTeam { TeamId = 1, Name = "Đội Hỗ trợ Kỹ thuật", MembersJson = "[101]", OrgID = orgStr });
+        }
+        if (!await db.IgossCompanies.AnyAsync())
+        {
+            db.IgossCompanies.Add(new IgossCompany { CompanyId = 1, IgossOrgId = 1001, Name = "Công ty Cổ phần Công nghệ idocNet", TaxCode = "0101234567", OrgID = orgStr });
+        }
+        if (!await db.IgossCustomers.AnyAsync())
+        {
+            db.IgossCustomers.Add(new IgossCustomer { CustomerId = 1, IgossOrgId = 1001, CompanyId = 1, Code = "CUS-IG-01", Name = "Đại lý Minh Phát", Email = "minhphat@dealer.vn", PhoneNo = "0901234567", Address = "123 Giải Phóng, Hà Nội", CreateDTime = nowUtc, UpdateDTime = nowUtc, OrgID = orgStr });
+        }
+        if (!await db.IgossProducts.AnyAsync())
+        {
+            db.IgossProducts.Add(new IgossProduct { ProductId = 1, IgossOrgId = 1001, Code = "LOC-DAU-01", Name = "Lọc dầu động cơ Hyundai chính hãng", GroupCode = "GRP_PT", BrandName = "HYUNDAI", IsActive = true, OrgID = orgStr });
+        }
+        if (!await db.IgossConversations.AnyAsync())
+        {
+            db.IgossConversations.Add(new IgossConversation
+            {
+                ConvId = 1001, IgossOrgId = 1001, Title = "Hỗ trợ kích hoạt bảo hành tem QRBrand",
+                LastMessageId = 1, LastMessageSumary = "Xin chào, vui lòng kiểm tra mã tem PRD001-0001 giúp tôi.",
+                CustomerId = 1, ProductId = 1, TypeId = 1, SourceId = 1, ChannelId = 1, PriorityId = 2, StatusId = 1,
+                PicId = 101, TeamId = 1, CreatorId = 101, Tags = "QRBrand,Bảo hành",
+                CreateDTime = nowUtc, UpdateDTime = nowUtc, OrgID = orgStr
+            });
+            db.IgossConvMessages.Add(new IgossConvMessage
+            {
+                MsgId = 1, ConvId = 1001, IgossOrgId = 1001, MsgType = "Msg", ChannelId = 1,
+                Detail = "Xin chào, vui lòng kiểm tra mã tem PRD001-0001 giúp tôi.",
+                Description = "Yêu cầu kiểm tra tem", MsgDTime = nowUtc, UserId = 101,
+                IsIncoming = true, IsPin = true, Status = "Sent", CreateDTime = nowUtc, UpdateDTime = nowUtc, OrgID = orgStr
+            });
+        }
+        if (!await db.IgossWorkTypes.AnyAsync())
+        {
+            db.IgossWorkTypes.Add(new IgossWorkType { WorkTypeId = 1, Name = "Xử lý yêu cầu hỗ trợ" });
+        }
+        if (!await db.IgossWorkflowTypes.AnyAsync())
+        {
+            db.IgossWorkflowTypes.Add(new IgossWorkflowType { WorkflowTypeId = 1, Name = "Quy trình CSKH chuẩn" });
+        }
+        if (!await db.IgossWorkUnits.AnyAsync())
+        {
+            db.IgossWorkUnits.Add(new IgossWorkUnit { WorkUnitId = 1, TypeId = 1, GroupId = 1, Name = "Kiểm tra serial & đối soát", StdTime = 30 });
+        }
+        if (!await db.IgossWorkFlows.AnyAsync())
+        {
+            db.IgossWorkFlows.Add(new IgossWorkFlow { WorkflowId = 1, IgossOrgId = 1001, TypeId = 1, Name = "Quy trình Tiếp nhận & Xử lý", Description = "Chuẩn CSKH 2 bước", ProductId = 1, IsActive = true, OrgID = orgStr });
+        }
+        if (!await db.IgossWorks.AnyAsync())
+        {
+            db.IgossWorks.Add(new IgossWork { WorkId = 5001, IgossOrgId = 1001, ConvId = 1001, TypeId = 1, WUId = 1, Idx = 1, Name = "Kiểm tra serial tem PRD001-0001", Description = "Đối chiếu nhật ký quét tem trên hệ thống", Status = "Open", Priority = "Normal", UserId = 101, TeamId = 1, StdTime = 30, CreateDTime = nowUtc, UpdateDTime = nowUtc, OrgID = orgStr });
+            db.IgossWorkMsgs.Add(new IgossWorkMsg { SessionId = 1, WorkId = 5001, Idx = 1, Detail = "Đã tiếp nhận và kiểm tra log quét.", UserId = 101, UserFullName = "Kiên Nguyễn", UserEmail = "kien@idocnet.com", Date = nowUtc[..10], Time = nowUtc[11..], CreateDTime = nowUtc, OrgID = orgStr });
+        }
+        if (!await db.IgossKBCategories.AnyAsync())
+        {
+            db.IgossKBCategories.Add(new IgossKBCategory { CategoryId = 1, Name = "Hướng dẫn InBrand & EQR", Enabled = true, OrgID = orgStr });
+        }
+        if (!await db.IgossKBs.AnyAsync())
+        {
+            db.IgossKBs.Add(new IgossKB { KBId = 1, CategoryId = 1, Title = "Quy trình đóng thùng & ghép block DVP", Tag = "DVP,Block", Detail = "Quét từng tem lẻ vào hộp, sau đó ghép hộp thành Block.", Status = "Public", CreateUserId = 101, CreateDTime = nowUtc, UpdateDTime = nowUtc, OrgID = orgStr });
+        }
+        if (!await db.IgossMenuItems.AnyAsync())
+        {
+            db.IgossMenuItems.Add(new IgossMenuItem { Code = "MNU_CONV", Menu = "MAIN", Title = "Hội thoại CSKH", Url = "/iGoss", ImageUrl = "bi-chat-dots", Idx = 1, OrgID = orgStr });
+        }
+        if (!await db.IgossUserShortcuts.AnyAsync())
+        {
+            db.IgossUserShortcuts.Add(new IgossUserShortcut { ShortcutId = 1, IgossOrgId = 1001, UserId = 101, Title = "Tạo hội thoại nhanh", Url = "/iGoss", Type = "Mobile", IsSystem = true, Detail = "Mở màn hình iGoss", OrgID = orgStr });
+        }
+        if (!await db.IgossAssistantConfigs.AnyAsync())
+        {
+            db.IgossAssistantConfigs.Add(new IgossAssistantConfig { OrgID = orgStr, UserCode = "kien", IconUrl = "/assets/igoss-assistant.png", UpdateDTime = nowUtc });
+        }
+
+        // --- DMS seed ---
+        if (!await db.MstBrands.AnyAsync())
+        {
+            db.MstBrands.Add(new MstBrand { BrandCode = "HYUNDAI", NetworkID = netId, BrandName = "Hyundai Genuine Parts", NetworkBrandCode = "HYUNDAI", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+        if (!await db.MstProductTypes.AnyAsync())
+        {
+            db.MstProductTypes.Add(new MstProductType { ProductType = "PRODUCT", NetworkID = netId, ProductTypeName = "Hàng hóa vật lý", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+        if (!await db.MstOrderTypes.AnyAsync())
+        {
+            db.MstOrderTypes.AddRange(
+                new MstOrderType { OrderType = "SO", NetworkID = netId, OrderTypeName = "Đơn đặt hàng SO", FlagSellOut = "1", FlagSellDealer = "0", FlagSellDetail = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstOrderType { OrderType = "DL", NetworkID = netId, OrderTypeName = "Đơn hàng đại lý DL", FlagSellOut = "0", FlagSellDealer = "1", FlagSellDetail = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+        if (!await db.MstPromotionMainTypes.AnyAsync())
+        {
+            db.MstPromotionMainTypes.Add(new MstPromotionMainType { PRMMainType = "PRODUCT", NetworkID = netId, PRMMainTypeName = "Khuyến mại theo sản phẩm", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+        if (!await db.MstPromotionPrmTypes.AnyAsync())
+        {
+            db.MstPromotionPrmTypes.Add(new MstPromotionPrmType { PRMPrmType = "DISCOUNT_PERCENT", NetworkID = netId, PRMPrmTypeName = "Chiết khấu phần trăm", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+        if (!await db.PrmPromotions.AnyAsync())
+        {
+            db.PrmPromotions.Add(new PrmPromotion
+            {
+                PRMCodeSys = "PRM20260001", NetworkID = netId, CustomerCodeSys = "CUS001", PRMCode = "KM_THANG_12",
+                PRMMainType = "PRODUCT", PRMPrdType = "DISCOUNT_PERCENT", PRMName = "Khuyến mại phụ tùng cuối năm",
+                BudgetVal = 50000000, EffDTimeStart = "2026-01-01 00:00:00", EffDTimeEnd = "2026-12-31 23:59:59",
+                FlagParallel = "1", FlagMulti = "1", FlagAllOrg = "1", FlagAllUserCode = "1", FlagAllCustomerGrp = "1",
+                PRMStatus = "APPROVE", FlagShow = "1", CreateDTimeUTC = nowUtc, CreateBy = "SYSTEM",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM", mprmmt_PRMMainType = "PRODUCT", mprmmt_PRMMainTypeName = "Khuyến mại theo sản phẩm",
+                mprmpt_PRMPrmType = "DISCOUNT_PERCENT", mprmpt_PRMPrmTypeName = "Chiết khấu phần trăm"
+            });
+            db.PrmPromotionMains.Add(new PrmPromotionMain { PRMCodeSys = "PRM20260001", Idx = 1, NetworkID = netId, Qty = 2, Amount = 0, TotalValOrd = 0, CurrencyCode = "VND", ExchangeRate = 1, FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.PrmPromotionPrms.Add(new PrmPromotionPrm { PRMCodeSys = "PRM20260001", Idx = 1, NetworkID = netId, Qty = 1, UPDc = 0, UPRateDc = 10, ValOrdRateDc = 10, CurrencyCode = "VND", ExchangeRate = 1, FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.PrmPromotionPrmSpecs.Add(new PrmPromotionPrmSpec { PRMCodeSys = "PRM20260001", Idx = 1, RefCode = "PRD001", RefType = "PRODUCT", U_RefCode = "LOC-DAU-01", U_RefName = "Lọc dầu động cơ Hyundai chính hãng", U_UnitCode = "CAI", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+        if (!await db.MstPrdPrices.AnyAsync())
+        {
+            db.MstPrdPrices.Add(new MstPrdPrice
+            {
+                PrdPriceCode = "BG2026_CHUAN", NetworkID = netId, PrdPriceName = "Bảng giá bán buôn 2026",
+                EffDateStart = "2026-01-01", EffDateEnd = "2026-12-31", FlagCommon = "1", FlagActive = "1",
+                FlagShow = "1", CreateDTimeUTC = nowUtc, CreateBy = "SYSTEM", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+            db.MstPrdPriceDtls.Add(new MstPrdPriceDtl
+            {
+                PrdPriceCode = "BG2026_CHUAN", ProductCode = "PRD001", ValPrice = 185000, CurrencyCode = "VND", ExchangeRate = 1,
+                LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+        if (!await db.MstIssueVouchers.AnyAsync())
+        {
+            db.MstIssueVouchers.Add(new MstIssueVoucher
+            {
+                IssueCodeSys = "ISS20260001", NetworkID = netId, IssueCode = "VC-TET-2026",
+                IssueName = "Đợt phát hành Voucher Tri ân 2026", EffDateStart = "2026-01-01", EffDateEnd = "2026-12-31",
+                ValIssue = 100000, QtyVoucher = 10, FlagActive = "1", FavorType = "AMOUNT",
+                CreateDTimeUTC = nowUtc, CreateBy = "SYSTEM", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+            db.MstIssueVoucherDtls.Add(new MstIssueVoucherDtl
+            {
+                IssueCodeSys = "ISS20260001", VoucherID = "VCH-2026-0001", NetworkID = netId, IssueCode = "VC-TET-2026",
+                IssueName = "Đợt phát hành Voucher Tri ân 2026", IssueStatus = "ACTIVE", FlagActive = "1",
+                EffDateStart = "2026-01-01", EffDateEnd = "2026-12-31", UPDc_FavorType = 100000,
+                LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+        if (!await db.OrdOrderSOs.AnyAsync())
+        {
+            db.OrdOrderSOs.Add(new OrdOrderSO
+            {
+                OrderSONoSys = "SO20260001", NetworkID = netId, OrderNo = "SO-0001",
+                OrderType = "SO", CustomerCodeSys = "CUS001", CustomerCode = "DL001", CustomerName = "Công ty TNHH Auto Minh Phát",
+                OrderStatus = "PENDING", TotalValOrderAppr = 1850000, TotalValOrderDc = 0, TotalValReceivables = 2035000,
+                TotalValPmt = 0, TotalValRemain = 2035000, CurrencyCode = "VND", ExchangeRate = 1,
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.OrdOrderSODtls.Add(new OrdOrderSODtl
+            {
+                OrderSONoSys = "SO20260001", ProductCode = "PRD001", NetworkID = netId,
+                mp_ProductCodeUser = "LOC-DAU-01", ProductName = "Lọc dầu động cơ Hyundai chính hãng", UnitCode = "CAI",
+                QtyOrd = 10, QtyAppr = 10, UPOrd = 185000, UPAppr = 185000, TPAppr = 1850000, VATRateCode = "VAT10", VATRate = 10,
+                CurrencyCode = "VND", ExchangeRate = 1, OrderStatusDtl = "PENDING", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+        if (!await db.OrdOrderDLs.AnyAsync())
+        {
+            db.OrdOrderDLs.Add(new OrdOrderDL
+            {
+                OrderDLNoSys = "DL20260001", NetworkID = netId, OrderNo = "DL-0001",
+                OrderType = "DL", CustomerCodeSys = "CUS001", CustomerCode = "DL001", CustomerName = "Công ty TNHH Auto Minh Phát",
+                OrderStatus = "PENDING", TotalValOrderAppr = 925000, TotalValReceivables = 1017500, TotalValRemain = 1017500,
+                CurrencyCode = "VND", ExchangeRate = 1, CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.OrdOrderDLDtls.Add(new OrdOrderDLDtl
+            {
+                OrderDLNoSys = "DL20260001", ProductCode = "PRD001", NetworkID = netId,
+                mp_ProductCodeUser = "LOC-DAU-01", ProductName = "Lọc dầu động cơ Hyundai chính hãng", UnitCode = "CAI",
+                QtyOrd = 5, QtyAppr = 5, UPOrd = 185000, UPAppr = 185000, TPAppr = 925000, VATRateCode = "VAT10", VATRate = 10,
+                CurrencyCode = "VND", ExchangeRate = 1, OrderStatusDtl = "PENDING", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+        if (!await db.OrdOrderSRs.AnyAsync())
+        {
+            db.OrdOrderSRs.Add(new OrdOrderSR
+            {
+                OrderSRNoSys = "SR20260001", NetworkID = netId, OrderNo = "SR-0001",
+                OrderType = "SR", CustomerCodeSys = "CUS001", CustomerCode = "DL001", CustomerName = "Công ty TNHH Auto Minh Phát",
+                OrderStatus = "PENDING", TotalValOrderAppr = 370000, TotalValReceivables = 407000, TotalValRemain = 407000,
+                CurrencyCode = "VND", ExchangeRate = 1, CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.OrdOrderSRDtls.Add(new OrdOrderSRDtl
+            {
+                OrderSRNoSys = "SR20260001", ProductCode = "PRD001", NetworkID = netId,
+                mp_ProductCodeUser = "LOC-DAU-01", ProductName = "Lọc dầu động cơ Hyundai chính hãng", UnitCode = "CAI",
+                QtyOrd = 2, QtyAppr = 2, UPOrd = 185000, UPAppr = 185000, TPAppr = 370000, VATRateCode = "VAT10", VATRate = 10,
+                CurrencyCode = "VND", ExchangeRate = 1, OrderStatusDtl = "PENDING", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+        if (!await db.PmtPaymentOrders.AnyAsync())
+        {
+            db.PmtPaymentOrders.Add(new PmtPaymentOrder
+            {
+                PmtOrdNoSys = "PMT20260001", NetworkID = netId, OrderNoSys = "SO20260001", OrderSysType = "SO",
+                PmtMethodType = "BANK_TRANSFER", PmtVal = 1000000, CurrencyCode = "VND", ExchangeRate = 1,
+                PmtStatus = "PENDING", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+        if (!await db.CustomerSales.AnyAsync())
+        {
+            db.CustomerSales.Add(new CustomerSales { Month = "2026-12", CustomerCodeSys = "CUS001", mc_CustomerCode = "DL001", mc_CustomerName = "Công ty TNHH Auto Minh Phát", SalesLevel0 = 25000000, ValAwardLevel0 = 500000, FlagActive = "1", LogLUDateTime = nowUtc, LogLUBy = "SYSTEM" });
+        }
+        if (!await db.InosLicOrgSolutions.AnyAsync())
+        {
+            db.InosLicOrgSolutions.AddRange(
+                new InosLicOrgSolution { SolutionCode = "DMS", Name = "Skycic DMS", Domain = "dms.idocnet.com", UserCode = "kien", FlagCurrentUser = "1" },
+                new InosLicOrgSolution { SolutionCode = "QCONTRACT", Name = "QContract Hợp đồng điện tử", Domain = "qcontract.idocnet.com", UserCode = "kien", FlagCurrentUser = "1" }
+            );
+        }
+
+        // --- QContract seed ---
+        if (!await db.SysUserAccounts.AnyAsync())
+        {
+            db.SysUserAccounts.Add(new SysUserAccount
+            {
+                UserCode = "kien", UserName = "Kien Nguyen", UserPassword = "123", EMail = "kien@idocnet.com",
+                PhoneNo = "0901234567", NetworkID = netId, CustomerCodeSys = "CUS001", CustomerCode = "DL001",
+                CustomerName = "Công ty TNHH Auto Minh Phát", MST = "0101234567",
+                FlagSysAdmin = "1", FlagNNTAdmin = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+        if (!await db.MstContractTypes.AnyAsync())
+        {
+            db.MstContractTypes.AddRange(
+                new MstContractType { ContractType = "SALES", NetworkID = netId, ContractTypeName = "Hợp đồng mua bán hàng hóa", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstContractType { ContractType = "SERVICE", NetworkID = netId, ContractTypeName = "Hợp đồng cung cấp dịch vụ", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+        if (!await db.MstCurrencyExes.AnyAsync())
+        {
+            db.MstCurrencyExes.AddRange(
+                new MstCurrencyEx { CurrencyCode = "VND", NetworkID = netId, CurrencyName = "Việt Nam Đồng", BaseCurrencyCode = "VND", BuyRate = 1, SellRate = 1, UpdatedTime = nowUtc, LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstCurrencyEx { CurrencyCode = "USD", NetworkID = netId, CurrencyName = "Đô la Mỹ", BaseCurrencyCode = "VND", BuyRate = 25350, SellRate = 25450, UpdatedTime = nowUtc, LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+        if (!await db.ContractContracts.AnyAsync())
+        {
+            db.ContractContracts.Add(new ContractContract
+            {
+                ContractCode = "HD20260001", NetworkID = netId, ContractNo = "01/2026/HĐMB",
+                ContractName = "Hợp đồng cung cấp phụ tùng Hyundai 2026", ContractType = "SALES",
+                ContractDateUTC = nowUtc, EffDateStart = "2026-01-01", EffDateEnd = "2026-12-31",
+                CurrencyCode = "VND", CurrencyRate = 1, ValContract = 185000000, ValExchange = 185000000, ValRemain = 185000000,
+                ContractStatus = "WAITCHECK", EffStatus = "EFFECTIVE", FlagOrgCreate = "1", FlagActive = "1",
+                UserCodeCreate = "kien", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.ContractContractDtls.Add(new ContractContractDtl
+            {
+                ContractCode = "HD20260001", Idx = 1, SpecCode = "PRD001", NetworkID = netId,
+                SpecName = "Lọc dầu động cơ Hyundai chính hãng", UnitCode = "CAI", UnitName = "Cái",
+                Qty = 1000, UnitPrice = 185000, ValContract = 185000000, VATRateCode = "VAT10", VATRate = 10, ValTax = 18500000,
+                LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.ContractContractParties.Add(new ContractContractParty
+            {
+                ContractCode = "HD20260001", PartyCode = "PARTY_B", NetworkID = netId,
+                CustomerCodeSys = "CUS001", CustomerCode = "DL001", CustomerName = "Công ty TNHH Auto Minh Phát",
+                MST = "0109988776", CustomerEmail = "minhphat@dealer.vn", CustomerPhoneNo = "0901234567",
+                RepresentName = "Nguyễn Minh Phát", RepresentPosition = "Giám đốc",
+                ContractPartyStatus = "PENDING", FlagOrgCreate = "0", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.ContractCheckers.Add(new ContractChecker
+            {
+                ContractCode = "HD20260001", UserCode = "kien", NetworkID = netId, UserName = "Kien Nguyen",
+                Idx = 1, FlagCheck = "0", FlagChecker = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.ContractUserInContracts.Add(new ContractUserInContract
+            {
+                ContractCode = "HD20260001", UserCode = "kien", UserName = "Kien Nguyen", EMail = "kien@idocnet.com",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+        if (!await db.SysGroups.AnyAsync())
+        {
+            db.SysGroups.Add(new SysGroup { GroupCode = "GRP_ADMIN", NetworkID = netId, GroupName = "Quản trị viên hệ thống", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.SysAccesses.Add(new SysAccess { GroupCode = "GRP_ADMIN", ObjectCode = "MNU_QCONTRACT", so_ObjectCode = "MNU_QCONTRACT", so_ObjectName = "Quản lý hợp đồng QContract", so_ServiceCode = "QCONTRACT", so_FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+
+        await db.SaveChangesAsync();
     }
 }

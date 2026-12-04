@@ -1,0 +1,183 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "QContract Hợp đồng điện tử (24 API)";
+    var contracts = ViewBag.Contracts as List<ContractContract> ?? new();
+    var types = ViewBag.ContractTypes as List<MstContractType> ?? new();
+    var currencies = ViewBag.Currencies as List<MstCurrencyEx> ?? new();
+    var sendHists = ViewBag.SendHists as List<ContractSendHist> ?? new();
+
+    var q = (string)(ViewBag.Q ?? "");
+    var contractStatus = (string)(ViewBag.ContractStatus ?? "");
+}
+<!-- port 1:1 QContractController.cs — ContractContract / ContractChecker / ContractContractParty -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">QContract — Hợp đồng điện tử, Kiểm duyệt, Ký số ESign &amp; Gửi mail <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-2" style="font-size:11px">port 1:1 QContractController.cs — ContractContract / ContractChecker / ContractContractParty</span></h1>
+        <div class="text-muted small">24 action POST chuẩn QContract MobileGate (Save/Get/GetWithoutLogin, Checker Accept, Party Approve/Cancel, Sign/SaveAndSign/SendMail, Dashboard, Phân quyền &amp; Đăng nhập).</div>
+    </div>
+    <input id="qcToken" type="text" class="form-control form-control-sm" style="width:210px" value="Bearer gk_demo_mobile" title="Authorization header" />
+</div>
+
+<div id="qcActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/QContract" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold mb-1">Mã / Số / Tên hợp đồng</label>
+            <input type="text" name="q" value="@q" class="form-control form-control-sm" placeholder="HD2026..., 01/2026/HĐMB..." />
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold mb-1">Trạng thái hợp đồng</label>
+            <select name="contractStatus" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="WAITCHECK" selected="@(contractStatus == "WAITCHECK" ? "selected" : null)">WAITCHECK</option>
+                <option value="APPROVED" selected="@(contractStatus == "APPROVED" ? "selected" : null)">APPROVED</option>
+                <option value="SIGNED" selected="@(contractStatus == "SIGNED" ? "selected" : null)">SIGNED</option>
+                <option value="FINISHED" selected="@(contractStatus == "FINISHED" ? "selected" : null)">FINISHED</option>
+                <option value="CANCEL" selected="@(contractStatus == "CANCEL" ? "selected" : null)">CANCEL</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Lọc</button>
+            <a href="/QContract" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-lightning-charge text-warning me-1"></i>Thao tác nhanh QContract API</div>
+    <div class="row g-3">
+        <div class="col-md-5">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">1. Tạo Hợp đồng mới (WA_Contract_Contract_Save)</div>
+                <div class="input-group input-group-sm mb-2">
+                    <input id="qcName" class="form-control" placeholder="Tên hợp đồng" value="Hợp đồng cung cấp thiết bị 2026" />
+                    <input id="qcVal" type="number" class="form-control" style="max-width:130px" value="50000000" />
+                </div>
+                <button type="button" class="btn btn-sm btn-primary w-100" data-qc-action="save-contract">Lưu hợp đồng mới</button>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">2. Báo cáo Dashboard &amp; Tỷ giá</div>
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-success" data-qc-post="/QContract/WA_Rpt_ContractForDashboard_Get" data-qc-reload="0">Thống kê Dashboard</button>
+                    <button type="button" class="btn btn-sm btn-outline-info" data-qc-post="/QContract/WA_Mst_CurrencyEx_Get" data-qc-reload="0">Bảng tỷ giá CurrencyEx</button>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">3. Danh mục Loại HĐ (@types.Count)</div>
+                <ul class="list-unstyled small mb-0">
+                    @foreach (var t in types)
+                    {
+                        <li><code>@t.ContractType</code> · @t.ContractTypeName</li>
+                    }
+                    @foreach (var c in currencies)
+                    {
+                        <li class="text-muted"><code>@c.CurrencyCode</code> · Bán: @c.SellRate.ToString("N0")</li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card p-3 mb-4">
+    <h6 class="fw-bold mb-3"><i class="bi bi-file-earmark-check me-1 text-warning"></i>Danh sách Hợp đồng điện tử (@contracts.Count)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>Mã HĐ</th><th>Số hiệu / Tên hợp đồng</th><th>Loại</th><th class="text-end">Giá trị</th><th>Trạng thái</th><th class="text-end">Thao tác quy trình</th></tr></thead>
+            <tbody>
+                @foreach (var c in contracts)
+                {
+                    <tr>
+                        <td><code>@c.ContractCode</code></td>
+                        <td class="small"><strong>@c.ContractNo</strong><div>@c.ContractName</div></td>
+                        <td><span class="badge text-bg-light border">@c.ContractType</span></td>
+                        <td class="text-end">@c.ValContract.ToString("N0") @c.CurrencyCode</td>
+                        <td><span class="badge @(c.ContractStatus == "SIGNED" || c.ContractStatus == "FINISHED" ? "text-bg-success" : c.ContractStatus == "CANCEL" ? "text-bg-danger" : "text-bg-warning")">@c.ContractStatus</span></td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-xs btn-outline-success py-0 px-2" data-qc-post="/QContract/WA_Contract_Checker_Accept" data-qc-code="@c.ContractCode" data-qc-kind="checker">Duyệt kiểm tra</button>
+                            <button type="button" class="btn btn-xs btn-primary py-0 px-2" data-qc-post="/QContract/WA_Contract_Sign" data-qc-code="@c.ContractCode" data-qc-kind="sign">Ký số</button>
+                            <button type="button" class="btn btn-xs btn-outline-info py-0 px-2" data-qc-post="/QContract/WA_Contract_SendMail" data-qc-code="@c.ContractCode" data-qc-kind="send">Gửi mail</button>
+                            <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-qc-post="/QContract/WA_Contract_ContractParty_Cancel" data-qc-code="@c.ContractCode" data-qc-kind="party">Hủy</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-2"><i class="bi bi-envelope-paper me-1 text-info"></i>Lịch sử gửi thông báo hợp đồng (@sendHists.Count)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>ContractCode</th><th>Bên nhận</th><th>Kênh</th><th>Địa chỉ nhận</th><th>Thời gian gửi</th></tr></thead>
+            <tbody>
+                @foreach (var h in sendHists)
+                {
+                    <tr class="small">
+                        <td><code>@h.ContractCode</code></td>
+                        <td>@h.PartyName (@h.PartyCode)</td>
+                        <td><span class="badge text-bg-info">@h.ChannelType</span></td>
+                        <td>@h.InfoReceive</td>
+                        <td class="text-muted">@h.DTimeSend</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function qcPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('qcActionResult');
+    const token = document.getElementById('qcToken').value.trim();
+    const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien' }, payload || {});
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': token },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+document.addEventListener('click', (ev) => {
+    const actBtn = ev.target.closest('[data-qc-action]');
+    if (actBtn && actBtn.dataset.qcAction === 'save-contract') {
+        const name = document.getElementById('qcName').value.trim() || 'Hợp đồng mới';
+        const val = Number(document.getElementById('qcVal').value || 10000000);
+        qcPost('/QContract/WA_Contract_Contract_Save', {
+            Contract_Contract: { ContractName: name, ContractType: 'SALES', CurrencyCode: 'VND', ValContract: val, ValExchange: val, ValRemain: val },
+            Lst_Contract_Checker: [{ UserCode: 'kien', Idx: 1, FlagChecker: '1', FlagCheck: '0' }],
+            Lst_Contract_ContractParty: [{ PartyCode: 'PARTY_B', CustomerName: 'Đối tác UI', CustomerEmail: 'partner@idocnet.vn' }]
+        }, true);
+        return;
+    }
+    const postBtn = ev.target.closest('[data-qc-post]');
+    if (!postBtn) return;
+    const url = postBtn.dataset.qcPost;
+    const reload = postBtn.dataset.qcReload !== '0';
+    const code = postBtn.dataset.qcCode || '';
+    const kind = postBtn.dataset.qcKind || '';
+    let payload = {};
+    if (kind === 'checker') payload = { Contract_Checker: { ContractCode: code, UserCode: 'kien' } };
+    else if (kind === 'sign') payload = { ContractModel: { ContractCode: code, ContractFileVersion: 'v2' } };
+    else if (kind === 'send') payload = { contractCode: code };
+    else if (kind === 'party') payload = { Contract_ContractParty: { ContractCode: code, PartyCode: 'PARTY_B', Remark: 'Hủy từ Razor UI' } };
+    qcPost(url, payload, reload);
+});
+</script>
+}

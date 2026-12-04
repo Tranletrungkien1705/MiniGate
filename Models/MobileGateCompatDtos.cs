@@ -12,43 +12,44 @@ public static class MgErr
 {
     public const string CmSys_GatewayAuthenticateFailed = "ErridN.MobileGate.CmSys_GatewayAuthenticateFailed";
     public const string CmSys_InvalidTid = "ErridN.MobileGate.CmSys_InvalidTid";
+    public const string CmSys_InvalidOutSite = "ErridN.MobileGate.CmSys_InvalidOutSite";
 
-    // InventoryController errors
-    public const string InvF_InventoryIn_NotFound = "ErroriNOSInventory.InvF_InventoryIn_NotFound";
-    public const string InvF_InventoryIn_InvalidStatus = "ErroriNOSInventory.InvF_InventoryIn_InvalidStatus";
-    public const string InvF_InventoryIn_InvalidInput = "ErroriNOSInventory.InvF_InventoryIn_InvalidInput";
-    public const string InvF_InventoryOut_NotFound = "ErroriNOSInventory.InvF_InventoryOut_NotFound";
-    public const string InvF_InventoryOut_InvalidStatus = "ErroriNOSInventory.InvF_InventoryOut_InvalidStatus";
-    public const string InvF_InventoryOut_InsufficientStock = "ErroriNOSInventory.InvF_InventoryOut_InsufficientStock";
-    public const string InvF_InventoryOut_InvalidInput = "ErroriNOSInventory.InvF_InventoryOut_InvalidInput";
-    public const string InvF_InvAudit_NotFound = "ErroriNOSInventory.InvF_InvAudit_NotFound";
-    public const string InvF_InvAudit_InvalidStatus = "ErroriNOSInventory.InvF_InvAudit_InvalidStatus";
-    public const string InvF_InvAudit_InvalidInput = "ErroriNOSInventory.InvF_InvAudit_InvalidInput";
-    public const string InvF_MoveOrd_NotFound = "ErroriNOSInventory.InvF_MoveOrd_NotFound";
-    public const string InvF_MoveOrd_InvalidStatus = "ErroriNOSInventory.InvF_MoveOrd_InvalidStatus";
-    public const string InvF_MoveOrd_InvalidInput = "ErroriNOSInventory.InvF_MoveOrd_InvalidInput";
+    // InventoryController errors (idN.MobileGate.Constants/Error.idN.InBrand.cs)
+    public const string InvF_InventoryIn_NotFound = "ErroriNOSInBrand.WAS_InvF_InventoryIn_Get";
+    public const string InvF_InventoryIn_InvalidStatus = "ErroriNOSInventory.WAS_InvF_InventoryIn_Appr";
+    public const string InvF_InventoryIn_InvalidInput = "ErroriNOSInventory.WAS_InvF_InventoryIn_Save";
+    public const string InvF_InventoryOut_NotFound = "ErroriNOSInBrand.WAS_InvF_InventoryOut_Get";
+    public const string InvF_InventoryOut_InvalidStatus = "ErroriNOSInventory.WAS_InvF_InventoryOut_Appr";
+    public const string InvF_InventoryOut_InsufficientStock = "ErroriNOSInventory.WAS_InvF_InventoryOut_Save";
+    public const string InvF_InventoryOut_InvalidInput = "ErroriNOSInventory.WAS_InvF_InventoryOut_Save";
+    public const string InvF_InvAudit_NotFound = "ErroriNOSInventory.WA_InventoryInvF_InvAudit_Get";
+    public const string InvF_InvAudit_InvalidStatus = "ErroriNOSInventory.WAS_InvF_InvAudit_Appr";
+    public const string InvF_InvAudit_InvalidInput = "ErroriNOSInventory.WAS_InvF_InvAudit_Save";
+    public const string InvF_MoveOrd_NotFound = "ErroriNOSInventory.WAS_InvF_MoveOrd_Get";
+    public const string InvF_MoveOrd_InvalidStatus = "ErroriNOSInventory.WAS_InvF_MoveOrd_Appr";
+    public const string InvF_MoveOrd_InvalidInput = "ErroriNOSInventory.WAS_InvF_MoveOrd_Save";
 
-    // InBrandController errors
-    public const string InBrand_IDNoNotFound = "ErroriNOSInBrand.Inv_InventoryVerifiedID_NotFound";
-    public const string InBrand_InvalidPIN = "ErroriNOSInBrand.InvID_InvalidPIN";
-    public const string InBrand_WarrantyAlreadyActivated = "ErroriNOSInBrand.InvID_WarrantyAlreadyActivated";
-    public const string InBrand_DuplicateIDInBox = "ErroriNOSInBrand.Map_IDInBox_DuplicateIDNo";
-    public const string InBrand_BoxNotFound = "ErroriNOSInBrand.Map_IDInBox_BoxNotFound";
-    public const string InBrand_InvalidInput = "ErroriNOSInBrand.InvalidInput";
-    public const string InBrand_AlreadySoldOrOut = "ErroriNOSInBrand.Inv_InventoryVerifiedID_AlreadyOut";
-    public const string InBrand_InOutNotFound = "ErroriNOSInBrand.Inv_VerifiedIDInOut_NotFound";
-    public const string InBrand_InOutAlreadyCancelled = "ErroriNOSInBrand.Inv_VerifiedIDInOut_AlreadyCancelled";
-    public const string InBrand_BlockNotFound = "ErroriNOSInBrand.Map_Block_NotFound";
-    public const string InBrand_DeviceNotFound = "ErridInBrand.Mst_Device_NotFound";
-    public const string InBrand_NetworkNotFound = "ErridInBrand.MstSv_Mst_Network_NotFound";
+    // InBrandController errors (idN.MobileGate.Constants/Error.idN.InBrand.cs & Error.idN.TVANMasterServer.cs)
+    public const string InBrand_IDNoNotFound = "ErroriNOSInBrand.WAS_RptSv_Inv_InventoryVerifiedID_Get";
+    public const string InBrand_InvalidPIN = "ErridInBrand.WAS_RptSv_WarrantyDateStartFromPIN_Activate";
+    public const string InBrand_WarrantyAlreadyActivated = "ErridInBrand.WAS_RptSv_WarrantyDateStartFromPIN_Activate";
+    public const string InBrand_DuplicateIDInBox = "WAS_Map_IDInBox_Add";
+    public const string InBrand_BoxNotFound = "ErroriNOSInBrand.WAS_Map_IDInBox_GetAllByIDNo";
+    public const string InBrand_InvalidInput = "ErroriNOSInBrand.WAS_Inv_InventoryVerifiedID_OutInv";
+    public const string InBrand_AlreadySoldOrOut = "ErroriNOSInBrand.WAS_Inv_InventoryVerifiedID_OutInv";
+    public const string InBrand_InOutNotFound = "ErridInBrand.WAS_Inv_VerifiedIDInOut_Cancel";
+    public const string InBrand_InOutAlreadyCancelled = "ErridInBrand.WAS_Inv_VerifiedIDInOut_Cancel";
+    public const string InBrand_BlockNotFound = "ErridInBrand.WAS_Map_Block_GetAllByIDNo";
+    public const string InBrand_DeviceNotFound = "ErridInBrand.WAS_Mst_Device_GetByDeviceID";
+    public const string InBrand_NetworkNotFound = "ErridNTVAN.MstSv_Mst_Network_CheckDB_NetworkNotFound";
 
-    // Wave 2: EQRController & QRBrandController errors
-    public const string GenTimes_NotFound = "ErroriNOSInBrand.Inv_GenTimes_NotFound";
-    public const string InvID_AddMultiFailed = "ErroriNOSInBrand.Inv_InventoryVerifiedID_AddMultiFailed";
-    public const string Box_NotFound = "ErroriNOSInBrand.Box_NotFound";
-    public const string InvID_ListEmpty = "ErroriNOSInBrand.InvID_ListEmpty";
-    public const string InvID_NotIN = "ErroriNOSInBrand.InvID_NotIN";
-    public const string InvID_NotFound = "ErroriNOSInBrand.InvID_NotFound";
+    // Wave 2: EQRController & QRBrandController errors (idN.MobileGate.Constants/Error.idN.InBrand.cs)
+    public const string GenTimes_NotFound = "ErroriNOSInBrand.WAS_Inv_GenTimes_Get";
+    public const string InvID_AddMultiFailed = "ErroriNOSInventory.WAS_Inv_InventoryVerifiedID_AddMulti_ForGenInvFIn";
+    public const string Box_NotFound = "ErroriNOSInventory.WAS_Inv_InventoryVerifiedID_UpdCanFromBox";
+    public const string InvID_ListEmpty = "ErroriNOSInventory.WAS_Inv_InventoryVerifiedID_UpdBox";
+    public const string InvID_NotIN = "ErridInBrand.WAS_Inv_InventoryVerifiedID_OutByBox";
+    public const string InvID_NotFound = "ErroriNOSInventory.WAS_Inv_InventoryVerifiedID_UpdPrdDTime";
     public const string Pack_Block_SamePrd_NotFound = "ErridInBrand.WAS_Pack_Block_SamePrd_Get";
     public const string Pack_Block_MixPrd_NotFound = "ErridInBrand.WAS_Pack_Block_MixPrd_Get";
     public const string FrmOut_NotFound = "ErridInBrand.WAS_InvF_FrmOut_Get";
@@ -60,6 +61,51 @@ public static class MgErr
     public const string RatingTimes_NotFound = "ErridInBrand.WAS_RptSvND_RatingTimes_Update";
     public const string ProductionSession_Invalid = "ErroriNOSDMS.WAS_Inbrand_InvF_ProductionSession_Add";
     public const string BlockBySession_Invalid = "ErroriNOSDMS.WAS_Map_BlockBySession_Add";
+
+    // Wave 3: DMSController errors (idN.MobileGate.Constants/Error.idN.InBrand.cs)
+    public const string DMS_Prm_Promotion_Get = "ErroriNOSDMS.DMS_WA_Prm_Promotion_Get";
+    public const string DMS_Ord_Order_CalcPrm = "ErroriNOSDMS.DMS_WA_Ord_Order_CalcPrm";
+    public const string DMS_Ord_OrderDL_Save = "ErroriNOSDMS.WAS_Ord_OrderDL_Save";
+    public const string DMS_Ord_OrderDL_Get = "ErroriNOSDMS.WAS_Ord_OrderDL_Get";
+    public const string DMS_Ord_OrderDL_Approve = "ErroriNOSDMS.WAS_Ord_OrderDL_Approve";
+    public const string DMS_Ord_OrderSO_Save = "ErroriNOSDMS.WAS_Ord_OrderSO_Save";
+    public const string DMS_Ord_OrderSO_Get = "ErroriNOSDMS.WAS_DMSOrd_OrderSO_Get";
+    public const string DMS_Ord_OrderSO_Approve = "ErroriNOSDMS.WAS_Ord_OrderSO_Approve";
+    public const string DMS_Ord_OrderSR_Save = "ErroriNOSDMS.WAS_Ord_OrderSR_Save";
+    public const string DMS_Ord_OrderSR_Get = "ErroriNOSDMS.WAS_DMSOrd_OrderSR_Get";
+    public const string DMS_Ord_OrderSR_Approve = "ErroriNOSDMS.WAS_Ord_OrderSR_Approve";
+    public const string DMS_Mst_PrdPrice_Get = "ErroriNOSDMS.DMS_WA_Mst_PrdPrice_Get";
+    public const string DMS_Mst_IssueVoucher_Get = "ErroriNOSDMS.WAS_Mst_IssueVoucher_Get";
+    public const string DMS_Pmt_PaymentOrder_Get = "ErroriNOSDMS.DMS_WA_Pmt_PaymentOrder_Get";
+    public const string DMS_Pmt_PaymentOrder_Save = "ErroriNOSDMS.DMS_WA_Pmt_PaymentOrder_Save";
+    public const string DMS_Pmt_PaymentOrder_Process = "ErroriNOSDMS.DMS_WA_Pmt_PaymentOrder_Process";
+
+    // Wave 3: QContractController errors (idN.MobileGate.Constants/Error.idN.InBrand.cs)
+    public const string QContract_Contract_Get = "ErroriNOSQContract.WAS_Contract_Contract_Get";
+    public const string QContract_Contract_Save = "ErroriNOSQContract.WAS_Contract_Contract_Save";
+    public const string QContract_Checker_Accept = "ErroriNOSQContract.WAS_Contract_Checker_Accept";
+    public const string QContract_Party_UpdAfterApproved = "ErroriNOSQContract.WAS_Contract_ContractParty_UpdAfterApproved";
+    public const string QContract_Party_Cancel = "ErroriNOSQContract.WAS_Contract_ContractParty_Cancel";
+    public const string QContract_Sys_Access_Save = "ErroriNOSQContract.QContract_WAS_Sys_Access_Save";
+    public const string QContract_UserInContract_Save = "ErroriNOSQContract.WAS_Contract_UserInContract_Save";
+    public const string QContract_User_Login = "ErroriNOSQContract.QContract_WA_MstSv_Sys_User_Login";
+    public const string QContract_ESign = "ErroriNOSInventory.WAS_Contract_ESign";
+    public const string QContract_SendMail = "ErroriNOSInventory.WAS_Contract_SendMail";
+    public const string QContract_SendParty = "ErroriNOSInventory.WAS_Contract_SendParty";
+
+    // Wave 3: iGossController errors (idN.MobileGate.Constants/Error.idN.iGoss.cs)
+    public const string IGoss_CustomerGet = "ErrorAppr.WAS_iGoss_CustomerGet";
+    public const string IGoss_CompanyGet = "ErrorIGoss.WAS_iGoss_CompanyGet";
+    public const string IGoss_AssistantMenuIconGet = "ErrorIGoss.WAS_iGoss_AssistantMenuIconGet";
+    public const string IGoss_AssistantMenuIconSave = "ErrorIGoss.WAS_iGoss_AssistantMenuIconSave";
+    public const string IGoss_MenuItemDelete = "ErrorIGoss.WAS_iGoss_MenuItemDelete";
+    public const string IGoss_MenuItemGet = "ErrorIGoss.WAS_iGoss_MenuItemGet";
+    public const string IGoss_MenuItemSave = "ErrorIGoss.WAS_iGoss_MenuItemSave";
+    public const string IGoss_ShortcutAdd = "ErrorIGoss.WAS_iGoss_ShortcutAdd";
+    public const string IGoss_ShortcutDelete = "ErrorIGoss.WAS_iGoss_ShortcutDelete";
+    public const string IGoss_ShortcutGet = "ErrorIGoss.WAS_iGoss_ShortcutGet";
+    public const string IGoss_ShortcutGetAll = "ErrorIGoss.WAS_iGoss_ShortcutGetAll";
+    public const string IGoss_Common = "ErrorIGoss.WAS_iGoss_Common";
 }
 
 /// <summary>Port 1:1 JsonResult.cs — FieldError.</summary>
@@ -437,6 +483,29 @@ public class MgRQ_Inv_InventoryVerifiedID_OutInv : MgWARQBase
     public string? lst_InventoryGenBox { get; set; }
     public List<InvInventoryVerifiedID>? Lst_Inv_InventoryVerifiedID { get; set; }
     public List<InvVerifiedIDInOut>? Lst_Inv_VerifiedIDInOut { get; set; }
+    public List<MgInvInventoryGenBox>? Lst_Inv_InventoryGenBox { get; set; }
+}
+
+/// <summary>Model canonical Inv_InventoryGenBox.cs (dùng khi xuất theo hộp/thùng sinh sẵn).</summary>
+public class MgInvInventoryGenBox
+{
+    public string? BoxNo { get; set; }
+    public string? QR_BoxNo { get; set; }
+    public string? GenTimesNo { get; set; }
+    public string? ProductCode { get; set; }
+    public string? ProductCodeUser { get; set; }
+    public string? ProductName { get; set; }
+    public string? FlagMap { get; set; }
+    public string? FlagUsed { get; set; }
+    public string? Remark { get; set; }
+}
+
+/// <summary>DTO cập nhật BoxNo/PalletNo có trường nullable để tránh ghi đè trắng khi partial update.</summary>
+public class MgUpdBoxItem
+{
+    public string? IDNo { get; set; }
+    public string? BoxNo { get; set; }
+    public string? PalletNo { get; set; }
 }
 
 public class MgRQ_Inv_InvVerifiedID_ActivateSales : MgWARQBase

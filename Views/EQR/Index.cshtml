@@ -106,7 +106,7 @@
                     <input id="eqrBlockNo" class="form-control" placeholder="BlockNo (tự sinh nếu trống)" value="" />
                     <input id="eqrBlockPrd" class="form-control" placeholder="ProductCode" value="@(products.FirstOrDefault()?.ProductCode ?? "SP001")" />
                 </div>
-                <button type="button" class="btn btn-sm btn-primary w-100" onclick="eqrCreateBlock()">Tạo Block SamePrd</button>
+                <button type="button" class="btn btn-sm btn-primary w-100" data-eqr-action="create-block">Tạo Block SamePrd</button>
             </div>
         </div>
         <div class="col-md-4">
@@ -116,7 +116,7 @@
                     <input id="eqrShift" class="form-control" placeholder="Ca (CA1)" value="CA1" />
                     <input id="eqrLot" class="form-control" placeholder="Lô SX" value="LOT_UI_01" />
                 </div>
-                <button type="button" class="btn btn-sm btn-success w-100" onclick="eqrCreateSession()">Tạo phiên SX</button>
+                <button type="button" class="btn btn-sm btn-success w-100" data-eqr-action="create-session">Tạo phiên SX</button>
             </div>
         </div>
         <div class="col-md-4">
@@ -124,11 +124,11 @@
                 <div class="fw-semibold small mb-2">3. Check ModeSupporter &amp; Link PDF HĐ</div>
                 <div class="input-group input-group-sm mb-2">
                     <input id="eqrSupPwd" class="form-control" placeholder="Mật khẩu supporter" value="support@2026" />
-                    <button type="button" class="btn btn-outline-warning" onclick="eqrCheckSupporter()">Check KTV</button>
+                    <button type="button" class="btn btn-outline-warning" data-eqr-action="check-supporter">Check KTV</button>
                 </div>
                 <div class="input-group input-group-sm">
                     <input id="eqrInvCode" class="form-control" placeholder="InvoiceCode" value="@(invoices.FirstOrDefault()?.InvoiceCode ?? "")" />
-                    <button type="button" class="btn btn-outline-info" onclick="eqrLinkPdf()">Link PDF</button>
+                    <button type="button" class="btn btn-outline-info" data-eqr-action="link-pdf">Link PDF</button>
                 </div>
             </div>
         </div>
@@ -151,8 +151,8 @@
                                 <td class="small">@fo.CustomerName</td>
                                 <td><span class="badge @(fo.FOutStatus == "DONE" || fo.FOutStatus == "APPROVE" ? "text-bg-success" : fo.FOutStatus == "CANCEL" ? "text-bg-danger" : "text-bg-warning")">@fo.FOutStatus</span></td>
                                 <td class="text-end text-nowrap">
-                                    <button type="button" class="btn btn-xs btn-success py-0 px-2" onclick="eqrPost('/EQR/WA_InvF_FrmOut_UpdateStatus', { IF_FONo: '@fo.IF_FONo', FOutStatus: 'DONE' })">Hoàn tất</button>
-                                    <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" onclick="eqrPost('/EQR/WA_InvF_FrmOut_UpdateStatus', { IF_FONo: '@fo.IF_FONo', FOutStatus: 'CANCEL' })">Hủy</button>
+                                    <button type="button" class="btn btn-xs btn-success py-0 px-2" data-eqr-post="/EQR/WA_InvF_FrmOut_UpdateStatus" data-eqr-fo="@fo.IF_FONo" data-eqr-status="DONE">Hoàn tất</button>
+                                    <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-eqr-post="/EQR/WA_InvF_FrmOut_UpdateStatus" data-eqr-fo="@fo.IF_FONo" data-eqr-status="CANCEL">Hủy</button>
                                 </td>
                             </tr>
                         }
@@ -241,7 +241,7 @@
                                 <td class="small">@iv.CustomerNNTName</td>
                                 <td class="text-end">@iv.TotalValPmt.ToString("N0")</td>
                                 <td class="text-end">
-                                    <button type="button" class="btn btn-xs btn-outline-info py-0 px-2" onclick="eqrPost('/EQR/WA_GetLinkPDFMobile', { invoiceCode: '@iv.InvoiceCode' }, false)">PDF</button>
+                                    <button type="button" class="btn btn-xs btn-outline-info py-0 px-2" data-eqr-post="/EQR/WA_GetLinkPDFMobile" data-eqr-invoice="@iv.InvoiceCode" data-eqr-reload="0">PDF</button>
                                 </td>
                             </tr>
                         }
@@ -278,7 +278,7 @@
                         <td class="small text-muted">@s.ProductionDTimeUTC</td>
                         <td><span class="badge @(s.Status == "OUT" ? "text-bg-primary" : s.Status == "NG" ? "text-bg-danger" : "text-bg-success")">@s.Status</span></td>
                         <td class="text-end">
-                            <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" onclick="eqrPost('/EQR/WA_Inv_InventoryVerifiedID_UpdPrdDTime', { IDNo: '@s.IDNo' })">Cập nhật NSX</button>
+                            <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" data-eqr-post="/EQR/WA_Inv_InventoryVerifiedID_UpdPrdDTime" data-eqr-idno="@s.IDNo">Cập nhật NSX</button>
                         </td>
                     </tr>
                 }
@@ -328,5 +328,26 @@ function eqrLinkPdf() {
     const invoiceCode = document.getElementById('eqrInvCode').value.trim();
     eqrPost('/EQR/WA_GetLinkPDFMobile', { invoiceCode }, false);
 }
+document.addEventListener('click', (ev) => {
+    const actBtn = ev.target.closest('[data-eqr-action]');
+    if (actBtn) {
+        const act = actBtn.dataset.eqrAction;
+        if (act === 'create-block') eqrCreateBlock();
+        else if (act === 'create-session') eqrCreateSession();
+        else if (act === 'check-supporter') eqrCheckSupporter();
+        else if (act === 'link-pdf') eqrLinkPdf();
+        return;
+    }
+    const postBtn = ev.target.closest('[data-eqr-post]');
+    if (!postBtn) return;
+    const url = postBtn.dataset.eqrPost;
+    const reload = postBtn.dataset.eqrReload !== '0';
+    const payload = {};
+    if (postBtn.dataset.eqrFo) payload.IF_FONo = postBtn.dataset.eqrFo;
+    if (postBtn.dataset.eqrStatus) payload.FOutStatus = postBtn.dataset.eqrStatus;
+    if (postBtn.dataset.eqrInvoice) payload.invoiceCode = postBtn.dataset.eqrInvoice;
+    if (postBtn.dataset.eqrIdno) payload.IDNo = postBtn.dataset.eqrIdno;
+    eqrPost(url, payload, reload);
+});
 </script>
 }

@@ -71,9 +71,9 @@
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <h6 class="fw-bold mb-0"><i class="bi bi-lightning-charge text-success me-1"></i>Thao tác nhanh MobileGate API</h6>
         <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-sm btn-outline-success" onclick="invQuickSeqIn()"><i class="bi bi-hash me-1"></i>Sinh mã Nhập (Seq)</button>
-            <button type="button" class="btn btn-sm btn-outline-primary" onclick="invQuickCreateIn()"><i class="bi bi-plus-circle me-1"></i>Tạo nhanh phiếu nhập PENDING</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="invQuickBalance()"><i class="bi bi-box-seam me-1"></i>Kiểm tra API Tồn kho</button>
+            <button type="button" class="btn btn-sm btn-outline-success" data-inv-action="quick-seq"><i class="bi bi-hash me-1"></i>Sinh mã Nhập (Seq)</button>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-inv-action="quick-create"><i class="bi bi-plus-circle me-1"></i>Tạo nhanh phiếu nhập PENDING</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-inv-action="quick-balance"><i class="bi bi-box-seam me-1"></i>Kiểm tra API Tồn kho</button>
         </div>
     </div>
     <div class="row g-2">
@@ -114,12 +114,12 @@
                         <td class="text-end text-nowrap">
                             @if (x.IF_InvInStatus == "PENDING")
                             {
-                                <button type="button" class="btn btn-xs btn-success py-0 px-2" onclick="invPost('/Inventory/WA_InvF_InventoryIn_Appr', { invInNo: '@x.IF_InvInNo' })">Duyệt</button>
-                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" onclick="invPost('/Inventory/WA_InvF_InventoryIn_Cancel', { invInNo: '@x.IF_InvInNo' })">Hủy</button>
+                                <button type="button" class="btn btn-xs btn-success py-0 px-2" data-inv-post="/Inventory/WA_InvF_InventoryIn_Appr" data-inv-field="invInNo" data-inv-val="@x.IF_InvInNo">Duyệt</button>
+                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-inv-post="/Inventory/WA_InvF_InventoryIn_Cancel" data-inv-field="invInNo" data-inv-val="@x.IF_InvInNo">Hủy</button>
                             }
                             else
                             {
-                                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" onclick="invPost('/Inventory/WA_InvF_InventoryIn_GetByIF_InvInNo', { invInNo: '@x.IF_InvInNo' }, false)">Chi tiết</button>
+                                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" data-inv-post="/Inventory/WA_InvF_InventoryIn_GetByIF_InvInNo" data-inv-field="invInNo" data-inv-val="@x.IF_InvInNo" data-inv-reload="0">Chi tiết</button>
                             }
                         </td>
                     </tr>
@@ -148,8 +148,8 @@
                                 <td class="text-end text-nowrap">
                                     @if (x.IF_InvOutStatus == "PENDING")
                                     {
-                                        <button type="button" class="btn btn-xs btn-primary py-0 px-2" onclick="invPost('/Inventory/WA_InvF_InventoryOut_Appr', { invOutNo: '@x.IF_InvOutNo' })">Duyệt</button>
-                                        <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" onclick="invPost('/Inventory/WA_InvF_InventoryOut_Cancel', { invOutNo: '@x.IF_InvOutNo' })">Hủy</button>
+                                        <button type="button" class="btn btn-xs btn-primary py-0 px-2" data-inv-post="/Inventory/WA_InvF_InventoryOut_Appr" data-inv-field="invOutNo" data-inv-val="@x.IF_InvOutNo">Duyệt</button>
+                                        <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-inv-post="/Inventory/WA_InvF_InventoryOut_Cancel" data-inv-field="invOutNo" data-inv-val="@x.IF_InvOutNo">Hủy</button>
                                     }
                                 </td>
                             </tr>
@@ -177,8 +177,8 @@
                                 <td class="text-end text-nowrap">
                                     @if (a.IF_InvAuditStatus != "APPROVE" && a.IF_InvAuditStatus != "CANCEL")
                                     {
-                                        <button type="button" class="btn btn-xs btn-warning py-0 px-2" onclick="invPost('/Inventory/WA_InvF_InvAudit_Appr', { invAudNo: '@a.IF_InvAudNo' })">Duyệt</button>
-                                        <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" onclick="invPost('/Inventory/WA_InvF_InvAudit_Cancel', { invAudNo: '@a.IF_InvAudNo' })">Hủy</button>
+                                        <button type="button" class="btn btn-xs btn-warning py-0 px-2" data-inv-post="/Inventory/WA_InvF_InvAudit_Appr" data-inv-field="invAudNo" data-inv-val="@a.IF_InvAudNo">Duyệt</button>
+                                        <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-inv-post="/Inventory/WA_InvF_InvAudit_Cancel" data-inv-field="invAudNo" data-inv-val="@a.IF_InvAudNo">Hủy</button>
                                     }
                                 </td>
                             </tr>
@@ -194,8 +194,8 @@
                                 <td class="text-end text-nowrap">
                                     @if (m.IF_MOStatus == "PENDING")
                                     {
-                                        <button type="button" class="btn btn-xs btn-info py-0 px-2" onclick="invPost('/Inventory/WA_InvF_MoveOrd_Appr', { iFMONo: '@m.IF_MONo' })">Duyệt</button>
-                                        <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" onclick="invPost('/Inventory/WA_InvF_MoveOrd_Cancel', { iFMONo: '@m.IF_MONo' })">Hủy</button>
+                                        <button type="button" class="btn btn-xs btn-info py-0 px-2" data-inv-post="/Inventory/WA_InvF_MoveOrd_Appr" data-inv-field="iFMONo" data-inv-val="@m.IF_MONo">Duyệt</button>
+                                        <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-inv-post="/Inventory/WA_InvF_MoveOrd_Cancel" data-inv-field="iFMONo" data-inv-val="@m.IF_MONo">Hủy</button>
                                     }
                                 </td>
                             </tr>
@@ -269,5 +269,22 @@ function invQuickCreateIn() {
         Lst_InvF_InventoryInDtl: [{ InvCodeInActual: invCode, ProductCode: prdCode, UnitCode: 'CAI', Qty: qty, UPIn: 100000, ValIn: qty * 100000, ValInAfterDesc: qty * 100000 }]
     }, true);
 }
+document.addEventListener('click', (ev) => {
+    const actBtn = ev.target.closest('[data-inv-action]');
+    if (actBtn) {
+        const act = actBtn.dataset.invAction;
+        if (act === 'quick-seq') invQuickSeqIn();
+        else if (act === 'quick-create') invQuickCreateIn();
+        else if (act === 'quick-balance') invQuickBalance();
+        return;
+    }
+    const postBtn = ev.target.closest('[data-inv-post]');
+    if (!postBtn) return;
+    const url = postBtn.dataset.invPost;
+    const reload = postBtn.dataset.invReload !== '0';
+    const payload = {};
+    if (postBtn.dataset.invField) payload[postBtn.dataset.invField] = postBtn.dataset.invVal || '';
+    invPost(url, payload, reload);
+});
 </script>
 }

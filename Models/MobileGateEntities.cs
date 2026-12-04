@@ -174,11 +174,17 @@ public class MstCustomer : IOrgOwned
     public string DistrictCode { get; set; } = "";
     public string WardCode { get; set; } = "";
     public string AreaCode { get; set; } = "";
+    public string CustomerAvatarName { get; set; } = "";
+    public string CustomerAvatarSpec { get; set; } = "";
+    public string FlagCustomerAvatarPath { get; set; } = "0";
+    public string CustomerAvatarPath { get; set; } = "";
     public string CustomerAddress { get; set; } = "";
     public string CustomerEmail { get; set; } = "";
     public string CustomerDateOfBirth { get; set; } = "";
     public string GovIDType { get; set; } = "";
     public string GovIDCardNo { get; set; } = "";
+    public string GovIDCardDate { get; set; } = "";
+    public string GovIDCardPlace { get; set; } = "";
     public string TaxCode { get; set; } = "";
     public string BankCode { get; set; } = "";
     public string BankName { get; set; } = "";
@@ -190,6 +196,7 @@ public class MstCustomer : IOrgOwned
     public string ContactPhone { get; set; } = "";
     public string ContactEmail { get; set; } = "";
     public string Fax { get; set; } = "";
+    public string Facebook { get; set; } = "";
     public string InvoiceCustomerName { get; set; } = "";
     public string InvoiceCustomerAddress { get; set; } = "";
     public string InvoiceOrgName { get; set; } = "";
@@ -198,6 +205,7 @@ public class MstCustomer : IOrgOwned
     public string FlagDealer { get; set; } = "0";
     public string FlagSupplier { get; set; } = "0";
     public string FlagEndUser { get; set; } = "1";
+    public string FlagShipper { get; set; } = "0";
     public string FlagBank { get; set; } = "0";
     public string FlagInsurrance { get; set; } = "0";
     public string CreateDTimeUTC { get; set; } = "";
@@ -1232,6 +1240,16 @@ public class MstNNT : IOrgOwned
     public string CANumber { get; set; } = "";
     /// <summary>Tổ chức cấp chứng thư số.</summary>
     public string CAOrg { get; set; } = "";
+    /// <summary>Thời gian bắt đầu hiệu lực CTS.</summary>
+    public string CAEffDTimeUTCStart { get; set; } = "";
+    /// <summary>Thời gian hết hiệu lực CTS.</summary>
+    public string CAEffDTimeUTCEnd { get; set; } = "";
+    /// <summary>Mã gói dịch vụ.</summary>
+    public string PackageCode { get; set; } = "";
+    /// <summary>Ngày tạo.</summary>
+    public string CreatedDate { get; set; } = "";
+    /// <summary>Thời gian tạo.</summary>
+    public string CreateDTime { get; set; } = "";
     /// <summary>Số tài khoản ngân hàng.</summary>
     public string AccNo { get; set; } = "";
     /// <summary>Chủ tài khoản.</summary>
@@ -1254,6 +1272,52 @@ public class MstNNT : IOrgOwned
     public string Remark { get; set; } = "";
     /// <summary>Đường dẫn tuyệt đối logo doanh nghiệp.</summary>
     public string LogoFilePathFull { get; set; } = "";
+    /// <summary>Mã cơ quan thuế tham chiếu.</summary>
+    public string mgt_GovTaxID { get; set; } = "";
+    /// <summary>Tên cơ quan thuế tham chiếu.</summary>
+    public string mgt_GovTaxName { get; set; } = "";
+    /// <summary>Mã bộ phận.</summary>
+    public string DepartmentCode { get; set; } = "";
+    /// <summary>Tên bộ phận.</summary>
+    public string DepartmentName { get; set; } = "";
+    /// <summary>Tên tài khoản.</summary>
+    public string UserName { get; set; } = "";
+    /// <summary>Mã tỉnh/thành tham chiếu.</summary>
+    public string mp_ProvinceCode { get; set; } = "";
+    /// <summary>Tên tỉnh/thành tham chiếu.</summary>
+    public string mp_ProvinceName { get; set; } = "";
+    /// <summary>Mã quận/huyện tham chiếu.</summary>
+    public string md_DistrictCode { get; set; } = "";
+    /// <summary>Tên quận/huyện tham chiếu.</summary>
+    public string md_DistrictName { get; set; } = "";
+    /// <summary>Số lượng bản quyền.</summary>
+    public int QtyLicense { get; set; }
+    /// <summary>Đường dẫn chứng thư số.</summary>
+    public string CTSPath { get; set; } = "";
+    /// <summary>Mật khẩu chứng thư số.</summary>
+    public string CTSPwd { get; set; } = "";
+    /// <summary>Mã đơn hàng iNOS.</summary>
+    public string ipmio_OrderId { get; set; } = "";
+    /// <summary>Tổng giá trị đơn hàng iNOS.</summary>
+    public double ipmio_TotalCost { get; set; }
+    /// <summary>Trạng thái đơn hàng iNOS.</summary>
+    public string ipmio_Status { get; set; } = "";
+    /// <summary>Mã giảm giá.</summary>
+    public string ipmio_DiscountCode { get; set; } = "";
+    /// <summary>Số tiền chiết khấu.</summary>
+    public double ipmio_DiscountAmount { get; set; }
+    /// <summary>Loại chiết khấu.</summary>
+    public string ipmio_DiscountType { get; set; } = "";
+    /// <summary>Tiền hoa hồng.</summary>
+    public double ipmio_Commission { get; set; }
+    /// <summary>NetworkID đơn hàng iNOS.</summary>
+    public string mio_NetworkID { get; set; } = "";
+    /// <summary>OrgID đơn hàng iNOS.</summary>
+    public string mio_OrgID { get; set; } = "";
+    /// <summary>MST trên đơn iNOS.</summary>
+    public string msio_MST { get; set; } = "";
+    /// <summary>OrderId trên đơn iNOS.</summary>
+    public string msio_OrderId { get; set; } = "";
     /// <summary>Thời gian tạo UTC.</summary>
     public string CreateDTimeUTC { get; set; } = "";
     /// <summary>Người tạo.</summary>
@@ -1264,86 +1328,123 @@ public class MstNNT : IOrgOwned
     public string LogLUBy { get; set; } = "";
 }
 
-/// <summary>Hóa đơn điện tử liên kết EQR/eTEM — port 1:1 Invoice_Invoice.cs.</summary>
+/// <summary>Hóa đơn điện tử liên kết EQR/eTEM — port 1:1 Invoice_Invoice.cs (đủ cột canonical).</summary>
 public class InvoiceInvoice : IOrgOwned
 {
     public int Id { get; set; }
     [JsonIgnore] public Guid OrgId { get; set; }
-    /// <summary>Số tra cứu hóa đơn.</summary>
     public string InvoiceCode { get; set; } = "";
-    /// <summary>Mã số thuế đơn vị phát hành.</summary>
     public string MST { get; set; } = "";
-    /// <summary>Mã Network.</summary>
     public string NetworkID { get; set; } = "";
-    /// <summary>Mã OrgID.</summary>
     public string OrgID { get; set; } = "";
-    /// <summary>Mã tham chiếu.</summary>
     public string RefNo { get; set; } = "";
-    /// <summary>Mẫu số hóa đơn.</summary>
     public string FormNo { get; set; } = "";
-    /// <summary>Ký hiệu hóa đơn.</summary>
     public string Sign { get; set; } = "";
-    /// <summary>Nguồn hóa đơn.</summary>
     public string SourceInvoiceCode { get; set; } = "";
-    /// <summary>Loại điều chỉnh hóa đơn.</summary>
     public string InvoiceAdjType { get; set; } = "";
-    /// <summary>Hình thức thanh toán.</summary>
     public string PaymentMethodCode { get; set; } = "TM/CK";
-    /// <summary>Loại hóa đơn (DMS, EQR...).</summary>
     public string InvoiceType2 { get; set; } = "";
-    /// <summary>Ngày hóa đơn UTC.</summary>
     public string InvoiceDateUTC { get; set; } = "";
-    /// <summary>Mã khách hàng NNT.</summary>
     public string CustomerNNTCode { get; set; } = "";
-    /// <summary>Tên khách hàng.</summary>
     public string CustomerNNTName { get; set; } = "";
-    /// <summary>Địa chỉ khách hàng.</summary>
     public string CustomerNNTAddress { get; set; } = "";
-    /// <summary>Số điện thoại khách hàng.</summary>
     public string CustomerNNTPhone { get; set; } = "";
-    /// <summary>Mã số thuế khách hàng.</summary>
+    public string CustomerNNTBankName { get; set; } = "";
+    public string CustomerNNTEmail { get; set; } = "";
+    public string CustomerNNTAccNo { get; set; } = "";
+    public string CustomerNNTBuyerName { get; set; } = "";
     public string CustomerMST { get; set; } = "";
-    /// <summary>Mã mẫu hóa đơn.</summary>
     public string TInvoiceCode { get; set; } = "";
-    /// <summary>Số hóa đơn.</summary>
     public string InvoiceNo { get; set; } = "";
-    /// <summary>Email nhận hóa đơn.</summary>
     public string EmailSend { get; set; } = "";
-    /// <summary>Đường dẫn file XML hóa đơn.</summary>
+    public string InvoiceFileSpec { get; set; } = "";
     public string InvoiceFilePath { get; set; } = "";
-    /// <summary>Đường dẫn file PDF hóa đơn.</summary>
     public string InvoicePDFFilePath { get; set; } = "";
-    /// <summary>Link tuyệt đối file XML/PDF.</summary>
     public string InvoiceFilePathFull { get; set; } = "";
-    /// <summary>Tổng tiền hàng trước thuế.</summary>
     public double TotalValInvoice { get; set; }
-    /// <summary>Tổng tiền thuế GTGT.</summary>
     public double TotalValVAT { get; set; }
-    /// <summary>Tổng tiền thanh toán.</summary>
     public double TotalValPmt { get; set; }
-    /// <summary>Mã xác thực cơ quan thuế.</summary>
+    public string InvoiceNoDTimeUTC { get; set; } = "";
+    public string InvoiceNoBy { get; set; } = "";
+    public string SignDTimeUTC { get; set; } = "";
+    public string SignBy { get; set; } = "";
+    public string ApprDTimeUTC { get; set; } = "";
+    public string ApprBy { get; set; } = "";
+    public string CancelDTimeUTC { get; set; } = "";
+    public string CancelBy { get; set; } = "";
+    public string SendEmailDTimeUTC { get; set; } = "";
+    public string SendEmailBy { get; set; } = "";
+    public string IssuedDTimeUTC { get; set; } = "";
+    public string IssuedBy { get; set; } = "";
+    public string DeleteDTimeUTC { get; set; } = "";
+    public string DeleteBy { get; set; } = "";
+    public string AttachedDelFileSpec { get; set; } = "";
+    public string AttachedDelFilePath { get; set; } = "";
+    public string AttachedDelFileName { get; set; } = "";
+    public string DeleteReason { get; set; } = "";
+    public string ChangeDTimeUTC { get; set; } = "";
+    public string ChangeBy { get; set; } = "";
     public string InvoiceVerifyCQTCode { get; set; } = "";
-    /// <summary>Loại tiền tệ.</summary>
     public string CurrencyCode { get; set; } = "VND";
-    /// <summary>Tỷ giá.</summary>
     public double CurrencyRate { get; set; } = 1;
-    /// <summary>Tên doanh nghiệp phát hành.</summary>
+    public double ValGoodsNotTaxable { get; set; }
+    public double ValGoodsNotChargeTax { get; set; }
+    public double ValGoodsVAT5 { get; set; }
+    public double ValVAT5 { get; set; }
+    public double ValGoodsVAT10 { get; set; }
+    public double ValVAT10 { get; set; }
     public string NNTFullName { get; set; } = "";
-    /// <summary>Địa chỉ doanh nghiệp phát hành.</summary>
     public string NNTFullAdress { get; set; } = "";
-    /// <summary>Trạng thái hóa đơn (ISSUED | PENDING | CANCEL).</summary>
+    public string NNTPhone { get; set; } = "";
+    public string NNTFax { get; set; } = "";
+    public string NNTEmail { get; set; } = "";
+    public string NNTWebsite { get; set; } = "";
+    public string NNTAccNo { get; set; } = "";
+    public string NNTBankName { get; set; } = "";
+    public string LUDTimeUTC { get; set; } = "";
+    public string LUBy { get; set; } = "";
+    public string InvoiceCF1 { get; set; } = "";
+    public string InvoiceCF2 { get; set; } = "";
+    public string InvoiceCF3 { get; set; } = "";
+    public string InvoiceCF4 { get; set; } = "";
+    public string InvoiceCF5 { get; set; } = "";
+    public string InvoiceCF6 { get; set; } = "";
+    public string InvoiceCF7 { get; set; } = "";
+    public string InvoiceCF8 { get; set; } = "";
+    public string InvoiceCF9 { get; set; } = "";
+    public string InvoiceCF10 { get; set; } = "";
     public string InvoiceStatus { get; set; } = "ISSUED";
-    /// <summary>Cờ in chuyển đổi.</summary>
     public string FlagChange { get; set; } = "1";
-    /// <summary>Ghi chú.</summary>
+    public string FlagConfirm { get; set; } = "0";
+    public string FlagCheckCustomer { get; set; } = "0";
+    public string FlagPushOutSite { get; set; } = "0";
+    public string FlagDeleteOutSite { get; set; } = "0";
+    public string SignedDate { get; set; } = "";
+    public string DeleteDTimeActual { get; set; } = "";
+    public string mcnnt_CustomerNNTName { get; set; } = "";
+    public string mpm_PaymentMethodName { get; set; } = "";
+    public string iti_LogoFilePath { get; set; } = "";
+    public string iti_WatermarkFilePath { get; set; } = "";
+    public string iti_InvoiceTGroupCode { get; set; } = "";
+    public string iti_InvoiceType { get; set; } = "";
+    public string itg_InvoiceTGroupCode { get; set; } = "";
+    public string itg_Spec_Prd_Type { get; set; } = "";
+    public string itg_VATType { get; set; } = "";
+    public double ValInvoice { get; set; }
+    public string InvoiceFileEncodeBase64 { get; set; } = "";
+    public string MailSentDTimeUTC { get; set; } = "";
+    public int Invoice_Idx { get; set; }
+    public string MailSentDateTime { get; set; } = "";
+    public string FlagResult { get; set; } = "";
+    public string FlagIsCheckInvoiceTotal { get; set; } = "0";
+    public string InvoiceNoSysOutSide { get; set; } = "";
+    public string itg_TTType { get; set; } = "";
+    public string mnnt_ContactName { get; set; } = "";
+    public string mnnt_NNTPosition { get; set; } = "";
     public string Remark { get; set; } = "";
-    /// <summary>Thời gian tạo UTC.</summary>
     public string CreateDTimeUTC { get; set; } = "";
-    /// <summary>Người tạo.</summary>
     public string CreateBy { get; set; } = "";
-    /// <summary>Thời gian cập nhật cuối UTC.</summary>
     public string LogLUDTimeUTC { get; set; } = "";
-    /// <summary>Người cập nhật cuối.</summary>
     public string LogLUBy { get; set; } = "";
 }
 
@@ -1352,49 +1453,35 @@ public class InvoiceInvoiceDtl : IOrgOwned
 {
     public int Id { get; set; }
     [JsonIgnore] public Guid OrgId { get; set; }
-    /// <summary>Số tra cứu hóa đơn.</summary>
     public string InvoiceCode { get; set; } = "";
-    /// <summary>Số thứ tự dòng.</summary>
     public int Idx { get; set; }
-    /// <summary>Mã Network.</summary>
     public string NetworkID { get; set; } = "";
-    /// <summary>Mã hàng hóa / Spec.</summary>
     public string SpecCode { get; set; } = "";
-    /// <summary>Tên hàng hóa / Spec.</summary>
     public string SpecName { get; set; } = "";
-    /// <summary>Mã sản phẩm.</summary>
     public string ProductID { get; set; } = "";
-    /// <summary>Tên sản phẩm.</summary>
     public string ProductName { get; set; } = "";
-    /// <summary>Mã thuế suất.</summary>
     public string VATRateCode { get; set; } = "VAT10";
-    /// <summary>Thuế suất (%).</summary>
     public double VATRate { get; set; } = 10;
-    /// <summary>Mã đơn vị tính.</summary>
+    public string VATDesc { get; set; } = "";
     public string UnitCode { get; set; } = "CAI";
-    /// <summary>Tên đơn vị tính.</summary>
     public string UnitName { get; set; } = "Cái";
-    /// <summary>Đơn giá.</summary>
     public double UnitPrice { get; set; }
-    /// <summary>Số lượng.</summary>
     public double Qty { get; set; }
-    /// <summary>Thành tiền trước thuế.</summary>
     public double ValInvoice { get; set; }
-    /// <summary>Tiền thuế.</summary>
     public double ValTax { get; set; }
-    /// <summary>Mã kho.</summary>
     public string InventoryCode { get; set; } = "";
-    /// <summary>Tỷ lệ chiết khấu.</summary>
     public double DiscountRate { get; set; }
-    /// <summary>Tiền chiết khấu.</summary>
     public double ValDiscount { get; set; }
-    /// <summary>Trạng thái dòng chi tiết.</summary>
     public string InvoiceDtlStatus { get; set; } = "ACTIVE";
-    /// <summary>Ghi chú.</summary>
     public string Remark { get; set; } = "";
-    /// <summary>Thời gian cập nhật cuối UTC.</summary>
+    public string InvoiceDCF1 { get; set; } = "";
+    public string InvoiceDCF2 { get; set; } = "";
+    public string InvoiceDCF3 { get; set; } = "";
+    public string InvoiceDCF4 { get; set; } = "";
+    public string InvoiceDCF5 { get; set; } = "";
+    public int Invoice_Idx { get; set; }
+    public string InvoiceNoSysOutSide { get; set; } = "";
     public string LogLUDTimeUTC { get; set; } = "";
-    /// <summary>Người cập nhật cuối.</summary>
     public string LogLUBy { get; set; } = "";
 }
 
@@ -1819,6 +1906,12 @@ public class RptSvNDStorePoint : IOrgOwned
     public string WarrantyDTimeUTC { get; set; } = "";
     /// <summary>Người kích hoạt.</summary>
     public string WarrantyBy { get; set; } = "";
+    /// <summary>Vĩ độ GPS kích hoạt bảo hành.</summary>
+    public string WarrantyGPSLat { get; set; } = "";
+    /// <summary>Kinh độ GPS kích hoạt bảo hành.</summary>
+    public string WarrantyGPSLong { get; set; } = "";
+    /// <summary>Địa chỉ IP kích hoạt bảo hành.</summary>
+    public string WarrantyIPAddress { get; set; } = "";
     /// <summary>Ghi chú.</summary>
     public string Remark { get; set; } = "";
     /// <summary>Thời gian cập nhật cuối UTC.</summary>
@@ -2058,6 +2151,10 @@ public class RptSvNDRatingTimes : IOrgOwned
     public double RatingTotalValue { get; set; }
     /// <summary>Nội dung nhận xét.</summary>
     public string Comment { get; set; } = "";
+    /// <summary>Tổng số lần đánh giá của sản phẩm.</summary>
+    public int pdr_RatingQty { get; set; }
+    /// <summary>Kết quả đánh giá tổng hợp của sản phẩm.</summary>
+    public double pdr_RatingTotalValue { get; set; }
     /// <summary>Thời gian tạo UTC.</summary>
     public string CreateDTimeUTC { get; set; } = "";
     /// <summary>Người tạo.</summary>
@@ -2159,11 +2256,17 @@ public class MstNotifyUpdVersion : IOrgOwned
     public string LogLUBy { get; set; } = "";
 }
 
-/// <summary>Nhật ký lượt tra cứu tem điện tử eTEM — port 1:1 Rpt_Inv_InventoryVerifiedIDForSearchQueryCount.cs.</summary>
+/// <summary>Nhật ký lượt tra cứu tem điện tử eTEM — port 1:1 Rpt_Inv_InventoryVerifiedIDForSearchQueryCount &amp; QueryLocation.</summary>
 public class EltsEtemQueryLog : IOrgOwned
 {
     public int Id { get; set; }
     [JsonIgnore] public Guid OrgId { get; set; }
+    /// <summary>Mã đối tượng ElasticSearch (ELTSObjectId).</summary>
+    public string ELTSObjectId { get; set; } = "";
+    /// <summary>Loại đối tượng eTEM (ELTSObjectType).</summary>
+    public string ELTSObjectType { get; set; } = "";
+    /// <summary>Mã hỗn hợp ElasticSearch (ELTSMixObjectId).</summary>
+    public string ELTSMixObjectId { get; set; } = "";
     /// <summary>Mã tra cứu eTEM.</summary>
     public string TrackingCode { get; set; } = "";
     /// <summary>Mã tem IDNo.</summary>
@@ -2172,12 +2275,18 @@ public class EltsEtemQueryLog : IOrgOwned
     public string PhoneNumber { get; set; } = "";
     /// <summary>ID người dùng tra cứu.</summary>
     public string UserID { get; set; } = "";
+    /// <summary>Thời điểm tra cứu (QueryDTime).</summary>
+    public string QueryDTime { get; set; } = "";
     /// <summary>Tọa độ kinh độ.</summary>
     public string MapLongitude { get; set; } = "";
     /// <summary>Tọa độ vĩ độ.</summary>
     public string MapLatitude { get; set; } = "";
     /// <summary>Vị trí địa lý.</summary>
     public string Location { get; set; } = "";
+    /// <summary>Địa chỉ IP tra cứu.</summary>
+    public string IPAddress { get; set; } = "";
+    /// <summary>Số lần tra cứu (ValSearchCount).</summary>
+    public int ValSearchCount { get; set; } = 1;
     /// <summary>Số lần tra cứu.</summary>
     public int QueryCount { get; set; } = 1;
     /// <summary>Mã Network.</summary>
@@ -2188,5 +2297,7 @@ public class EltsEtemQueryLog : IOrgOwned
     public string CreateDTimeUTC { get; set; } = "";
     /// <summary>Thời gian cập nhật UTC.</summary>
     public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người cập nhật.</summary>
+    public string LogLUBy { get; set; } = "";
 }
 

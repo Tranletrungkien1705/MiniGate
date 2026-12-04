@@ -1,0 +1,261 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "DMS Phân phối & Đơn hàng (34 API)";
+    var ordersSo = ViewBag.OrdersSO as List<OrdOrderSO> ?? new();
+    var ordersDl = ViewBag.OrdersDL as List<OrdOrderDL> ?? new();
+    var ordersSr = ViewBag.OrdersSR as List<OrdOrderSR> ?? new();
+    var promos = ViewBag.Promotions as List<PrmPromotion> ?? new();
+    var prices = ViewBag.Prices as List<MstPrdPrice> ?? new();
+    var payments = ViewBag.Payments as List<PmtPaymentOrder> ?? new();
+
+    var q = (string)(ViewBag.Q ?? "");
+    var orderStatus = (string)(ViewBag.OrderStatus ?? "");
+    var kind = (string)(ViewBag.Kind ?? "");
+}
+<!-- port 1:1 DMSController.cs — OrdOrderSO / OrdOrderDL / OrdOrderSR / PrmPromotion / PmtPaymentOrder -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">DMS — Khuyến mại, Bảng giá, Đơn hàng DL/SO/SR &amp; Thanh toán <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2" style="font-size:11px">port 1:1 DMSController.cs — OrdOrderDL / OrdOrderSO / OrdOrderSR / PrmPromotion</span></h1>
+        <div class="text-muted small">34 action POST chuẩn DMS MobileGate (Tính khuyến mại CalcPrm, Đơn hàng DL/SO/SR Save/Get/Approve, Bảng giá theo điều kiện, Voucher, Thanh toán Process).</div>
+    </div>
+    <input id="dmsToken" type="text" class="form-control form-control-sm" style="width:210px" value="Bearer gk_demo_mobile" title="Authorization header" />
+</div>
+
+<div id="dmsActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/DMS" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Số đơn / Khách hàng</label>
+            <input type="text" name="q" value="@q" class="form-control form-control-sm" placeholder="SO..., DL..., tên khách hàng..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Loại đơn</label>
+            <select name="kind" class="form-select form-select-sm">
+                <option value="">-- Tất cả (SO/DL/SR) --</option>
+                <option value="SO" selected="@(kind == "SO" ? "selected" : null)">SO - Đơn đặt hàng</option>
+                <option value="DL" selected="@(kind == "DL" ? "selected" : null)">DL - Đơn đại lý</option>
+                <option value="SR" selected="@(kind == "SR" ? "selected" : null)">SR - Đơn trả hàng</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Trạng thái đơn</label>
+            <select name="orderStatus" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="PENDING" selected="@(orderStatus == "PENDING" ? "selected" : null)">PENDING</option>
+                <option value="APPROVE" selected="@(orderStatus == "APPROVE" ? "selected" : null)">APPROVE</option>
+                <option value="CANCEL" selected="@(orderStatus == "CANCEL" ? "selected" : null)">CANCEL</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Lọc</button>
+            <a href="/DMS" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-lightning-charge text-primary me-1"></i>Thao tác nhanh DMS API</div>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">1. Tạo nhanh đơn SO (WA_Ord_OrderSO_Save)</div>
+                <div class="input-group input-group-sm mb-2">
+                    <input id="dmsCust" class="form-control" placeholder="CustomerCodeSys" value="CUS001" />
+                    <input id="dmsQty" type="number" min="1" class="form-control" value="5" />
+                </div>
+                <button type="button" class="btn btn-sm btn-primary w-100" data-dms-action="create-so">Lưu đơn SO mới</button>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">2. Tính khuyến mại (WA_Ord_Order_CalcPrm)</div>
+                <div class="input-group input-group-sm mb-2">
+                    <input id="dmsPrd" class="form-control" placeholder="ProductCode" value="PRD001" />
+                    <input id="dmsCalcQty" type="number" min="1" class="form-control" value="3" />
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-success w-100" data-dms-action="calc-prm">Tính KM tự động</button>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">3. Tra cứu Bảng giá &amp; Giải pháp</div>
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-info" data-dms-post="/DMS/WA_Mst_PrdPrice_Get" data-dms-reload="0">Lấy Bảng giá (PrdPrice_Get)</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-dms-post="/DMS/GetAllSolutions" data-dms-reload="0">Danh sách Solutions</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card p-3 mb-4">
+    <h6 class="fw-bold mb-3"><i class="bi bi-cart-check me-1 text-primary"></i>Đơn hàng SO / DL / SR (@(ordersSo.Count + ordersDl.Count + ordersSr.Count))</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>Loại</th><th>Mã đơn hệ thống</th><th>Khách hàng</th><th class="text-end">Phải thu</th><th class="text-end">Đã TT</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var o in ordersSo)
+                {
+                    <tr>
+                        <td><span class="badge text-bg-primary">SO</span></td>
+                        <td><code>@o.OrderSONoSys</code></td>
+                        <td class="small">@o.CustomerName</td>
+                        <td class="text-end">@o.TotalValReceivables.ToString("N0")</td>
+                        <td class="text-end text-success">@o.TotalValPmt.ToString("N0")</td>
+                        <td><span class="badge @(o.OrderStatus == "APPROVE" ? "text-bg-success" : o.OrderStatus == "CANCEL" ? "text-bg-danger" : "text-bg-warning")">@o.OrderStatus</span></td>
+                        <td class="text-end text-nowrap">
+                            @if (o.OrderStatus == "PENDING")
+                            {
+                                <button type="button" class="btn btn-xs btn-success py-0 px-2" data-dms-post="/DMS/WA_Ord_OrderSO_Approve" data-dms-field="orderSONoSys" data-dms-val="@o.OrderSONoSys" data-dms-appr="1">Duyệt</button>
+                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-dms-post="/DMS/WA_Ord_OrderSO_Approve" data-dms-field="orderSONoSys" data-dms-val="@o.OrderSONoSys" data-dms-appr="0">Hủy</button>
+                            }
+                        </td>
+                    </tr>
+                }
+                @foreach (var o in ordersDl)
+                {
+                    <tr>
+                        <td><span class="badge text-bg-info">DL</span></td>
+                        <td><code>@o.OrderDLNoSys</code></td>
+                        <td class="small">@o.CustomerName</td>
+                        <td class="text-end">@o.TotalValReceivables.ToString("N0")</td>
+                        <td class="text-end text-success">@o.TotalValPmt.ToString("N0")</td>
+                        <td><span class="badge @(o.OrderStatus == "APPROVE" ? "text-bg-success" : o.OrderStatus == "CANCEL" ? "text-bg-danger" : "text-bg-warning")">@o.OrderStatus</span></td>
+                        <td class="text-end text-nowrap">
+                            @if (o.OrderStatus == "PENDING")
+                            {
+                                <button type="button" class="btn btn-xs btn-success py-0 px-2" data-dms-post="/DMS/WA_Ord_OrderDL_Approve" data-dms-field="orderDLNoSys" data-dms-val="@o.OrderDLNoSys" data-dms-appr="1">Duyệt</button>
+                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-dms-post="/DMS/WA_Ord_OrderDL_Approve" data-dms-field="orderDLNoSys" data-dms-val="@o.OrderDLNoSys" data-dms-appr="0">Hủy</button>
+                            }
+                        </td>
+                    </tr>
+                }
+                @foreach (var o in ordersSr)
+                {
+                    <tr>
+                        <td><span class="badge text-bg-secondary">SR</span></td>
+                        <td><code>@o.OrderSRNoSys</code></td>
+                        <td class="small">@o.CustomerName</td>
+                        <td class="text-end">@o.TotalValReceivables.ToString("N0")</td>
+                        <td class="text-end text-success">@o.TotalValPmt.ToString("N0")</td>
+                        <td><span class="badge @(o.OrderStatus == "APPROVE" ? "text-bg-success" : o.OrderStatus == "CANCEL" ? "text-bg-danger" : "text-bg-warning")">@o.OrderStatus</span></td>
+                        <td class="text-end text-nowrap">
+                            @if (o.OrderStatus == "PENDING")
+                            {
+                                <button type="button" class="btn btn-xs btn-success py-0 px-2" data-dms-post="/DMS/WA_Ord_OrderSR_Approve" data-dms-field="orderSRNoSys" data-dms-val="@o.OrderSRNoSys" data-dms-appr="1">Duyệt</button>
+                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-dms-post="/DMS/WA_Ord_OrderSR_Approve" data-dms-field="orderSRNoSys" data-dms-val="@o.OrderSRNoSys" data-dms-appr="0">Hủy</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold mb-2"><i class="bi bi-gift me-1 text-danger"></i>Khuyến mại &amp; Bảng giá</h6>
+            <ul class="list-group list-group-flush small">
+                @foreach (var pr in promos)
+                {
+                    <li class="list-group-item px-0 d-flex justify-content-between">
+                        <span><code>@pr.PRMCode</code> — @pr.PRMName</span>
+                        <span class="badge text-bg-success">@pr.PRMStatus</span>
+                    </li>
+                }
+                @foreach (var p in prices)
+                {
+                    <li class="list-group-item px-0 d-flex justify-content-between">
+                        <span><code>@p.PrdPriceCode</code> — @p.PrdPriceName</span>
+                        <span class="text-muted">@p.EffDateStart → @p.EffDateEnd</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold mb-2"><i class="bi bi-cash-coin me-1 text-success"></i>Thanh toán đơn hàng (Pmt_PaymentOrder)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Mã TT</th><th>Đơn hàng</th><th class="text-end">Số tiền</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var pm in payments)
+                        {
+                            <tr>
+                                <td><code>@pm.PmtOrdNoSys</code></td>
+                                <td><code>@pm.OrderNoSys</code></td>
+                                <td class="text-end">@pm.PmtVal.ToString("N0")</td>
+                                <td><span class="badge @(pm.PmtStatus == "PROCESSED" ? "text-bg-success" : "text-bg-warning")">@pm.PmtStatus</span></td>
+                                <td class="text-end">
+                                    @if (pm.PmtStatus == "PENDING")
+                                    {
+                                        <button type="button" class="btn btn-xs btn-primary py-0 px-2" data-dms-post="/DMS/WA_Pmt_PaymentOrder_Process" data-dms-field="pmtOrdNoSys" data-dms-val="@pm.PmtOrdNoSys">Xử lý TT</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function dmsPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('dmsActionResult');
+    const token = document.getElementById('dmsToken').value.trim();
+    const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien' }, payload || {});
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': token },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+document.addEventListener('click', (ev) => {
+    const actBtn = ev.target.closest('[data-dms-action]');
+    if (actBtn) {
+        const act = actBtn.dataset.dmsAction;
+        if (act === 'create-so') {
+            const cust = document.getElementById('dmsCust').value.trim() || 'CUS001';
+            const qty = Number(document.getElementById('dmsQty').value || 1);
+            dmsPost('/DMS/WA_Ord_OrderSO_Save', {
+                Ord_OrderSO: { CustomerCodeSys: cust, CustomerName: 'Khách hàng UI', OrderType: 'SO', OrderStatus: 'PENDING' },
+                Lst_Ord_OrderSODtl: [{ ProductCode: 'PRD001', ProductName: 'Lọc dầu động cơ Hyundai chính hãng', UnitCode: 'CAI', QtyOrd: qty, QtyAppr: qty, UPOrd: 185000, UPAppr: 185000, VATRate: 10 }]
+            }, true);
+        } else if (act === 'calc-prm') {
+            const prd = document.getElementById('dmsPrd').value.trim() || 'PRD001';
+            const qty = Number(document.getElementById('dmsCalcQty').value || 2);
+            dmsPost('/DMS/WA_Ord_Order_CalcPrm', {
+                Ord_Order: { CustomerCodeSys: 'CUS001', OrderType: 'SO' },
+                Lst_Ord_OrderDtl: [{ ProductCode: prd, Qty: qty, UnitPrice: 185000, VATRate: 10 }]
+            }, false);
+        }
+        return;
+    }
+    const postBtn = ev.target.closest('[data-dms-post]');
+    if (!postBtn) return;
+    const url = postBtn.dataset.dmsPost;
+    const reload = postBtn.dataset.dmsReload !== '0';
+    const payload = {};
+    if (postBtn.dataset.dmsField) payload[postBtn.dataset.dmsField] = postBtn.dataset.dmsVal || '';
+    if (postBtn.dataset.dmsAppr !== undefined) payload.FlagAppr = postBtn.dataset.dmsAppr;
+    dmsPost(url, payload, reload);
+});
+</script>
+}

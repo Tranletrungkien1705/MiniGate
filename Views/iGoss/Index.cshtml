@@ -1,0 +1,198 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "iGoss CSKH & Công việc (53 API)";
+    var convs = ViewBag.Conversations as List<IgossConversation> ?? new();
+    var works = ViewBag.Works as List<IgossWork> ?? new();
+    var kbs = ViewBag.KBs as List<IgossKB> ?? new();
+    var statuses = ViewBag.ConvStatuses as List<IgossConvStatus> ?? new();
+    var types = ViewBag.ConvTypes as List<IgossConvType> ?? new();
+    var customers = ViewBag.Customers as List<IgossCustomer> ?? new();
+
+    var q = (string)(ViewBag.Q ?? "");
+    int? statusId = ViewBag.StatusId as int?;
+    var workStatus = (string)(ViewBag.WorkStatus ?? "");
+}
+<!-- port 1:1 iGossController.cs — IgossConversation / IgossWork / IgossKB -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">iGoss — Hội thoại CSKH, Công việc &amp; Tri thức KB <span class="badge bg-info-subtle text-info border border-info-subtle ms-2" style="font-size:11px">port 1:1 iGossController.cs — IgossConversation / IgossWork / IgossKB</span></h1>
+        <div class="text-muted small">53 action POST chuẩn iGoss MobileGate (Hội thoại, Tin nhắn, Việc theo Workflow, Chat công việc, Bài viết KB, Khách hàng/Công ty, Menu &amp; Shortcut).</div>
+    </div>
+    <input id="igToken" type="text" class="form-control form-control-sm" style="width:210px" value="Bearer gk_demo_mobile" title="Authorization header (tùy chọn cho iGoss)" />
+</div>
+
+<div id="igActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/iGoss" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Từ khóa (Hội thoại / Công việc)</label>
+            <input type="text" name="q" value="@q" class="form-control form-control-sm" placeholder="Tiêu đề, nội dung, tag..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Trạng thái hội thoại</label>
+            <select name="statusId" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var st in statuses)
+                {
+                    <option value="@st.StatusId" selected="@(statusId == st.StatusId ? "selected" : null)">@st.Name (#@st.StatusId)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Trạng thái công việc</label>
+            <select name="workStatus" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="Open" selected="@(workStatus == "Open" ? "selected" : null)">Open</option>
+                <option value="Processing" selected="@(workStatus == "Processing" ? "selected" : null)">Processing</option>
+                <option value="Finished" selected="@(workStatus == "Finished" ? "selected" : null)">Finished</option>
+                <option value="Cancelled" selected="@(workStatus == "Cancelled" ? "selected" : null)">Cancelled</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Lọc</button>
+            <a href="/iGoss" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-lightning-charge text-info me-1"></i>Thao tác nhanh iGoss API</div>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">1. Tạo nhanh Hội thoại (iGoss_ConvSave)</div>
+                <input id="igConvTitle" class="form-control form-control-sm mb-2" placeholder="Tiêu đề hội thoại" value="Hỗ trợ bảo hành lô mới" />
+                <button type="button" class="btn btn-sm btn-primary w-100" data-ig-action="save-conv">Tạo hội thoại</button>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">2. Tạo Công việc (iGoss_WorkAdd)</div>
+                <input id="igWorkName" class="form-control form-control-sm mb-2" placeholder="Tên công việc" value="Kiểm tra phản hồi khách hàng" />
+                <button type="button" class="btn btn-sm btn-success w-100" data-ig-action="add-work">Thêm công việc</button>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">3. Lưu Bài viết KB (iGoss_KBSave)</div>
+                <input id="igKbTitle" class="form-control form-control-sm mb-2" placeholder="Tiêu đề bài viết KB" value="Hướng dẫn kích hoạt tem PIN" />
+                <button type="button" class="btn btn-sm btn-outline-primary w-100" data-ig-action="save-kb">Lưu KB</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-chat-dots me-1 text-primary"></i>Hội thoại CSKH (@convs.Count)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>ConvId</th><th>Tiêu đề</th><th>Khách hàng</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in convs)
+                        {
+                            var custName = customers.FirstOrDefault(cu => cu.CustomerId == c.CustomerId)?.Name ?? $"KH#{c.CustomerId}";
+                            var stName = statuses.FirstOrDefault(st => st.StatusId == c.StatusId)?.Name ?? $"#{c.StatusId}";
+                            <tr>
+                                <td><code>@c.ConvId</code></td>
+                                <td class="small fw-semibold">@c.Title<div class="text-muted fw-normal">@c.LastMessageSumary</div></td>
+                                <td class="small">@custName</td>
+                                <td><span class="badge text-bg-info">@stName</span></td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" data-ig-post="/iGoss/iGoss_ConvMessageGetByConversation" data-ig-convid="@c.ConvId" data-ig-reload="0">Tin nhắn</button>
+                                    <button type="button" class="btn btn-xs btn-outline-success py-0 px-2" data-ig-post="/iGoss/iGoss_ConvReply" data-ig-convid="@c.ConvId" data-ig-detail="Đã tiếp nhận xử lý từ Razor UI">Trả lời</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-list-task me-1 text-success"></i>Công việc &amp; Tri thức KB (@works.Count / @kbs.Count)</h6>
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>WorkId</th><th>Tên công việc</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var w in works)
+                        {
+                            <tr>
+                                <td><code>@w.WorkId</code></td>
+                                <td class="small">@w.Name</td>
+                                <td><span class="badge @(w.Status == "Finished" ? "text-bg-success" : w.Status == "Cancelled" ? "text-bg-danger" : "text-bg-warning")">@w.Status</span></td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-xs btn-success py-0 px-2" data-ig-post="/iGoss/iGoss_WorkProcess" data-ig-workid="@w.WorkId" data-ig-workstatus="Processing">Xử lý</button>
+                                    <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-ig-post="/iGoss/iGoss_WorkCancel" data-ig-workid="@w.WorkId">Hủy</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="small fw-semibold mb-1 text-muted">Kho tri thức KB</div>
+            <ul class="list-group list-group-flush small">
+                @foreach (var kb in kbs)
+                {
+                    <li class="list-group-item px-0 d-flex justify-content-between">
+                        <span><code>#@kb.KBId</code> @kb.Title</span>
+                        <span class="badge text-bg-light border">@kb.Status</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function igPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('igActionResult');
+    const token = document.getElementById('igToken').value.trim();
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = token;
+    const body = Object.assign({ NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien' }, payload || {});
+    try {
+        const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+document.addEventListener('click', (ev) => {
+    const actBtn = ev.target.closest('[data-ig-action]');
+    if (actBtn) {
+        const act = actBtn.dataset.igAction;
+        if (act === 'save-conv') {
+            const title = document.getElementById('igConvTitle').value.trim() || 'Hội thoại mới';
+            igPost('/iGoss/iGoss_ConvSave', { Conversation: { Title: title, CustomerId: 1, TypeId: 1, StatusId: 1, PriorityId: 1, ChannelId: 1 } }, true);
+        } else if (act === 'add-work') {
+            const name = document.getElementById('igWorkName').value.trim() || 'Công việc mới';
+            igPost('/iGoss/iGoss_WorkAdd', { Work: { Name: name, ConvId: 1001, Priority: 'Normal' } }, true);
+        } else if (act === 'save-kb') {
+            const title = document.getElementById('igKbTitle').value.trim() || 'Bài viết KB mới';
+            igPost('/iGoss/iGoss_KBSave', { KB: { Title: title, CategoryId: 1, Detail: 'Nội dung hướng dẫn từ Razor UI', Status: 'Public' } }, true);
+        }
+        return;
+    }
+    const postBtn = ev.target.closest('[data-ig-post]');
+    if (!postBtn) return;
+    const url = postBtn.dataset.igPost;
+    const reload = postBtn.dataset.igReload !== '0';
+    const payload = {};
+    if (postBtn.dataset.igConvid) payload.ConvId = Number(postBtn.dataset.igConvid);
+    if (postBtn.dataset.igDetail) payload.Detail = postBtn.dataset.igDetail;
+    if (postBtn.dataset.igWorkid) payload.Id = Number(postBtn.dataset.igWorkid);
+    if (postBtn.dataset.igWorkstatus) payload.WorkStatuses = postBtn.dataset.igWorkstatus;
+    igPost(url, payload, reload);
+});
+</script>
+}

@@ -92,6 +92,84 @@ public class AppDbContext : DbContext
     public DbSet<MstNotifyUpdVersion> MstNotifyUpdVersions => Set<MstNotifyUpdVersion>();
     public DbSet<EltsEtemQueryLog> EltsEtemQueryLogs => Set<EltsEtemQueryLog>();
 
+    // Wave 3: iGoss (23 bảng)
+    public DbSet<IgossConvType> IgossConvTypes => Set<IgossConvType>();
+    public DbSet<IgossConvStatus> IgossConvStatuses => Set<IgossConvStatus>();
+    public DbSet<IgossConvPriority> IgossConvPriorities => Set<IgossConvPriority>();
+    public DbSet<IgossConvChannel> IgossConvChannels => Set<IgossConvChannel>();
+    public DbSet<IgossConvSource> IgossConvSources => Set<IgossConvSource>();
+    public DbSet<IgossUserEntity> IgossUsers => Set<IgossUserEntity>();
+    public DbSet<IgossCompany> IgossCompanies => Set<IgossCompany>();
+    public DbSet<IgossCustomer> IgossCustomers => Set<IgossCustomer>();
+    public DbSet<IgossProduct> IgossProducts => Set<IgossProduct>();
+    public DbSet<IgossTeam> IgossTeams => Set<IgossTeam>();
+    public DbSet<IgossConversation> IgossConversations => Set<IgossConversation>();
+    public DbSet<IgossConvMessage> IgossConvMessages => Set<IgossConvMessage>();
+    public DbSet<IgossWorkType> IgossWorkTypes => Set<IgossWorkType>();
+    public DbSet<IgossWorkflowType> IgossWorkflowTypes => Set<IgossWorkflowType>();
+    public DbSet<IgossWorkUnit> IgossWorkUnits => Set<IgossWorkUnit>();
+    public DbSet<IgossWorkFlow> IgossWorkFlows => Set<IgossWorkFlow>();
+    public DbSet<IgossWork> IgossWorks => Set<IgossWork>();
+    public DbSet<IgossWorkMsg> IgossWorkMsgs => Set<IgossWorkMsg>();
+    public DbSet<IgossKBCategory> IgossKBCategories => Set<IgossKBCategory>();
+    public DbSet<IgossKB> IgossKBs => Set<IgossKB>();
+    public DbSet<IgossMenuItem> IgossMenuItems => Set<IgossMenuItem>();
+    public DbSet<IgossUserShortcut> IgossUserShortcuts => Set<IgossUserShortcut>();
+    public DbSet<IgossAssistantConfig> IgossAssistantConfigs => Set<IgossAssistantConfig>();
+
+    // Wave 3: DMS (29 bảng)
+    public DbSet<MstBrand> MstBrands => Set<MstBrand>();
+    public DbSet<MstProductType> MstProductTypes => Set<MstProductType>();
+    public DbSet<MstOrderType> MstOrderTypes => Set<MstOrderType>();
+    public DbSet<MstPromotionMainType> MstPromotionMainTypes => Set<MstPromotionMainType>();
+    public DbSet<MstPromotionPrmType> MstPromotionPrmTypes => Set<MstPromotionPrmType>();
+    public DbSet<PrmPromotion> PrmPromotions => Set<PrmPromotion>();
+    public DbSet<PrmPromotionMain> PrmPromotionMains => Set<PrmPromotionMain>();
+    public DbSet<PrmPromotionPrm> PrmPromotionPrms => Set<PrmPromotionPrm>();
+    public DbSet<PrmPromotionPrmSpec> PrmPromotionPrmSpecs => Set<PrmPromotionPrmSpec>();
+    public DbSet<MstPrdPrice> MstPrdPrices => Set<MstPrdPrice>();
+    public DbSet<MstPrdPriceDtl> MstPrdPriceDtls => Set<MstPrdPriceDtl>();
+    public DbSet<MstPrdPriceScopeBranch> MstPrdPriceScopeBranches => Set<MstPrdPriceScopeBranch>();
+    public DbSet<MstPrdPriceScopeUser> MstPrdPriceScopeUsers => Set<MstPrdPriceScopeUser>();
+    public DbSet<MstPrdPriceScopeCusGroup> MstPrdPriceScopeCusGroups => Set<MstPrdPriceScopeCusGroup>();
+    public DbSet<MstPrdPriceScopeOrderType> MstPrdPriceScopeOrderTypes => Set<MstPrdPriceScopeOrderType>();
+    public DbSet<MstIssueVoucher> MstIssueVouchers => Set<MstIssueVoucher>();
+    public DbSet<MstIssueVoucherDtl> MstIssueVoucherDtls => Set<MstIssueVoucherDtl>();
+    public DbSet<OrdOrderDL> OrdOrderDLs => Set<OrdOrderDL>();
+    public DbSet<OrdOrderDLDtl> OrdOrderDLDtls => Set<OrdOrderDLDtl>();
+    public DbSet<OrdOrderDLOrdPrm> OrdOrderDLOrdPrms => Set<OrdOrderDLOrdPrm>();
+    public DbSet<OrdOrderDLPrm> OrdOrderDLPrms => Set<OrdOrderDLPrm>();
+    public DbSet<OrdOrderDLInvoice> OrdOrderDLInvoices => Set<OrdOrderDLInvoice>();
+    public DbSet<OrdOrderSO> OrdOrderSOs => Set<OrdOrderSO>();
+    public DbSet<OrdOrderSODtl> OrdOrderSODtls => Set<OrdOrderSODtl>();
+    public DbSet<OrdOrderSR> OrdOrderSRs => Set<OrdOrderSR>();
+    public DbSet<OrdOrderSRDtl> OrdOrderSRDtls => Set<OrdOrderSRDtl>();
+    public DbSet<PmtPaymentOrder> PmtPaymentOrders => Set<PmtPaymentOrder>();
+    public DbSet<PmtPaymentOrderVoucher> PmtPaymentOrderVouchers => Set<PmtPaymentOrderVoucher>();
+    public DbSet<CustomerSales> CustomerSales => Set<CustomerSales>();
+    public DbSet<InosLicOrgSolution> InosLicOrgSolutions => Set<InosLicOrgSolution>();
+
+    // Wave 3: QContract (16 bảng + SysUserAccount dùng chung DMS/QContract)
+    public DbSet<SysUserAccount> SysUserAccounts => Set<SysUserAccount>();
+    public DbSet<MstContractType> MstContractTypes => Set<MstContractType>();
+    public DbSet<MstCurrencyEx> MstCurrencyExes => Set<MstCurrencyEx>();
+    public DbSet<ContractContract> ContractContracts => Set<ContractContract>();
+    public DbSet<ContractContractDtl> ContractContractDtls => Set<ContractContractDtl>();
+    public DbSet<ContractContractParty> ContractContractParties => Set<ContractContractParty>();
+    public DbSet<ContractChecker> ContractCheckers => Set<ContractChecker>();
+    public DbSet<ContractContractFiles> ContractContractFiles => Set<ContractContractFiles>();
+    public DbSet<ContractContractTBody> ContractContractTBodies => Set<ContractContractTBody>();
+    public DbSet<ContractAttributeContract> ContractAttributeContracts => Set<ContractAttributeContract>();
+    public DbSet<ContractAttributeContractDtl> ContractAttributeContractDtls => Set<ContractAttributeContractDtl>();
+    public DbSet<ContractContractUser> ContractContractUsers => Set<ContractContractUser>();
+    public DbSet<ContractUserInContract> ContractUserInContracts => Set<ContractUserInContract>();
+    public DbSet<ContractContractChannel> ContractContractChannels => Set<ContractContractChannel>();
+    public DbSet<ContractContractChannelOTP> ContractContractChannelOTPs => Set<ContractContractChannelOTP>();
+    public DbSet<ContractContractHistAction> ContractContractHistActions => Set<ContractContractHistAction>();
+    public DbSet<ContractSendHist> ContractSendHists => Set<ContractSendHist>();
+    public DbSet<SysGroup> SysGroups => Set<SysGroup>();
+    public DbSet<SysAccess> SysAccesses => Set<SysAccess>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minigate");
@@ -178,7 +256,85 @@ public class AppDbContext : DbContext
         b.Entity<RptSvNDRatingTimesInstStandard>(e => { e.HasIndex(x => new { x.OrgId, x.RatingNo }); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<RptSvNDUserRegisterTopic>(e => { e.HasIndex(x => new { x.OrgId, x.UserID }); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<MstNotifyUpdVersion>(e => { e.HasIndex(x => new { x.OrgId, x.NotifyNo }); e.HasQueryFilter(x => x.OrgId == _orgId); });
-        b.Entity<EltsEtemQueryLog>(e => { e.HasIndex(x => new { x.OrgId, x.TrackingCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<EltsEtemQueryLog>(e => { e.HasIndex(x => new { x.OrgId, x.TrackingCode }); e.HasIndex(x => new { x.OrgId, x.ELTSObjectId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+
+        // Wave 3: iGoss
+        b.Entity<IgossConvType>(e => { e.HasIndex(x => new { x.OrgId, x.TypeId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossConvStatus>(e => { e.HasIndex(x => new { x.OrgId, x.StatusId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossConvPriority>(e => { e.HasIndex(x => new { x.OrgId, x.PriorityId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossConvChannel>(e => { e.HasIndex(x => new { x.OrgId, x.ChannelId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossConvSource>(e => { e.HasIndex(x => new { x.OrgId, x.SourceId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossUserEntity>(e => { e.HasIndex(x => new { x.OrgId, x.UserId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossCompany>(e => { e.HasIndex(x => new { x.OrgId, x.CompanyId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossCustomer>(e => { e.HasIndex(x => new { x.OrgId, x.CustomerId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossProduct>(e => { e.HasIndex(x => new { x.OrgId, x.ProductId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossTeam>(e => { e.HasIndex(x => new { x.OrgId, x.TeamId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossConversation>(e => { e.HasIndex(x => new { x.OrgId, x.ConvId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossConvMessage>(e => { e.HasIndex(x => new { x.OrgId, x.ConvId, x.MsgId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossWorkType>(e => { e.HasIndex(x => new { x.OrgId, x.WorkTypeId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossWorkflowType>(e => { e.HasIndex(x => new { x.OrgId, x.WorkflowTypeId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossWorkUnit>(e => { e.HasIndex(x => new { x.OrgId, x.WorkUnitId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossWorkFlow>(e => { e.HasIndex(x => new { x.OrgId, x.WorkflowId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossWork>(e => { e.HasIndex(x => new { x.OrgId, x.WorkId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossWorkMsg>(e => { e.HasIndex(x => new { x.OrgId, x.WorkId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossKBCategory>(e => { e.HasIndex(x => new { x.OrgId, x.CategoryId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossKB>(e => { e.HasIndex(x => new { x.OrgId, x.KBId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossMenuItem>(e => { e.HasIndex(x => new { x.OrgId, x.Code }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossUserShortcut>(e => { e.HasIndex(x => new { x.OrgId, x.ShortcutId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<IgossAssistantConfig>(e => { e.HasIndex(x => new { x.OrgId, x.UserCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+
+        // Wave 3: DMS
+        b.Entity<MstBrand>(e => { e.HasIndex(x => new { x.OrgId, x.BrandCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstProductType>(e => { e.HasIndex(x => new { x.OrgId, x.ProductType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstOrderType>(e => { e.HasIndex(x => new { x.OrgId, x.OrderType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstPromotionMainType>(e => { e.HasIndex(x => new { x.OrgId, x.PRMMainType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstPromotionPrmType>(e => { e.HasIndex(x => new { x.OrgId, x.PRMPrmType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<PrmPromotion>(e => { e.HasIndex(x => new { x.OrgId, x.PRMCodeSys }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<PrmPromotionMain>(e => { e.HasIndex(x => new { x.OrgId, x.PRMCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<PrmPromotionPrm>(e => { e.HasIndex(x => new { x.OrgId, x.PRMCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<PrmPromotionPrmSpec>(e => { e.HasIndex(x => new { x.OrgId, x.PRMCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstPrdPrice>(e => { e.HasIndex(x => new { x.OrgId, x.PrdPriceCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstPrdPriceDtl>(e => { e.HasIndex(x => new { x.OrgId, x.PrdPriceCode, x.ProductCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstPrdPriceScopeBranch>(e => { e.HasIndex(x => new { x.OrgId, x.PrdPriceCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstPrdPriceScopeUser>(e => { e.HasIndex(x => new { x.OrgId, x.PrdPriceCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstPrdPriceScopeCusGroup>(e => { e.HasIndex(x => new { x.OrgId, x.PrdPriceCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstPrdPriceScopeOrderType>(e => { e.HasIndex(x => new { x.OrgId, x.PrdPriceCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstIssueVoucher>(e => { e.HasIndex(x => new { x.OrgId, x.IssueCodeSys }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstIssueVoucherDtl>(e => { e.HasIndex(x => new { x.OrgId, x.IssueCodeSys, x.VoucherID }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OrdOrderDL>(e => { e.HasIndex(x => new { x.OrgId, x.OrderDLNoSys }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OrdOrderDLDtl>(e => { e.HasIndex(x => new { x.OrgId, x.OrderDLNoSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OrdOrderDLOrdPrm>(e => { e.HasIndex(x => new { x.OrgId, x.OrderDLNoSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OrdOrderDLPrm>(e => { e.HasIndex(x => new { x.OrgId, x.OrderDLNoSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OrdOrderDLInvoice>(e => { e.HasIndex(x => new { x.OrgId, x.OrderDLNoSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OrdOrderSO>(e => { e.HasIndex(x => new { x.OrgId, x.OrderSONoSys }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OrdOrderSODtl>(e => { e.HasIndex(x => new { x.OrgId, x.OrderSONoSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OrdOrderSR>(e => { e.HasIndex(x => new { x.OrgId, x.OrderSRNoSys }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OrdOrderSRDtl>(e => { e.HasIndex(x => new { x.OrgId, x.OrderSRNoSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<PmtPaymentOrder>(e => { e.HasIndex(x => new { x.OrgId, x.PmtOrdNoSys }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<PmtPaymentOrderVoucher>(e => { e.HasIndex(x => new { x.OrgId, x.PmtOrdNoSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<CustomerSales>(e => { e.HasIndex(x => new { x.OrgId, x.CustomerCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InosLicOrgSolution>(e => { e.HasIndex(x => new { x.OrgId, x.SolutionCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+
+        // Wave 3: QContract
+        b.Entity<SysUserAccount>(e => { e.HasIndex(x => new { x.OrgId, x.UserCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstContractType>(e => { e.HasIndex(x => new { x.OrgId, x.ContractType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstCurrencyEx>(e => { e.HasIndex(x => new { x.OrgId, x.CurrencyCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ContractContract>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ContractContractDtl>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ContractContractParty>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ContractChecker>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ContractContractFiles>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ContractContractTBody>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ContractAttributeContract>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ContractAttributeContractDtl>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ContractContractUser>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ContractUserInContract>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ContractContractChannel>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ContractContractChannelOTP>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ContractContractHistAction>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ContractSendHist>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<SysGroup>(e => { e.HasIndex(x => new { x.OrgId, x.GroupCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<SysAccess>(e => { e.HasIndex(x => new { x.OrgId, x.GroupCode, x.ObjectCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
 
         // SQLite không phân biệt hoa/thường tên cột: tách cột DB cho thuộc tính OrgID (string MobileGate)
         // khỏi OrgId (Guid IOrgOwned) trong khi vẫn giữ nguyên tên property C#/JSON là "OrgID".

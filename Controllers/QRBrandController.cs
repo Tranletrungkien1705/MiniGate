@@ -154,10 +154,8 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
     public async Task<IActionResult> WA_MstSv_ProductCenter_ApiUrl_Get(MgWARQBase? objRQ_MstSv_Sys_User)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_MstSv_Sys_User);
-        var (token, netId, orgId, _) = ExtractHeaders();
+        var (_, netId, _, _) = ExtractHeaders();
         var tid = GetNextTId();
-        var (ok, _) = await CheckAuthorizeAsync(token, orgId);
-        if (!ok) return AuthorizeFailedJson();
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
@@ -175,7 +173,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
     }
 
     // ========================================================================
-    // 4–12. Map_IDInBox (Add/Get/Search/Del/Merge) / Map_StampPairHist (Add/Get) / Map_ID_RFId (Add/Search)
+    // 4–7. Map_IDInBox (Add/Upd/GetAllByIDNo) / Map_StampPairHist_Add (khớp 100% QRBrandController.cs)
     // ========================================================================
     [HttpPost]
     public async Task<IActionResult> WA_Map_IDInBox_Add(MgRQ_Map_IDInBox? objRQ_Map_IDInBox, string? strRQ_Map_IDInBox)
@@ -240,16 +238,67 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
     }
 
     [HttpPost]
-    public Task<IActionResult> WA_Map_IDInBox_Get(MgRQ_Map_IDInBox? objRQ_Map_IDInBox)
-        => QueryMapIdInBoxAsync(objRQ_Map_IDInBox, exactOnly: true, nameof(WA_Map_IDInBox_Get));
+    public async Task<IActionResult> WA_Map_IDInBox_Upd(MgRQ_Map_IDInBox? objRQ_Map_IDInBox, string? strRQ_Map_IDInBox)
+    {
+        var rq = await ReadRequestOrBoundAsync(objRQ_Map_IDInBox);
+        var overrideStr = strRQ_Map_IDInBox ?? rq.strRQ_Map_IDInBox;
+        if (!string.IsNullOrWhiteSpace(overrideStr)) rq = DeserializePreservingOuter(overrideStr, rq);
+
+        var (token, _, orgId, _) = ExtractHeaders();
+        var tid = GetNextTId();
+        var (ok, user) = await CheckAuthorizeAsync(token, orgId);
+        if (!ok) return AuthorizeFailedJson();
+
+        try
+        {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
+            var list = rq.Lst_Map_IDInBox ?? (rq.Map_IDInBox != null ? new() { rq.Map_IDInBox } : new());
+            if (list.Count == 0 && !string.IsNullOrWhiteSpace(rq.IDNo) && !string.IsNullOrWhiteSpace(rq.BoxNo))
+                list.Add(new MapIDInBox { IDNo = rq.IDNo, BoxNo = rq.BoxNo, RefBoxNo = rq.RefBoxNo ?? "" });
+            if (list.Count == 0) throw new MgBizException(MgErr.InBrand_InvalidInput, "Danh sách cập nhật ghép thùng trống.");
+
+            var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
+            var now = NowUtcStr();
+            var updated = new List<MapIDInBox>();
+            foreach (var it in list)
+            {
+                var idNo = (it.IDNo ?? "").Trim();
+                var boxNo = (it.BoxNo ?? "").Trim();
+                if (string.IsNullOrEmpty(idNo)) continue;
+                var rows = await Db.MapIDInBoxes.Where(x => x.IDNo == idNo && x.FlagActive == "1").ToListAsync();
+                if (rows.Count == 0)
+                    throw new MgBizException(MgErr.InBrand_BoxNotFound, $"Không tìm thấy bản ghi ghép thùng cho tem '{idNo}'.");
+                foreach (var row in rows)
+                {
+                    if (!string.IsNullOrEmpty(boxNo))
+                    {
+                        if (!string.IsNullOrEmpty(row.BoxNo) && row.BoxNo != boxNo) row.RefBoxNo = row.BoxNo;
+                        row.BoxNo = boxNo;
+                    }
+                    if (!string.IsNullOrWhiteSpace(it.FlagActive)) row.FlagActive = it.FlagActive.Trim();
+                    row.LogLUDTimeUTC = now; row.LogLUBy = actor;
+                    updated.Add(row);
+                }
+                var lastFlag = rows[^1].FlagActive;
+
+                var st = await Db.InvInventoryVerifiedIDs.FirstOrDefaultAsync(s => s.IDNo == idNo);
+                if (st != null && !string.IsNullOrEmpty(boxNo))
+                {
+                    st.BoxNo = lastFlag == "0" ? "" : boxNo;
+                    st.FlagBox = lastFlag == "0" ? "0" : "1";
+                    st.MapBoxDTimeUTC = now; st.MapBoxBy = actor; st.LogLUDTimeUTC = now; st.LogLUBy = actor;
+                }
+            }
+            await Db.SaveChangesAsync();
+            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Map_IDInBox = updated }));
+        }
+        catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Map_IDInBox_Upd), tid)); }
+    }
 
     [HttpPost]
-    public Task<IActionResult> WA_Map_IDInBox_Search(MgRQ_Map_IDInBox? objRQ_Map_IDInBox)
-        => QueryMapIdInBoxAsync(objRQ_Map_IDInBox, exactOnly: false, nameof(WA_Map_IDInBox_Search));
-
-    private async Task<IActionResult> QueryMapIdInBoxAsync(MgRQ_Map_IDInBox? bound, bool exactOnly, string actionName)
+    public async Task<IActionResult> WA_Map_IDInBox_GetAllByIDNo(MgRQ_Map_IDInBox? objRQ_Map_IDInBox)
     {
-        var rq = await ReadRequestOrBoundAsync(bound);
+        var rq = await ReadRequestOrBoundAsync(objRQ_Map_IDInBox);
         var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
         var (ok, _) = await CheckAuthorizeAsync(token, orgId);
@@ -257,96 +306,14 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.MapIDInBoxes.Where(x => x.FlagActive == "1");
-            var idVal = (rq.ID_No ?? rq.IDNo ?? "").Trim();
-            if (!string.IsNullOrEmpty(idVal))
-                q = exactOnly ? q.Where(x => x.IDNo == idVal) : q.Where(x => EF.Functions.Like(x.IDNo, $"%{idVal}%"));
-            if (!string.IsNullOrWhiteSpace(rq.BoxNo))
-                q = exactOnly ? q.Where(x => x.BoxNo == rq.BoxNo.Trim()) : q.Where(x => EF.Functions.Like(x.BoxNo, $"%{rq.BoxNo.Trim()}%"));
-            if (!string.IsNullOrWhiteSpace(rq.ProductCode)) q = q.Where(x => x.ProductCode == rq.ProductCode.Trim());
-            var (start, count) = ParsePaging(rq);
-            var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
-            return PascalJson(BuildOkEntry(new
-            {
-                c_K_DT_Sys = BuildSysInfo(tid),
-                MySummaryTable = new MgMySummaryTable { MyIdx = start, MyCount = list.Count, MyTotal = total },
-                Lst_Map_IDInBox = list
-            }));
-        }
-        catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, actionName, tid)); }
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> WA_Map_IDInBox_Del(MgRQ_Map_IDInBox? objRQ_Map_IDInBox, string? strRQ_Map_IDInBox)
-    {
-        var rq = await ReadRequestOrBoundAsync(objRQ_Map_IDInBox);
-        var overrideStr = strRQ_Map_IDInBox ?? rq.strRQ_Map_IDInBox;
-        if (!string.IsNullOrWhiteSpace(overrideStr)) rq = DeserializePreservingOuter(overrideStr, rq);
-        var (token, _, orgId, _) = ExtractHeaders();
-        var tid = GetNextTId();
-        var (ok, user) = await CheckAuthorizeAsync(token, orgId);
-        if (!ok) return AuthorizeFailedJson();
-
-        try
-        {
-            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var idVal = (rq.ID_No ?? rq.IDNo ?? "").Trim();
-            var boxVal = (rq.BoxNo ?? "").Trim();
-            if (string.IsNullOrEmpty(idVal) && string.IsNullOrEmpty(boxVal))
-                throw new MgBizException(MgErr.InBrand_InvalidInput, "Cần IDNo hoặc BoxNo để xóa ghép thùng.");
-
+            var idVal = (rq.ID_No ?? rq.IDNo ?? rq.Map_IDInBox?.IDNo ?? "").Trim();
             var q = Db.MapIDInBoxes.Where(x => x.FlagActive == "1");
             if (!string.IsNullOrEmpty(idVal)) q = q.Where(x => x.IDNo == idVal);
-            if (!string.IsNullOrEmpty(boxVal)) q = q.Where(x => x.BoxNo == boxVal);
-            var rows = await q.ToListAsync();
-            if (rows.Count == 0) throw new MgBizException(MgErr.InBrand_BoxNotFound, "Không tìm thấy dòng ghép thùng cần xóa.");
-
-            var now = NowUtcStr();
-            foreach (var r in rows)
-            {
-                r.FlagActive = "0"; r.LogLUDTimeUTC = now; r.LogLUBy = user;
-                var st = await Db.InvInventoryVerifiedIDs.FirstOrDefaultAsync(s => s.IDNo == r.IDNo);
-                if (st != null && st.BoxNo == r.BoxNo) { st.BoxNo = ""; st.FlagBox = "0"; st.LogLUDTimeUTC = now; st.LogLUBy = user; }
-            }
-            await Db.SaveChangesAsync();
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid, "DELETED"), Lst_Map_IDInBox = rows }));
+            if (!string.IsNullOrWhiteSpace(rq.BoxNo)) q = q.Where(x => x.BoxNo == rq.BoxNo.Trim());
+            var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Map_IDInBox = list }));
         }
-        catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Map_IDInBox_Del), tid)); }
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> WA_Map_IDInBox_Merge(MgRQ_Map_IDInBox? objRQ_Map_IDInBox, string? strRQ_Map_IDInBox)
-    {
-        var rq = await ReadRequestOrBoundAsync(objRQ_Map_IDInBox);
-        var overrideStr = strRQ_Map_IDInBox ?? rq.strRQ_Map_IDInBox;
-        if (!string.IsNullOrWhiteSpace(overrideStr)) rq = DeserializePreservingOuter(overrideStr, rq);
-        var (token, _, orgId, _) = ExtractHeaders();
-        var tid = GetNextTId();
-        var (ok, user) = await CheckAuthorizeAsync(token, orgId);
-        if (!ok) return AuthorizeFailedJson();
-
-        try
-        {
-            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var targetBox = (rq.BoxNo ?? rq.Map_IDInBox?.BoxNo ?? "").Trim();
-            var sourceBox = (rq.RefBoxNo ?? rq.Map_IDInBox?.RefBoxNo ?? "").Trim();
-            if (string.IsNullOrEmpty(targetBox) || string.IsNullOrEmpty(sourceBox))
-                throw new MgBizException(MgErr.InBrand_InvalidInput, "Cần cả BoxNo (thùng đích) và RefBoxNo (thùng nguồn).");
-            var srcRows = await Db.MapIDInBoxes.Where(x => x.BoxNo == sourceBox && x.FlagActive == "1").ToListAsync();
-            if (srcRows.Count == 0) throw new MgBizException(MgErr.InBrand_BoxNotFound, $"Thùng nguồn '{sourceBox}' trống hoặc không tồn tại.");
-            var now = NowUtcStr();
-            foreach (var r in srcRows)
-            {
-                r.RefBoxNo = sourceBox; r.BoxNo = targetBox; r.FlagMerge = "1"; r.LogLUDTimeUTC = now; r.LogLUBy = user;
-                var st = await Db.InvInventoryVerifiedIDs.FirstOrDefaultAsync(s => s.IDNo == r.IDNo);
-                if (st != null) { st.BoxNo = targetBox; st.LogLUDTimeUTC = now; st.LogLUBy = user; }
-            }
-            await Db.SaveChangesAsync();
-            var merged = await Db.MapIDInBoxes.Where(x => x.BoxNo == targetBox && x.FlagActive == "1").ToListAsync();
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid, "MERGED"), Lst_Map_IDInBox = merged }));
-        }
-        catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Map_IDInBox_Merge), tid)); }
+        catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Map_IDInBox_GetAllByIDNo), tid)); }
     }
 
     [HttpPost]
@@ -383,87 +350,8 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Map_StampPairHist_Add), tid)); }
     }
 
-    [HttpPost]
-    public async Task<IActionResult> WA_Map_StampPairHist_Get(MgRQ_Map_StampPairHist? objRQ_Map_StampPairHist)
-    {
-        var rq = await ReadRequestOrBoundAsync(objRQ_Map_StampPairHist);
-        var (token, _, orgId, _) = ExtractHeaders();
-        var tid = GetNextTId();
-        var (ok, _) = await CheckAuthorizeAsync(token, orgId);
-        if (!ok) return AuthorizeFailedJson();
-        try
-        {
-            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.MapStampPairHists.Where(x => x.FlagActive == "1");
-            if (rq.Map_StampPairHist != null)
-            {
-                if (!string.IsNullOrWhiteSpace(rq.Map_StampPairHist.QR_ID)) q = q.Where(x => x.QR_ID == rq.Map_StampPairHist.QR_ID.Trim());
-                if (!string.IsNullOrWhiteSpace(rq.Map_StampPairHist.QR_BoxNo)) q = q.Where(x => x.QR_BoxNo == rq.Map_StampPairHist.QR_BoxNo.Trim());
-                if (!string.IsNullOrWhiteSpace(rq.Map_StampPairHist.StampPairHstNo)) q = q.Where(x => x.StampPairHstNo == rq.Map_StampPairHist.StampPairHstNo.Trim());
-            }
-            var list = await q.OrderByDescending(x => x.Id).ToListAsync();
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Map_StampPairHist = list }));
-        }
-        catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Map_StampPairHist_Get), tid)); }
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> WA_Map_ID_RFId_Add(MgRQ_Map_ID_RFId? objRQ_Map_ID_RFId, string? strRQ_Map_ID_RFId)
-    {
-        var rq = await ReadRequestOrBoundAsync(objRQ_Map_ID_RFId);
-        var raw = strRQ_Map_ID_RFId ?? rq.strRQ_Map_ID_RFId;
-        if (!string.IsNullOrWhiteSpace(raw)) rq = DeserializePreservingOuter(raw, rq);
-        var (token, netId, orgId, _) = ExtractHeaders();
-        var tid = GetNextTId();
-        var (ok, user) = await CheckAuthorizeAsync(token, orgId);
-        if (!ok) return AuthorizeFailedJson();
-        try
-        {
-            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var items = rq.Lst_Map_ID_RFId ?? new();
-            if (items.Count == 0 && !string.IsNullOrWhiteSpace(rq.IDNo) && !string.IsNullOrWhiteSpace(rq.RFId))
-                items.Add(new MapIDRFId { IDNo = rq.IDNo, RFId = rq.RFId });
-            if (items.Count == 0) throw new MgBizException(MgErr.InBrand_InvalidInput, "Danh sách ghép RFID trống.");
-            var now = NowUtcStr();
-            foreach (var it in items)
-            {
-                if (string.IsNullOrWhiteSpace(it.IDNo) || string.IsNullOrWhiteSpace(it.RFId))
-                    throw new MgBizException(MgErr.InBrand_InvalidInput, "Cần cả IDNo và RFId.");
-                it.Id = 0; it.NetworkID = netId; it.OrgID = orgId;
-                it.ShiftCode = string.IsNullOrWhiteSpace(it.ShiftCode) ? (rq.ShiftCode ?? "CA1") : it.ShiftCode;
-                it.FlagActive = "1"; it.FlagSuccess = "1";
-                it.CreateDTimeUTC = now; it.CreateBy = user; it.LogLUDTimeUTC = now; it.LogLUBy = user;
-                Db.MapIDRFIds.Add(it);
-            }
-            await Db.SaveChangesAsync();
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Map_ID_RFId = items }));
-        }
-        catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Map_ID_RFId_Add), tid)); }
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> WA_Map_ID_RFId_Search(MgRQ_Map_ID_RFId? objRQ_Map_ID_RFId)
-    {
-        var rq = await ReadRequestOrBoundAsync(objRQ_Map_ID_RFId);
-        var (token, _, orgId, _) = ExtractHeaders();
-        var tid = GetNextTId();
-        var (ok, _) = await CheckAuthorizeAsync(token, orgId);
-        if (!ok) return AuthorizeFailedJson();
-        try
-        {
-            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.MapIDRFIds.Where(x => x.FlagActive == "1");
-            if (!string.IsNullOrWhiteSpace(rq.IDNo)) q = q.Where(x => EF.Functions.Like(x.IDNo, $"%{rq.IDNo.Trim()}%"));
-            if (!string.IsNullOrWhiteSpace(rq.RFId)) q = q.Where(x => x.RFId == rq.RFId.Trim());
-            if (!string.IsNullOrWhiteSpace(rq.ShiftCode)) q = q.Where(x => x.ShiftCode == rq.ShiftCode.Trim());
-            var list = await q.OrderByDescending(x => x.Id).ToListAsync();
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Map_ID_RFId = list }));
-        }
-        catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Map_ID_RFId_Search), tid)); }
-    }
-
     // ========================================================================
-    // 13–18. StorePoint (SummaryGet/SummarySearch/Get/Search) & ExchangePoint (Get/Search)
+    // StorePoint (SummaryGet/SummarySearch/Get/Search) & ExchangePoint (Get/Search)
     // ========================================================================
     [HttpPost]
     public Task<IActionResult> WA_RptSvND_StorePoint_SummaryGet(MgRQ_RptSvND_StorePoint? objRQ_RptSvND_StorePoint)
@@ -490,7 +378,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         if (!ok) return AuthorizeFailedJson();
         try
         {
-            var q = Db.RptSvNDStorePoints.Where(x => x.FlagActive == "1");
+            var q = Db.RptSvNDStorePoints.AsNoTracking().Where(x => x.FlagActive == "1");
             if (!string.IsNullOrWhiteSpace(rq.UserId)) q = q.Where(x => x.UserID == rq.UserId.Trim());
             if (!string.IsNullOrWhiteSpace(rq.PhoneNumber)) q = q.Where(x => x.PhoneNumber == rq.PhoneNumber.Trim());
             if (!string.IsNullOrWhiteSpace(rq.ProgramNoSys)) q = q.Where(x => x.ProgramNoSys == rq.ProgramNoSys.Trim());
@@ -608,11 +496,27 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         var rq = await ReadRequestOrBoundAsync(objRQ_RptSvND_ProductRating);
         var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
-        var (ok, _) = await CheckAuthorizeAsync(token, orgId);
+        var (ok, authUser) = await CheckAuthorizeAsync(token, orgId);
         if (!ok) return AuthorizeFailedJson();
         try
         {
-            var prds = await Db.MstProducts.Where(x => x.FlagActive == "1").OrderBy(x => x.ProductCode).ToListAsync();
+            var uid = !string.IsNullOrWhiteSpace(rq.UserId) ? rq.UserId.Trim() : authUser;
+            var q = Db.MstProducts.AsNoTracking().Where(x => x.FlagActive == "1");
+            if (!string.IsNullOrWhiteSpace(rq.ProductCode))
+                q = q.Where(x => x.ProductCode == rq.ProductCode.Trim());
+            if (!string.IsNullOrWhiteSpace(rq.OrgID_PD))
+                q = q.Where(x => x.OrgID == rq.OrgID_PD.Trim());
+            if (!string.IsNullOrEmpty(uid))
+            {
+                var ratedCodes = await Db.RptSvNDRatingTimes
+                    .Where(r => r.FlagActive == "1" && (r.UserID == uid || r.AccountId == uid))
+                    .Select(r => r.ProductCode)
+                    .Distinct()
+                    .ToListAsync();
+                if (ratedCodes.Count > 0)
+                    q = q.Where(x => !ratedCodes.Contains(x.ProductCode));
+            }
+            var prds = await q.OrderBy(x => x.ProductCode).ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_RptSvND_ProductRating = prds }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_RptSvND_ProductRating_AllowRating_Search), tid)); }
@@ -794,26 +698,46 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
                 ? await Db.InvInventoryVerifiedIDs.OrderByDescending(x => x.Id).Take(10).ToListAsync()
                 : await Db.InvInventoryVerifiedIDs.Where(x => x.IDNo == code || x.StampCode == code || x.BoxNo == code || x.SecretNo == code || x.ProductCode == code).ToListAsync();
 
-            if (!string.IsNullOrEmpty(code))
+            var now = NowUtcStr();
+            var mixObjId = !string.IsNullOrWhiteSpace(rq.URI) ? rq.URI.Trim() : code;
+            var objType = stamps.Any(s => s.BoxNo == code) ? "BOX" : (stamps.Any(s => s.PalletNo == code) ? "CARTON" : "ID");
+            if (!string.IsNullOrEmpty(code) && rq.FlagIncreaseQueryCount != "0")
             {
-                var now = NowUtcStr();
                 Db.EltsEtemQueryLogs.Add(new EltsEtemQueryLog
                 {
-                    TrackingCode = code, IDNo = stamps.FirstOrDefault()?.IDNo ?? "",
-                    PhoneNumber = rq.PhoneNumber ?? "", UserID = user,
-                    MapLongitude = rq.MapLongitude ?? "", MapLatitude = rq.MapLatitude ?? "",
-                    Location = rq.Location ?? "", QueryCount = 1, NetworkID = netId, OrgID = orgId,
-                    CreateDTimeUTC = now, LogLUDTimeUTC = now
+                    TrackingCode = code,
+                    IDNo = stamps.FirstOrDefault()?.IDNo ?? "",
+                    ELTSObjectId = code,
+                    ELTSObjectType = objType,
+                    ELTSMixObjectId = mixObjId,
+                    QueryDTime = now,
+                    ValSearchCount = 1,
+                    IPAddress = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "",
+                    PhoneNumber = rq.PhoneNumber ?? "",
+                    UserID = user,
+                    MapLongitude = rq.MapLongitude ?? "",
+                    MapLatitude = rq.MapLatitude ?? "",
+                    Location = rq.Location ?? "",
+                    QueryCount = 1,
+                    NetworkID = netId,
+                    OrgID = orgId,
+                    CreateDTimeUTC = now,
+                    LogLUDTimeUTC = now,
+                    LogLUBy = user
                 });
                 await Db.SaveChangesAsync();
             }
 
-            var nnts = await Db.MstNNTs.Where(x => x.FlagActive == "1").Take(5).ToListAsync();
-            var invs = await Db.InvoiceInvoices.OrderByDescending(x => x.Id).Take(5).ToListAsync();
+            var queryCounts = !string.IsNullOrEmpty(code)
+                ? await Db.EltsEtemQueryLogs.AsNoTracking().Where(x => x.ELTSObjectId == code || x.TrackingCode == code).OrderByDescending(x => x.Id).Take(10).ToListAsync()
+                : new List<EltsEtemQueryLog>();
+            var nnts = await Db.MstNNTs.AsNoTracking().Where(x => x.FlagActive == "1").Take(5).ToListAsync();
+            var invs = await Db.InvoiceInvoices.AsNoTracking().OrderByDescending(x => x.Id).Take(5).ToListAsync();
             return PascalJson(BuildOkEntry(new
             {
                 c_K_DT_Sys = BuildSysInfo(tid),
                 TrackingCode = code,
+                Lst_Rpt_Inv_InventoryVerifiedIDForSearchQueryCount = queryCounts,
                 Lst_Mst_NNT = nnts,
                 Lst_Rpt_Inv_InventoryBalanceSerialForSearch = stamps,
                 Lst_Invoice_Invoice = invs
@@ -834,7 +758,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         {
             var q = Db.RptSvNDUserRegisterTopics.AsQueryable();
             var uid = !string.IsNullOrWhiteSpace(rq.UserID) ? rq.UserID.Trim() : user;
-            if (!string.IsNullOrWhiteSpace(uid)) q = q.Where(x => x.UserID == uid || x.UserID == "kien");
+            if (!string.IsNullOrWhiteSpace(uid)) q = q.Where(x => x.UserID == uid);
             var list = await q.OrderByDescending(x => x.Id).ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_RptSvND_UserRegisterTopic = list }));
         }
@@ -870,8 +794,12 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
                 if (string.IsNullOrEmpty(idNo) || string.IsNullOrEmpty(boxNo)) continue;
                 var st = await Db.InvInventoryVerifiedIDs.FirstOrDefaultAsync(x => x.IDNo == idNo)
                     ?? throw new MgBizException(MgErr.InvID_NotFound, $"Không tìm thấy tem '{idNo}'.");
+                var dup = await Db.MapIDInBoxes.FirstOrDefaultAsync(m => m.IDNo == idNo && m.FlagActive == "1");
+                if (dup != null && dup.BoxNo != boxNo)
+                    throw new MgBizException(MgErr.InBrand_DuplicateIDInBox, $"Tem '{idNo}' đã nằm trong thùng '{dup.BoxNo}'.", ("IDNo", idNo), ("BoxNo", dup.BoxNo));
+
                 st.BoxNo = boxNo; st.FlagBox = "1"; st.FlagMap = "1"; st.MapBoxDTimeUTC = now; st.MapBoxBy = user; st.LogLUDTimeUTC = now; st.LogLUBy = user;
-                if (!await Db.MapIDInBoxes.AnyAsync(m => m.IDNo == idNo && m.BoxNo == boxNo && m.FlagActive == "1"))
+                if (dup == null)
                     Db.MapIDInBoxes.Add(new MapIDInBox { BoxNo = boxNo, IDNo = idNo, NetworkID = netId, OrgID = orgId, InvCode = st.InvCode, ProductCode = st.ProductCode, FlagActive = "1", CreateTmpDTime = now, CreateTmpBy = user, MobileScanDTime = now, LogLUDTimeUTC = now, LogLUBy = user });
                 updated.Add(st);
             }
@@ -961,8 +889,9 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         if (!ok) return AuthorizeFailedJson();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var verStr = (!string.IsNullOrWhiteSpace(rq.AppVersion) ? rq.AppVersion : appVerHeader).Trim();
-            var notify = await Db.MstNotifyUpdVersions.Where(x => x.FlagActive == "1").OrderByDescending(x => x.Id).FirstOrDefaultAsync();
+            var notify = await Db.MstNotifyUpdVersions.AsNoTracking().Where(x => x.FlagActive == "1").OrderByDescending(x => x.Id).FirstOrDefaultAsync();
             var net = await Db.MstSvNetworks.FirstOrDefaultAsync(x => x.NetworkID == netId);
             if (notify != null && !string.IsNullOrEmpty(verStr) && Version.TryParse(verStr, out var curV))
             {
