@@ -16,12 +16,20 @@ public class SysObjectInModulesController : MgApiControllerBase
     public SysObjectInModulesController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
     [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? moduleCode, int page = 1)
+    public async Task<IActionResult> Index(string? q, string? moduleCode, string? scope, int page = 1)
     {
         if (page < 1) page = 1;
         const int pageSize = 20;
+        var useRptSv = string.Equals(scope, "rptsv", StringComparison.OrdinalIgnoreCase);
 
         var qry = Db.SysObjectInModules.AsNoTracking().AsQueryable();
+        var scopeFlag = useRptSv ? "1" : "0";
+        var scopeModCodes = await Db.SysModules.AsNoTracking()
+            .Where(m => m.FlagRptSv == scopeFlag)
+            .Select(m => m.ModuleCode)
+            .ToListAsync();
+        if (!string.IsNullOrWhiteSpace(scope))
+            qry = qry.Where(x => scopeModCodes.Contains(x.ModuleCode));
         if (!string.IsNullOrWhiteSpace(moduleCode))
             qry = qry.Where(x => x.ModuleCode == moduleCode.Trim());
         if (!string.IsNullOrWhiteSpace(q))
@@ -36,12 +44,14 @@ public class SysObjectInModulesController : MgApiControllerBase
 
         ViewBag.Q = q ?? "";
         ViewBag.ModuleCode = moduleCode ?? "";
+        ViewBag.Scope = useRptSv ? "rptsv" : "core";
         ViewBag.Page = page;
         ViewBag.TotalPages = totalPages;
         ViewBag.TotalCount = total;
         ViewBag.Items = await qry.OrderBy(x => x.ModuleCode).ThenBy(x => x.ObjectCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
         ViewBag.Modules = await Db.SysModules.AsNoTracking().OrderBy(x => x.ModuleCode).ToListAsync();
         ViewBag.Objects = await Db.SysObjects.AsNoTracking().Where(x => x.FlagActive == "1").OrderBy(x => x.ObjectCode).ToListAsync();
+        ViewBag.RptObjects = await Db.RptSvSysObjects.AsNoTracking().Where(x => x.FlagActive == "1").OrderBy(x => x.ObjectCode).ToListAsync();
         return View();
     }
 
@@ -55,11 +65,11 @@ public class SysObjectInModulesController : MgApiControllerBase
 
     [HttpPost]
     public async Task<IActionResult> WA_Sys_ObjectInModules_Save(MgRQ_Sys_ObjectInModules? objRQ_Sys_ObjectInModules)
-        => await SaveAsync(objRQ_Sys_ObjectInModules, flagRptSv: "0", MgErr.Sys_ObjectInModules_Save, nameof(WA_Sys_ObjectInModules_Save));
+        => await SaveAsync(objRQ_Sys_ObjectInModules, flagRptSv: "0", nameof(WA_Sys_ObjectInModules_Save));
 
     [HttpPost]
     public async Task<IActionResult> WA_RptSv_Sys_ObjectInModules_Save(MgRQ_Sys_ObjectInModules? objRQ_Sys_ObjectInModules)
-        => await SaveAsync(objRQ_Sys_ObjectInModules, flagRptSv: "1", MgErr.RptSv_Sys_ObjectInModules_Save, nameof(WA_RptSv_Sys_ObjectInModules_Save));
+        => await SaveAsync(objRQ_Sys_ObjectInModules, flagRptSv: "1", nameof(WA_RptSv_Sys_ObjectInModules_Save));
 
     private async Task<IActionResult> GetAsync(MgRQ_Sys_ObjectInModules? bound, string flagRptSv, string actionName)
     {
@@ -74,8 +84,7 @@ public class SysObjectInModulesController : MgApiControllerBase
                 .Where(m => m.FlagRptSv == flagRptSv)
                 .Select(m => m.ModuleCode)
                 .ToListAsync();
-            if (modCodesInScope.Count > 0)
-                q = q.Where(x => modCodesInScope.Contains(x.ModuleCode));
+            q = q.Where(x => modCodesInScope.Contains(x.ModuleCode));
 
             var modCode = !string.IsNullOrWhiteSpace(rq.Sys_Modules?.ModuleCode)
                 ? rq.Sys_Modules.ModuleCode.Trim()
@@ -105,7 +114,7 @@ public class SysObjectInModulesController : MgApiControllerBase
         catch (Exception ex) { return ServiceError(ex, new MgRT_Sys_ObjectInModules(), CtrlName, actionName, tid); }
     }
 
-    private async Task<IActionResult> SaveAsync(MgRQ_Sys_ObjectInModules? bound, string flagRptSv, string errCode, string actionName)
+    private async Task<IActionResult> SaveAsync(MgRQ_Sys_ObjectInModules? bound, string flagRptSv, string actionName)
     {
         var rq = await ReadRequestOrBoundAsync(bound);
         var (token, _, orgId, _) = ExtractHeaders();

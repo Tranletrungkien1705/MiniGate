@@ -513,6 +513,8 @@ public static class MgErr
     public const string Mst_NNT_InvalidName_Update = "ErridNTVAN.Mst_NNT_Update_InvalidNNTFullName";
     public const string Mst_NNT_Registry = "ErridNTVAN.WA_Mst_NNT_Registry";
     public const string Mst_NNT_MSTChild_Registry = "ErridNTVAN.WA_Mst_NNT_MSTChild_Registry";
+    public const string Mst_NNT_RegisterStatusNotMatched = "ErridNTVAN.Mst_NNT_CheckDB_RegisterStatusNotMatched";
+    public const string Mst_NNT_MSTChild_Registry_InvalidFlagSysAdmin_User = "ErridNTVAN.Mst_NNT_MSTChild_Registry_InvalidFlagSysAdmin_User";
     public const string RptSv_Mst_NNT_AddByUserExist = "ErridNTVAN.WAS_RptSv_Mst_NNT_AddByUserExist";
     public const string RptSv_Mst_NNT_CalcByUserExist = "ErridNTVAN.WAS_RptSv_Mst_NNT_CalcByUserExist";
     public const string Mst_NNT_CreateForNetwork = "ErridNTVAN.WAS_Mst_NNT_CreateForNetwork";
@@ -571,7 +573,46 @@ public static class MgErr
     public const string MstSv_Mst_Network_Gen = "ErridNTVAN.WAS_MstSv_Mst_Network_Gen";
     public const string MstSv_Mst_Network_Gen_InvalidUser = "ErridNTVAN.MstSv_Mst_Network_Gen_Invalid_MstSv_Inos_User";
     public const string MstSv_Mst_Network_Gen_InvalidOrg = "ErridNTVAN.MstSv_Mst_Network_Gen_Invalid_MstSv_Inos_Org";
+    public const string MstSv_Mst_Network_Gen_NetworkGenFinish = "ErridNTVAN.MstSv_Mst_Network_Gen_NetworkGenFinish";
     public const string MstSv_Mst_Network_Gen_InitFail = "ErridNTVAN.MstSv_Mst_Network_Gen_InitFail";
+
+    // Wave 11: iNOSMstBizField, iNOSMstBizSize, iNOSMstBizType, MstSvOrgInNetwork, RptSvMapDealerDiscount, RptSvSysGroup, RptSvSysAccess, RptSvSysUserInGroup
+    public const string iNOS_Mst_BizField_Get = "ErridNTVAN.WAS_iNOS_Mst_BizField_Get";
+    public const string RptSv_iNOS_Mst_BizField_Get = "ErridNTVAN.WAS_RptSv_iNOS_Mst_BizField_Get";
+    public const string iNOS_Mst_BizSize_Get = "ErridNTVAN.WAS_iNOS_Mst_BizSize_Get";
+    public const string RptSv_iNOS_Mst_BizSize_Get = "ErridNTVAN.WAS_RptSv_iNOS_Mst_BizSize_Get";
+    public const string iNOS_Mst_BizType_Get = "ErridNTVAN.WAS_iNOS_Mst_BizType_Get";
+    public const string RptSv_iNOS_Mst_BizType_Get = "ErridNTVAN.WAS_RptSv_iNOS_Mst_BizType_Get";
+
+    public const string MstSv_OrgInNetwork_Create = "ErridNTVAN.WAS_MstSv_OrgInNetwork_Create";
+    public const string MstSv_OrgInNetwork_Exist = "ErridNTVAN.MstSv_OrgInNetwork_CheckDB_OrgInNetworkExist";
+    public const string MstSv_OrgInNetwork_FlagActiveNotMatched = "ErridNTVAN.MstSv_OrgInNetwork_CheckDB_FlagActiveNotMatched";
+    public const string MstSv_OrgInNetwork_Create_InvalidNetworkID = "ErridNTVAN.MstSv_OrgInNetwork_Create_InvalidNetworkID";
+    public const string MstSv_OrgInNetwork_Create_InvalidOrgIDSln = "ErridNTVAN.MstSv_OrgInNetwork_Create_InvalidOrgIDSln";
+    public const string MstSv_OrgInNetwork_Create_InvalidMST = "ErridNTVAN.MstSv_OrgInNetwork_Create_InvalidMST";
+    public const string MstSv_OrgInNetwork_Create_InvalidOrgID = "ErridNTVAN.MstSv_OrgInNetwork_Create_InvalidOrgID";
+
+    public const string RptSv_Map_DealerDiscount_Get = "ErridNTVAN.WAS_RptSv_Map_DealerDiscount_Get";
+
+    public const string RptSv_Sys_Group_Get = "ErridNTVAN.WAS_RptSv_Sys_Group_Get";
+    public const string RptSv_Sys_Group_Create = "ErridNTVAN.WAS_RptSv_Sys_Group_Create";
+    public const string RptSv_Sys_Group_Update = "ErridNTVAN.WAS_RptSv_Sys_Group_Update";
+    public const string RptSv_Sys_Group_Delete = "ErridNTVAN.WAS_RptSv_Sys_Group_Delete";
+    public const string RptSv_Sys_Group_NotFound = "ErridNTVAN.RptSv_Sys_Group_CheckDB_GroupCodeNotFound";
+    public const string RptSv_Sys_Group_Exist = "ErridNTVAN.RptSv_Sys_Group_CheckDB_GroupCodeExist";
+    public const string RptSv_Sys_Group_FlagActiveNotMatched = "ErridNTVAN.RptSv_Sys_Group_CheckDB_FlagActiveNotMatched";
+    public const string RptSv_Sys_Group_InvalidCode = "ErridNTVAN.RptSv_Sys_Group_Create_InvalidGroupCode";
+    public const string RptSv_Sys_Group_InvalidName_Create = "ErridNTVAN.RptSv_Sys_Group_Create_InvalidGroupName";
+    public const string RptSv_Sys_Group_InvalidName_Update = "ErridNTVAN.RptSv_Sys_Group_Update_InvalidGroupName";
+
+    public const string RptSv_Sys_Access_Get = "ErridNTVAN.WAS_RptSv_Sys_Access_Get";
+    public const string RptSv_Sys_Access_Save = "ErridNTVAN.WAS_RptSv_Sys_Access_Save";
+    public const string RptSv_Sys_Access_InputTblDtlNotFound = "ErridNTVAN.RptSv_Sys_Access_Save_InputTblDtlNotFound";
+
+    public const string RptSv_Sys_UserInGroup_Save = "ErridNTVAN.WAS_RptSv_Sys_UserInGroup_Save";
+    public const string RptSv_Sys_UserInGroup_InputTblDtlNotFound = "ErridNTVAN.RptSv_Sys_UserInGroup_Save_InputTblDtlNotFound";
+    public const string RptSv_Sys_User_NotFound = "ErridNTVAN.RptSv_Sys_User_CheckDB_UserCodeNotFound";
+    public const string RptSv_Sys_User_FlagActiveNotMatched = "ErridNTVAN.RptSv_Sys_User_CheckDB_FlagActiveNotMatched";
 }
 
 /// <summary>Port 1:1 ServiceResult&lt;T&gt; từ ApiControllerBase.cs (SysUser/SysModules/RptSvSysUser/Seq).</summary>

@@ -1480,7 +1480,11 @@ public static class Seeder
 
         if (!await db.MstSvOrgInNetworks.AnyAsync())
         {
-            db.MstSvOrgInNetworks.Add(new MstSvOrgInNetwork { NetworkID = netId, OrgID = orgStr, MST = "0101234567", OrgIDSln = "SLN_" + orgStr, OrgParent = "0" });
+            db.MstSvOrgInNetworks.Add(new MstSvOrgInNetwork
+            {
+                NetworkID = netId, OrgID = orgStr, MST = "0101234567", OrgIDSln = "SLN_" + orgStr, OrgParent = "0",
+                FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
         }
 
         if (!await db.MapNetworkSysOutSides.AnyAsync())
@@ -1861,10 +1865,40 @@ public static class Seeder
         {
             db.MQMstNetworks.Add(new MQMstNetwork
             {
-                NetworkID = netId, MST = "0101234567", NetworkName = "Mạng Demo MobileGate",
+                NetworkID = netId, MST = "0101234567", OrgID = orgStr, OrgIDSln = "SLN_" + orgStr,
+                NetworkName = "Mạng Demo MobileGate",
                 WSUrlAddr = "https://miniwms.onrender.com", DBUrlAddr = "sqlite://minigate",
-                FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                FlagActive = "0", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
             });
+        }
+
+        // Wave 11 seeds (idempotent) + backfill cột mới trên MstSvOrgInNetwork
+        var missingOrgNetFlags = await db.MstSvOrgInNetworks.Where(x => x.FlagActive == "").ToListAsync();
+        foreach (var row in missingOrgNetFlags)
+        {
+            row.FlagActive = "1";
+            if (string.IsNullOrEmpty(row.LogLUDTimeUTC)) row.LogLUDTimeUTC = nowUtc;
+            if (string.IsNullOrEmpty(row.LogLUBy)) row.LogLUBy = "SYSTEM";
+        }
+
+        if (!await db.InosMstBizSizes.AnyAsync())
+        {
+            db.InosMstBizSizes.AddRange(
+                new InosMstBizSize { BizSizeCode = "MICRO", NetworkID = netId, BizSizeName = "Siêu nhỏ (< 10 lao động)", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new InosMstBizSize { BizSizeCode = "SMALL", NetworkID = netId, BizSizeName = "Nhỏ (10 - 50 lao động)", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new InosMstBizSize { BizSizeCode = "MEDIUM", NetworkID = netId, BizSizeName = "Vừa (50 - 200 lao động)", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new InosMstBizSize { BizSizeCode = "LARGE", NetworkID = netId, BizSizeName = "Lớn (> 200 lao động)", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.InosMstBizTypes.AnyAsync())
+        {
+            db.InosMstBizTypes.AddRange(
+                new InosMstBizType { BizType = "TNHH", NetworkID = netId, BizTypeName = "Công ty Trách nhiệm hữu hạn", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new InosMstBizType { BizType = "CP", NetworkID = netId, BizTypeName = "Công ty Cổ phần", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new InosMstBizType { BizType = "DNTN", NetworkID = netId, BizTypeName = "Doanh nghiệp tư nhân", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new InosMstBizType { BizType = "HKD", NetworkID = netId, BizTypeName = "Hộ kinh doanh cá thể", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
         }
 
         await db.SaveChangesAsync();

@@ -292,6 +292,10 @@ public class AppDbContext : DbContext
     public DbSet<MstInvInType> MstInvInTypes => Set<MstInvInType>();
     public DbSet<MQMstNetwork> MQMstNetworks => Set<MQMstNetwork>();
 
+    // Wave 11: InosMstBizSize, InosMstBizType (2 bảng mới; InosMstBizField, MapDealerDiscount, MstSvOrgInNetwork, RptSvSysGroup/Access/UserInGroup dùng chung)
+    public DbSet<InosMstBizSize> InosMstBizSizes => Set<InosMstBizSize>();
+    public DbSet<InosMstBizType> InosMstBizTypes => Set<InosMstBizType>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minigate");
@@ -579,6 +583,10 @@ public class AppDbContext : DbContext
         b.Entity<SysOrgLicenseModule>(e => { e.HasIndex(x => new { x.OrgId, x.OrgID, x.ModuleCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<MstInvInType>(e => { e.HasIndex(x => new { x.OrgId, x.InvInType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<MQMstNetwork>(e => { e.HasIndex(x => new { x.OrgId, x.MST }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+
+        // Wave 11: InosMstBizSize, InosMstBizType
+        b.Entity<InosMstBizSize>(e => { e.HasIndex(x => new { x.OrgId, x.BizSizeCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InosMstBizType>(e => { e.HasIndex(x => new { x.OrgId, x.BizType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
 
         // SQLite không phân biệt hoa/thường tên cột: tách cột DB cho thuộc tính OrgID (string MobileGate)
         // khỏi OrgId (Guid IOrgOwned) trong khi vẫn giữ nguyên tên property C#/JSON là "OrgID".

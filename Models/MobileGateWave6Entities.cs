@@ -200,7 +200,7 @@ public class MstSvInosOrg : IOrgOwned
     public string imbs_BizSizeName { get; set; } = "";
 }
 
-/// <summary>Ánh xạ tổ chức trong mạng Network — port 1:1 MstSv_OrgInNetwork.cs (5 cột nghiệp vụ).</summary>
+/// <summary>Ánh xạ tổ chức trong mạng Network — port 1:1 MstSv_OrgInNetwork.cs + MasterServer.cs (8 cột nghiệp vụ).</summary>
 public class MstSvOrgInNetwork : IOrgOwned
 {
     public int Id { get; set; }
@@ -215,6 +215,12 @@ public class MstSvOrgInNetwork : IOrgOwned
     public string OrgIDSln { get; set; } = "";
     /// <summary>Mã tổ chức cha.</summary>
     public string OrgParent { get; set; } = "";
+    /// <summary>Cờ hoạt động (1/0).</summary>
+    public string FlagActive { get; set; } = "1";
+    /// <summary>Thời gian ghi log cập nhật cuối UTC.</summary>
+    public string LogLUDTimeUTC { get; set; } = "";
+    /// <summary>Người ghi log cập nhật cuối.</summary>
+    public string LogLUBy { get; set; } = "";
 }
 
 /// <summary>Ánh xạ Network và Hệ thống ngoài — port 1:1 Map_Network_SysOutSide.cs (2 cột nghiệp vụ).</summary>

@@ -1,0 +1,67 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "iNOSMstBizSize Quy mô DN (2 API)";
+    var items = ViewBag.Items as List<InosMstBizSize> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+    var flagActive = (string)(ViewBag.FlagActive ?? "");
+    int page = ViewBag.Page is int p ? p : 1;
+    int totalPages = ViewBag.TotalPages is int tp ? tp : 1;
+    int totalCount = ViewBag.TotalCount is int tc ? tc : items.Count;
+}
+<!-- port 1:1 iNOSMstBizSizeController.cs — iNOS_Mst_BizSize -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">iNOSMstBizSize — Quy mô doanh nghiệp iNOS <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle ms-2" style="font-size:11px">port 1:1 iNOSMstBizSizeController.cs — iNOS_Mst_BizSize</span></h1>
+        <div class="text-muted small">2 action POST chuẩn iNOSMstBizSizeController (WA_iNOS_Mst_BizSize_Get, WA_RptSv_iNOS_Mst_BizSize_Get).</div>
+    </div>
+</div>
+
+<form method="get" action="/iNOSMstBizSize" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-7"><label class="form-label small fw-semibold mb-1">Mã / Tên quy mô / Network</label><input type="text" name="q" value="@q" class="form-control form-control-sm" /></div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Trạng thái</label>
+            <select name="flagActive" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="1" selected="@(flagActive == "1" ? "selected" : null)">ACTIVE (1)</option>
+                <option value="0" selected="@(flagActive == "0" ? "selected" : null)">INACTIVE (0)</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Lọc</button>
+            <a href="/iNOSMstBizSize" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart me-1 text-primary"></i>Danh sách quy mô (@totalCount)</h6>
+        @if (totalPages > 1)
+        {
+            <nav><ul class="pagination pagination-sm mb-0">
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(i == page ? "active" : "")"><a class="page-link" href="/iNOSMstBizSize?q=@Uri.EscapeDataString(q)&amp;flagActive=@Uri.EscapeDataString(flagActive)&amp;page=@i">@i</a></li>
+                }
+            </ul></nav>
+        }
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>BizSizeCode</th><th>Tên quy mô</th><th>NetworkID</th><th>Trạng thái</th><th>Cập nhật UTC</th></tr></thead>
+            <tbody>
+                @foreach (var x in items)
+                {
+                    <tr>
+                        <td><code>@x.BizSizeCode</code></td>
+                        <td class="small fw-semibold">@x.BizSizeName</td>
+                        <td class="small text-muted">@x.NetworkID</td>
+                        <td><span class="badge @(x.FlagActive == "1" ? "text-bg-success" : "text-bg-secondary")">@(x.FlagActive == "1" ? "ACTIVE" : "OFF")</span></td>
+                        <td class="small text-muted">@x.LogLUDTimeUTC</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

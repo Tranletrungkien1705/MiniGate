@@ -142,8 +142,40 @@ public class MstNNTController : MgApiControllerBase
         => CreateNntAsync(objRQ_Mst_NNT, MgErr.RptSv_Mst_NNT_AddByUserExist, nameof(WA_RptSv_Mst_NNT_AddByUserExist), "APPROVED");
 
     [HttpPost]
-    public Task<IActionResult> WA_Mst_NNT_MSTChild_Registry(MgRQ_Mst_NNT? objRQ_Mst_NNT)
-        => CreateNntAsync(objRQ_Mst_NNT, MgErr.Mst_NNT_MSTChild_Registry, nameof(WA_Mst_NNT_MSTChild_Registry), "PENDING");
+    public async Task<IActionResult> WA_Mst_NNT_MSTChild_Registry(MgRQ_Mst_NNT? objRQ_Mst_NNT)
+    {
+        var rq = await ReadRequestOrBoundAsync(objRQ_Mst_NNT);
+        var (token, _, orgId, _) = ExtractHeaders();
+        var (ok, user) = await CheckAuthorizeAsync(token, orgId);
+        if (!ok) return AuthorizeFailedJson();
+
+        var tid = GetNextTId();
+        try
+        {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
+            var uCode = !string.IsNullOrWhiteSpace(rq.WAUserCode) ? rq.WAUserCode.Trim() : user;
+            var sysUser = await Db.SysUserAccounts.AsNoTracking().FirstOrDefaultAsync(x => x.UserCode == uCode)
+                ?? throw new MgBizException(MgErr.Sys_User_UserCodeNotFound, $"Không tìm thấy người dùng '{uCode}'.");
+            if (sysUser.FlagActive != "1")
+                throw new MgBizException(MgErr.Sys_User_FlagActiveNotMatched, $"Người dùng '{uCode}' không hoạt động.");
+            if (sysUser.FlagSysAdmin != "1")
+                throw new MgBizException(MgErr.Mst_NNT_MSTChild_Registry_InvalidFlagSysAdmin_User, $"Người dùng '{uCode}' không có quyền SysAdmin để đăng ký MST con.");
+
+            if (rq.Mst_NNT != null && string.IsNullOrWhiteSpace(rq.Mst_NNT.MSTParent) && !string.IsNullOrWhiteSpace(sysUser.MST))
+                rq.Mst_NNT.MSTParent = sysUser.MST.Trim();
+            if (rq.Lst_Mst_NNT != null && !string.IsNullOrWhiteSpace(sysUser.MST))
+            {
+                foreach (var it in rq.Lst_Mst_NNT)
+                {
+                    if (string.IsNullOrWhiteSpace(it.MSTParent))
+                        it.MSTParent = sysUser.MST.Trim();
+                }
+            }
+        }
+        catch (Exception ex) { return ServiceError(ex, new MgRT_Mst_NNT(), CtrlName, nameof(WA_Mst_NNT_MSTChild_Registry), tid); }
+
+        return await CreateNntAsync(rq, MgErr.Mst_NNT_MSTChild_Registry, nameof(WA_Mst_NNT_MSTChild_Registry), "PENDING");
+    }
 
     [HttpPost]
     public Task<IActionResult> WA_RptSv_Mst_NNT_Calc(MgRQ_Mst_NNT? objRQ_Mst_NNT)
@@ -229,11 +261,46 @@ public class MstNNTController : MgApiControllerBase
                     string level = "1";
                     if (!string.IsNullOrWhiteSpace(mstParent))
                     {
-                        var parent = await Db.MstNNTs.AsNoTracking().FirstOrDefaultAsync(x => x.MST == mstParent)
-                            ?? created.FirstOrDefault(x => string.Equals(x.MST, mstParent, StringComparison.OrdinalIgnoreCase))
-                            ?? throw new MgBizException(MgErr.Mst_NNT_NotFound, $"Không tìm thấy MST cha '{mstParent}'.");
+                        var parent = await Db.MstNNTs.AsNoTracking().FirstOrDefaultAsync(x => x.MST == mstParent && x.FlagActive == "1")
+                            ?? created.FirstOrDefault(x => string.Equals(x.MST, mstParent, StringComparison.OrdinalIgnoreCase) && x.FlagActive == "1")
+                            ?? throw new MgBizException(MgErr.Mst_NNT_NotFound, $"Không tìm thấy MST cha '{mstParent}' đang hoạt động.");
                         buCode = string.IsNullOrWhiteSpace(parent.MSTBUCode) ? $"{mstParent}.{mst}" : $"{parent.MSTBUCode}.{mst}";
                         level = (int.TryParse(parent.MSTLevel, out var pl) ? pl + 1 : 2).ToString();
+                    }
+
+                    var provCode = it.ProvinceCode?.Trim() ?? "";
+                    var provName = "";
+                    if (!string.IsNullOrWhiteSpace(provCode))
+                    {
+                        var prov = await Db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(x => x.ProvinceCode == provCode && x.FlagActive == "1")
+                            ?? throw new MgBizException(MgErr.Mst_Province_NotFound, $"Không tìm thấy tỉnh/thành '{provCode}' đang hoạt động.");
+                        provName = prov.ProvinceName;
+                    }
+
+                    var distCode = it.DistrictCode?.Trim() ?? "";
+                    var distName = "";
+                    if (!string.IsNullOrWhiteSpace(distCode))
+                    {
+                        var dist = await Db.MstDistricts.AsNoTracking()
+                            .FirstOrDefaultAsync(x => x.DistrictCode == distCode && x.FlagActive == "1" && (string.IsNullOrEmpty(provCode) || x.ProvinceCode == provCode))
+                            ?? throw new MgBizException(MgErr.Mst_District_NotFound, $"Không tìm thấy quận/huyện '{distCode}' đang hoạt động.");
+                        distName = dist.DistrictName;
+                    }
+
+                    var dlCode = it.DLCode?.Trim() ?? "";
+                    if (!string.IsNullOrWhiteSpace(dlCode))
+                    {
+                        if (!await Db.MstDealers.AsNoTracking().AnyAsync(x => x.DLCode == dlCode && x.FlagActive == "1"))
+                            throw new MgBizException(MgErr.Mst_Dealer_NotFound, $"Không tìm thấy đại lý '{dlCode}' đang hoạt động.");
+                    }
+
+                    var govTaxId = it.GovTaxID?.Trim() ?? "";
+                    var govTaxName = "";
+                    if (!string.IsNullOrWhiteSpace(govTaxId))
+                    {
+                        var gov = await Db.MstGovTaxIDs.AsNoTracking().FirstOrDefaultAsync(x => x.GovTaxID == govTaxId && x.FlagActive == "1")
+                            ?? throw new MgBizException(MgErr.Mst_GovTaxID_NotFound, $"Không tìm thấy cơ quan thuế '{govTaxId}' đang hoạt động.");
+                        govTaxName = gov.GovTaxName;
                     }
 
                     var entity = new MstNNT
@@ -247,9 +314,13 @@ public class MstNNTController : MgApiControllerBase
                         MSTBUCode = buCode,
                         MSTBUPattern = $"{buCode}%",
                         MSTLevel = level,
-                        ProvinceCode = it.ProvinceCode?.Trim() ?? "",
-                        DistrictCode = it.DistrictCode?.Trim() ?? "",
-                        DLCode = it.DLCode?.Trim() ?? "",
+                        ProvinceCode = provCode,
+                        mp_ProvinceCode = provCode,
+                        mp_ProvinceName = provName,
+                        DistrictCode = distCode,
+                        md_DistrictCode = distCode,
+                        md_DistrictName = distName,
+                        DLCode = dlCode,
                         NNTAddress = it.NNTAddress?.Trim() ?? "",
                         NNTMobile = it.NNTMobile?.Trim() ?? "",
                         NNTPhone = it.NNTPhone?.Trim() ?? "",
@@ -259,7 +330,9 @@ public class MstNNTController : MgApiControllerBase
                         NNTPosition = it.NNTPosition?.Trim() ?? "",
                         PresentIDNo = it.PresentIDNo?.Trim() ?? "",
                         PresentIDType = it.PresentIDType?.Trim() ?? "",
-                        GovTaxID = it.GovTaxID?.Trim() ?? "",
+                        GovTaxID = govTaxId,
+                        mgt_GovTaxID = govTaxId,
+                        mgt_GovTaxName = govTaxName,
                         ContactName = it.ContactName?.Trim() ?? "",
                         ContactPhone = it.ContactPhone?.Trim() ?? "",
                         ContactEmail = it.ContactEmail?.Trim() ?? "",
@@ -279,7 +352,7 @@ public class MstNNTController : MgApiControllerBase
                         BizType = it.BizType?.Trim() ?? "",
                         BizFieldCode = it.BizFieldCode?.Trim() ?? "",
                         BizSizeCode = it.BizSizeCode?.Trim() ?? "",
-                        RegisterStatus = string.IsNullOrWhiteSpace(it.RegisterStatus) ? defaultRegStatus : it.RegisterStatus.Trim(),
+                        RegisterStatus = defaultRegStatus == "PENDING" ? "PENDING" : (string.IsNullOrWhiteSpace(it.RegisterStatus) ? defaultRegStatus : it.RegisterStatus.Trim()),
                         TCTStatus = string.IsNullOrWhiteSpace(it.TCTStatus) ? "ACTIVE" : it.TCTStatus.Trim(),
                         FlagActive = string.IsNullOrWhiteSpace(it.FlagActive) ? "1" : it.FlagActive.Trim(),
                         Remark = it.Remark?.Trim() ?? "",
@@ -411,15 +484,75 @@ public class MstNNTController : MgApiControllerBase
                         if (HasCol(colSet, "MST_NNT.NNTPOSITION")) existing.NNTPosition = (it.NNTPosition ?? "").Trim();
                         if (HasCol(colSet, "MST_NNT.PRESENTIDNO")) existing.PresentIDNo = (it.PresentIDNo ?? "").Trim();
                         if (HasCol(colSet, "MST_NNT.PRESENTIDTYPE")) existing.PresentIDType = (it.PresentIDType ?? "").Trim();
-                        if (HasCol(colSet, "MST_NNT.GOVTAXID")) existing.GovTaxID = (it.GovTaxID ?? "").Trim();
-                        if (HasCol(colSet, "MST_NNT.PROVINCECODE")) existing.ProvinceCode = (it.ProvinceCode ?? "").Trim();
-                        if (HasCol(colSet, "MST_NNT.DISTRICTCODE")) existing.DistrictCode = (it.DistrictCode ?? "").Trim();
+                        if (HasCol(colSet, "MST_NNT.GOVTAXID"))
+                        {
+                            var govTaxId = (it.GovTaxID ?? "").Trim();
+                            existing.GovTaxID = govTaxId;
+                            if (!string.IsNullOrWhiteSpace(govTaxId))
+                            {
+                                var gov = await Db.MstGovTaxIDs.AsNoTracking().FirstOrDefaultAsync(x => x.GovTaxID == govTaxId && x.FlagActive == "1")
+                                    ?? throw new MgBizException(MgErr.Mst_GovTaxID_NotFound, $"Không tìm thấy cơ quan thuế '{govTaxId}' đang hoạt động.");
+                                existing.mgt_GovTaxID = gov.GovTaxID;
+                                existing.mgt_GovTaxName = gov.GovTaxName;
+                            }
+                            else
+                            {
+                                existing.mgt_GovTaxID = "";
+                                existing.mgt_GovTaxName = "";
+                            }
+                        }
+                        if (HasCol(colSet, "MST_NNT.PROVINCECODE"))
+                        {
+                            var provCode = (it.ProvinceCode ?? "").Trim();
+                            existing.ProvinceCode = provCode;
+                            if (!string.IsNullOrWhiteSpace(provCode))
+                            {
+                                var prov = await Db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(x => x.ProvinceCode == provCode && x.FlagActive == "1")
+                                    ?? throw new MgBizException(MgErr.Mst_Province_NotFound, $"Không tìm thấy tỉnh/thành '{provCode}' đang hoạt động.");
+                                existing.mp_ProvinceCode = prov.ProvinceCode;
+                                existing.mp_ProvinceName = prov.ProvinceName;
+                            }
+                            else
+                            {
+                                existing.mp_ProvinceCode = "";
+                                existing.mp_ProvinceName = "";
+                            }
+                        }
+                        if (HasCol(colSet, "MST_NNT.DISTRICTCODE"))
+                        {
+                            var distCode = (it.DistrictCode ?? "").Trim();
+                            existing.DistrictCode = distCode;
+                            if (!string.IsNullOrWhiteSpace(distCode))
+                            {
+                                var dist = await Db.MstDistricts.AsNoTracking()
+                                    .FirstOrDefaultAsync(x => x.DistrictCode == distCode && x.FlagActive == "1" && (string.IsNullOrEmpty(existing.ProvinceCode) || x.ProvinceCode == existing.ProvinceCode))
+                                    ?? throw new MgBizException(MgErr.Mst_District_NotFound, $"Không tìm thấy quận/huyện '{distCode}' đang hoạt động.");
+                                existing.md_DistrictCode = dist.DistrictCode;
+                                existing.md_DistrictName = dist.DistrictName;
+                            }
+                            else
+                            {
+                                existing.md_DistrictCode = "";
+                                existing.md_DistrictName = "";
+                            }
+                        }
+                        if (HasCol(colSet, "MST_NNT.DLCODE"))
+                        {
+                            var dlCode = (it.DLCode ?? "").Trim();
+                            if (!string.IsNullOrWhiteSpace(dlCode)
+                                && !await Db.MstDealers.AsNoTracking().AnyAsync(x => x.DLCode == dlCode && x.FlagActive == "1"))
+                                throw new MgBizException(MgErr.Mst_Dealer_NotFound, $"Không tìm thấy đại lý '{dlCode}' đang hoạt động.");
+                            existing.DLCode = dlCode;
+                        }
                         if (HasCol(colSet, "MST_NNT.CONTACTNAME")) existing.ContactName = (it.ContactName ?? "").Trim();
                         if (HasCol(colSet, "MST_NNT.CONTACTPHONE")) existing.ContactPhone = (it.ContactPhone ?? "").Trim();
                         if (HasCol(colSet, "MST_NNT.CONTACTEMAIL")) existing.ContactEmail = (it.ContactEmail ?? "").Trim();
                         if (HasCol(colSet, "MST_NNT.WEBSITE")) existing.Website = (it.Website ?? "").Trim();
                         if (HasCol(colSet, "MST_NNT.CANUMBER")) existing.CANumber = (it.CANumber ?? "").Trim();
                         if (HasCol(colSet, "MST_NNT.CAORG")) existing.CAOrg = (it.CAOrg ?? "").Trim();
+                        if (HasCol(colSet, "MST_NNT.CAEFFDTIMEUTCSTART")) existing.CAEffDTimeUTCStart = (it.CAEffDTimeUTCStart ?? "").Trim();
+                        if (HasCol(colSet, "MST_NNT.CAEFFDTIMEUTCEND")) existing.CAEffDTimeUTCEnd = (it.CAEffDTimeUTCEnd ?? "").Trim();
+                        if (HasCol(colSet, "MST_NNT.PACKAGECODE")) existing.PackageCode = (it.PackageCode ?? "").Trim();
                         if (HasCol(colSet, "MST_NNT.ACCNO")) existing.AccNo = (it.AccNo ?? "").Trim();
                         if (HasCol(colSet, "MST_NNT.ACCHOLDER")) existing.AccHolder = (it.AccHolder ?? "").Trim();
                         if (HasCol(colSet, "MST_NNT.BANKNAME")) existing.BankName = (it.BankName ?? "").Trim();
@@ -443,16 +576,50 @@ public class MstNNTController : MgApiControllerBase
                         if (!string.IsNullOrWhiteSpace(it.NNTPosition)) existing.NNTPosition = it.NNTPosition.Trim();
                         if (!string.IsNullOrWhiteSpace(it.PresentIDNo)) existing.PresentIDNo = it.PresentIDNo.Trim();
                         if (!string.IsNullOrWhiteSpace(it.PresentIDType)) existing.PresentIDType = it.PresentIDType.Trim();
-                        if (!string.IsNullOrWhiteSpace(it.GovTaxID)) existing.GovTaxID = it.GovTaxID.Trim();
-                        if (!string.IsNullOrWhiteSpace(it.ProvinceCode)) existing.ProvinceCode = it.ProvinceCode.Trim();
-                        if (!string.IsNullOrWhiteSpace(it.DistrictCode)) existing.DistrictCode = it.DistrictCode.Trim();
-                        if (!string.IsNullOrWhiteSpace(it.DLCode)) existing.DLCode = it.DLCode.Trim();
+                        if (!string.IsNullOrWhiteSpace(it.GovTaxID))
+                        {
+                            var govTaxId = it.GovTaxID.Trim();
+                            var gov = await Db.MstGovTaxIDs.AsNoTracking().FirstOrDefaultAsync(x => x.GovTaxID == govTaxId && x.FlagActive == "1")
+                                ?? throw new MgBizException(MgErr.Mst_GovTaxID_NotFound, $"Không tìm thấy cơ quan thuế '{govTaxId}' đang hoạt động.");
+                            existing.GovTaxID = govTaxId;
+                            existing.mgt_GovTaxID = gov.GovTaxID;
+                            existing.mgt_GovTaxName = gov.GovTaxName;
+                        }
+                        if (!string.IsNullOrWhiteSpace(it.ProvinceCode))
+                        {
+                            var provCode = it.ProvinceCode.Trim();
+                            var prov = await Db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(x => x.ProvinceCode == provCode && x.FlagActive == "1")
+                                ?? throw new MgBizException(MgErr.Mst_Province_NotFound, $"Không tìm thấy tỉnh/thành '{provCode}' đang hoạt động.");
+                            existing.ProvinceCode = provCode;
+                            existing.mp_ProvinceCode = prov.ProvinceCode;
+                            existing.mp_ProvinceName = prov.ProvinceName;
+                        }
+                        if (!string.IsNullOrWhiteSpace(it.DistrictCode))
+                        {
+                            var distCode = it.DistrictCode.Trim();
+                            var dist = await Db.MstDistricts.AsNoTracking()
+                                .FirstOrDefaultAsync(x => x.DistrictCode == distCode && x.FlagActive == "1" && (string.IsNullOrEmpty(existing.ProvinceCode) || x.ProvinceCode == existing.ProvinceCode))
+                                ?? throw new MgBizException(MgErr.Mst_District_NotFound, $"Không tìm thấy quận/huyện '{distCode}' đang hoạt động.");
+                            existing.DistrictCode = distCode;
+                            existing.md_DistrictCode = dist.DistrictCode;
+                            existing.md_DistrictName = dist.DistrictName;
+                        }
+                        if (!string.IsNullOrWhiteSpace(it.DLCode))
+                        {
+                            var dlCode = it.DLCode.Trim();
+                            if (!await Db.MstDealers.AsNoTracking().AnyAsync(x => x.DLCode == dlCode && x.FlagActive == "1"))
+                                throw new MgBizException(MgErr.Mst_Dealer_NotFound, $"Không tìm thấy đại lý '{dlCode}' đang hoạt động.");
+                            existing.DLCode = dlCode;
+                        }
                         if (!string.IsNullOrWhiteSpace(it.ContactName)) existing.ContactName = it.ContactName.Trim();
                         if (!string.IsNullOrWhiteSpace(it.ContactPhone)) existing.ContactPhone = it.ContactPhone.Trim();
                         if (!string.IsNullOrWhiteSpace(it.ContactEmail)) existing.ContactEmail = it.ContactEmail.Trim();
                         if (!string.IsNullOrWhiteSpace(it.Website)) existing.Website = it.Website.Trim();
                         if (!string.IsNullOrWhiteSpace(it.CANumber)) existing.CANumber = it.CANumber.Trim();
                         if (!string.IsNullOrWhiteSpace(it.CAOrg)) existing.CAOrg = it.CAOrg.Trim();
+                        if (!string.IsNullOrWhiteSpace(it.CAEffDTimeUTCStart)) existing.CAEffDTimeUTCStart = it.CAEffDTimeUTCStart.Trim();
+                        if (!string.IsNullOrWhiteSpace(it.CAEffDTimeUTCEnd)) existing.CAEffDTimeUTCEnd = it.CAEffDTimeUTCEnd.Trim();
+                        if (!string.IsNullOrWhiteSpace(it.PackageCode)) existing.PackageCode = it.PackageCode.Trim();
                         if (!string.IsNullOrWhiteSpace(it.AccNo)) existing.AccNo = it.AccNo.Trim();
                         if (!string.IsNullOrWhiteSpace(it.AccHolder)) existing.AccHolder = it.AccHolder.Trim();
                         if (!string.IsNullOrWhiteSpace(it.BankName)) existing.BankName = it.BankName.Trim();
@@ -564,6 +731,12 @@ public class MstNNTController : MgApiControllerBase
                 targets = await Db.MstNNTs.Where(x => msts.Contains(x.MST)).ToListAsync();
                 if (targets.Count == 0)
                     throw new MgBizException(MgErr.Mst_NNT_NotFound, "Không tìm thấy doanh nghiệp MST cần xóa.");
+
+                foreach (var t in targets)
+                {
+                    if (!string.Equals(t.RegisterStatus, "PENDING", StringComparison.OrdinalIgnoreCase))
+                        throw new MgBizException(MgErr.Mst_NNT_RegisterStatusNotMatched, $"Không thể xóa MST '{t.MST}' có trạng thái '{t.RegisterStatus}' (chỉ xóa được khi PENDING).");
+                }
 
                 Db.MstNNTs.RemoveRange(targets);
                 await Db.SaveChangesAsync();

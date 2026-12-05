@@ -4,8 +4,11 @@
     var items = ViewBag.Items as List<SysObjectInModules> ?? new();
     var modules = ViewBag.Modules as List<SysModules> ?? new();
     var objects = ViewBag.Objects as List<SysObject> ?? new();
+    var rptObjects = ViewBag.RptObjects as List<RptSvSysObject> ?? new();
     var q = (string)(ViewBag.Q ?? "");
     var moduleCode = (string)(ViewBag.ModuleCode ?? "");
+    var scope = (string)(ViewBag.Scope ?? "core");
+    var isRpt = string.Equals(scope, "rptsv", StringComparison.OrdinalIgnoreCase);
     int page = ViewBag.Page is int p ? p : 1;
     int totalPages = ViewBag.TotalPages is int tp ? tp : 1;
     int totalCount = ViewBag.TotalCount is int tc ? tc : items.Count;
@@ -22,8 +25,15 @@
 
 <form method="get" action="/SysObjectInModules" class="card p-3 mb-3">
     <div class="row g-2 align-items-end">
-        <div class="col-md-5"><label class="form-label small fw-semibold mb-1">Từ khóa Module / Object</label><input type="text" name="q" value="@q" class="form-control form-control-sm" /></div>
-        <div class="col-md-5">
+        <div class="col-md-4"><label class="form-label small fw-semibold mb-1">Từ khóa Module / Object</label><input type="text" name="q" value="@q" class="form-control form-control-sm" /></div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Phạm vi</label>
+            <select name="scope" class="form-select form-select-sm">
+                <option value="core" selected="@(!isRpt ? "selected" : null)">Core (FlagRptSv=0)</option>
+                <option value="rptsv" selected="@(isRpt ? "selected" : null)">ReportServer (FlagRptSv=1)</option>
+            </select>
+        </div>
+        <div class="col-md-3">
             <label class="form-label small fw-semibold mb-1">ModuleCode</label>
             <select name="moduleCode" class="form-select form-select-sm">
                 <option value="">-- Tất cả --</option>
@@ -41,20 +51,27 @@
 </form>
 
 <div class="card p-3 mb-4">
-    <div class="fw-bold mb-2"><i class="bi bi-diagram-3 text-primary me-1"></i>Gán danh sách đối tượng cho phân hệ (WA_Sys_ObjectInModules_Save)</div>
+    <div class="fw-bold mb-2"><i class="bi bi-diagram-3 text-primary me-1"></i>Gán danh sách đối tượng cho phân hệ (@(isRpt ? "WA_RptSv_Sys_ObjectInModules_Save" : "WA_Sys_ObjectInModules_Save"))</div>
     <div class="row g-2 align-items-end">
-        <div class="col-md-4">
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Phạm vi</label>
+            <select id="somScope" class="form-select form-select-sm">
+                <option value="core" selected="@(!isRpt ? "selected" : null)">Core</option>
+                <option value="rptsv" selected="@(isRpt ? "selected" : null)">ReportServer</option>
+            </select>
+        </div>
+        <div class="col-md-3">
             <label class="form-label small mb-1">Phân hệ</label>
             <select id="somModule" class="form-select form-select-sm">
-                @foreach (var m in modules.Where(x => x.FlagRptSv == "0"))
+                @foreach (var m in modules.Where(x => x.FlagRptSv == (isRpt ? "1" : "0")))
                 {
                     <option value="@m.ModuleCode">@m.ModuleCode — @m.ModuleName</option>
                 }
             </select>
         </div>
-        <div class="col-md-6">
+        <div class="col-md-5">
             <label class="form-label small mb-1">Danh sách ObjectCode (phân cách dấu phẩy)</label>
-            <input id="somObjects" class="form-control form-control-sm" value="@string.Join(",", objects.Select(o => o.ObjectCode))" />
+            <input id="somObjects" class="form-control form-control-sm" value="@(isRpt ? string.Join(",", rptObjects.Select(o => o.ObjectCode)) : string.Join(",", objects.Select(o => o.ObjectCode)))" />
         </div>
         <div class="col-md-2"><button type="button" class="btn btn-sm btn-primary w-100" data-som-action="save">Lưu gán</button></div>
     </div>
@@ -68,7 +85,7 @@
             <nav><ul class="pagination pagination-sm mb-0">
                 @for (int i = 1; i <= totalPages; i++)
                 {
-                    <li class="page-item @(i == page ? "active" : "")"><a class="page-link" href="/SysObjectInModules?q=@Uri.EscapeDataString(q)&amp;moduleCode=@Uri.EscapeDataString(moduleCode)&amp;page=@i">@i</a></li>
+                    <li class="page-item @(i == page ? "active" : "")"><a class="page-link" href="/SysObjectInModules?q=@Uri.EscapeDataString(q)&amp;scope=@Uri.EscapeDataString(scope)&amp;moduleCode=@Uri.EscapeDataString(moduleCode)&amp;page=@i">@i</a></li>
                 }
             </ul></nav>
         }
@@ -93,15 +110,24 @@
 
 @section Scripts {
 <script>
+const somScopeEl = document.getElementById('somScope');
+if (somScopeEl) {
+    somScopeEl.addEventListener('change', () => {
+        const nextScope = somScopeEl.value === 'rptsv' ? 'rptsv' : 'core';
+        location.href = '/SysObjectInModules?scope=' + encodeURIComponent(nextScope);
+    });
+}
 document.addEventListener('click', async (ev) => {
     const btn = ev.target.closest('[data-som-action="save"]');
     if (!btn) return;
+    const sc = document.getElementById('somScope').value;
     const modCode = document.getElementById('somModule').value.trim();
     const raw = document.getElementById('somObjects').value;
     const list = raw.split(',').map(s => s.trim()).filter(Boolean).map(c => ({ ModuleCode: modCode, ObjectCode: c }));
     const box = document.getElementById('somActionResult');
+    const url = sc === 'rptsv' ? '/SysObjectInModules/WA_RptSv_Sys_ObjectInModules_Save' : '/SysObjectInModules/WA_Sys_ObjectInModules_Save';
     try {
-        const res = await fetch('/SysObjectInModules/WA_Sys_ObjectInModules_Save', {
+        const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer gk_demo_mobile' },
             body: JSON.stringify({

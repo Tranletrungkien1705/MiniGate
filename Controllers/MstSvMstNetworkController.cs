@@ -59,7 +59,7 @@ public class MstSvMstNetworkController : MgApiControllerBase
                 throw new MgBizException(MgErr.MstSv_Mst_Network_GetByMST, "Thiếu MST cần tra cứu Network.");
 
             var orgNet = await Db.MstSvOrgInNetworks.AsNoTracking()
-                .FirstOrDefaultAsync(x => x.MST == mst);
+                .FirstOrDefaultAsync(x => x.MST == mst && x.FlagActive == "1");
 
             var networks = new List<MstSvNetwork>();
             var wsUrl = "";
@@ -121,19 +121,47 @@ public class MstSvMstNetworkController : MgApiControllerBase
             if (inosOrg == null)
                 throw new MgBizException(MgErr.MstSv_Mst_Network_Gen_InvalidOrg, $"Thiếu tổ chức MstSv_Inos_Org cho MST '{mst}'.");
 
-            var mq = await Db.MQMstNetworks.AsNoTracking().FirstOrDefaultAsync(x => x.MST == mst);
-            if (mq == null || mq.FlagActive != "1")
-                throw new MgBizException(MgErr.MstSv_Mst_Network_Gen_InitFail, $"Hàng đợi MQ_Mst_Network cho MST '{mst}' chưa sẵn sàng (FlagActive != 1).");
+            var mq = await Db.MQMstNetworks.FirstOrDefaultAsync(x => x.MST == mst);
+            if (mq != null && mq.FlagActive == "1")
+                throw new MgBizException(MgErr.MstSv_Mst_Network_Gen_NetworkGenFinish, $"Mạng cho MST '{mst}' đã khởi tạo hoàn tất.");
 
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
             var now = NowUtcStr();
-            var targetNetId = !string.IsNullOrWhiteSpace(mq.NetworkID) ? mq.NetworkID : (!string.IsNullOrWhiteSpace(rq.MstSv_Mst_Network?.NetworkID) ? rq.MstSv_Mst_Network.NetworkID.Trim() : netId);
+            var effOrgId = !string.IsNullOrWhiteSpace(nnt.OrgID) ? nnt.OrgID.Trim() : (!string.IsNullOrWhiteSpace(inosOrg.InosOrgId) ? inosOrg.InosOrgId.Trim() : orgId);
+            var targetNetId = !string.IsNullOrWhiteSpace(mq?.NetworkID) ? mq.NetworkID.Trim() : (!string.IsNullOrWhiteSpace(rq.MstSv_Mst_Network?.NetworkID) ? rq.MstSv_Mst_Network.NetworkID.Trim() : netId);
+            var effOrgIdSln = !string.IsNullOrWhiteSpace(mq?.OrgIDSln) ? mq.OrgIDSln.Trim() : $"SLN_{effOrgId}";
 
             MstSvNetwork? netEntity;
 
             await using var tx = await Db.Database.BeginTransactionAsync();
             try
             {
+                if (mq == null)
+                {
+                    mq = new MQMstNetwork
+                    {
+                        NetworkID = targetNetId,
+                        MST = mst,
+                        OrgID = effOrgId,
+                        OrgIDSln = effOrgIdSln,
+                        NetworkName = string.IsNullOrWhiteSpace(inosOrg.Name) ? nnt.NNTFullName : inosOrg.Name,
+                        WSUrlAddr = "https://miniwms.onrender.com",
+                        DBUrlAddr = "sqlite://minigate",
+                        FlagActive = "1",
+                        LogLUDTimeUTC = now,
+                        LogLUBy = actor
+                    };
+                    Db.MQMstNetworks.Add(mq);
+                }
+                else
+                {
+                    if (string.IsNullOrWhiteSpace(mq.OrgID)) mq.OrgID = effOrgId;
+                    if (string.IsNullOrWhiteSpace(mq.OrgIDSln)) mq.OrgIDSln = effOrgIdSln;
+                    mq.FlagActive = "1";
+                    mq.LogLUDTimeUTC = now;
+                    mq.LogLUBy = actor;
+                }
+
                 nnt.RegisterStatus = "FINISH";
                 nnt.LogLUDTimeUTC = now;
                 nnt.LogLUBy = actor;
@@ -154,17 +182,35 @@ public class MstSvMstNetworkController : MgApiControllerBase
                     };
                     Db.MstSvNetworks.Add(netEntity);
                 }
+                else
+                {
+                    netEntity.MST = mst;
+                    netEntity.FlagActive = "1";
+                    netEntity.LogLUDTimeUTC = now;
+                    netEntity.LogLUBy = actor;
+                }
 
-                if (!await Db.MstSvOrgInNetworks.AnyAsync(x => x.MST == mst && x.NetworkID == targetNetId))
+                var orgNet = await Db.MstSvOrgInNetworks.FirstOrDefaultAsync(x => x.MST == mst && x.NetworkID == targetNetId);
+                if (orgNet == null)
                 {
                     Db.MstSvOrgInNetworks.Add(new MstSvOrgInNetwork
                     {
                         NetworkID = targetNetId,
-                        OrgID = string.IsNullOrWhiteSpace(nnt.OrgID) ? orgId : nnt.OrgID,
+                        OrgID = effOrgId,
                         MST = mst,
-                        OrgIDSln = "SLN_" + (string.IsNullOrWhiteSpace(nnt.OrgID) ? orgId : nnt.OrgID),
-                        OrgParent = "0"
+                        OrgIDSln = effOrgIdSln,
+                        OrgParent = "0",
+                        FlagActive = "1",
+                        LogLUDTimeUTC = now,
+                        LogLUBy = actor
                     });
+                }
+                else
+                {
+                    orgNet.OrgIDSln = effOrgIdSln;
+                    orgNet.FlagActive = "1";
+                    orgNet.LogLUDTimeUTC = now;
+                    orgNet.LogLUBy = actor;
                 }
 
                 await Db.SaveChangesAsync();

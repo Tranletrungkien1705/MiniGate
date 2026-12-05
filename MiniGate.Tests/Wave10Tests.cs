@@ -334,4 +334,97 @@ public class Wave10Tests
         var soBRes = ParseResult(await soB.WA_Sys_Object_Get(new MgRQ_Sys_Object { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD" }));
         Assert.Equal(0, soBRes.GetProperty("Data").GetProperty("Lst_Sys_Object").GetArrayLength());
     }
+
+    [Fact]
+    public async Task Wave10_AuditFixQueue_All3Items_Regression()
+    {
+        var orgA = TenantContext.DefaultOrgId;
+        var orgB = Guid.NewGuid();
+        var (dbA, cfg, conn) = CreateEnv(orgA);
+        await using var _ = dbA; await using var __ = conn;
+
+        // 1. MstSvMstNetwork_Gen: Gen lần 2 trên MST đã finish -> NetworkGenFinish; Gen MST mới chưa có MQ -> tự tạo MQ & finish
+        var msn = AttachAuth(new MstSvMstNetworkController(dbA, cfg));
+        Assert.True(ParseResult(await msn.WA_MstSv_Mst_Network_Gen(new MgRQ_MstSv_Mst_Network
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            MstSv_Mst_Network = new MstSvNetwork { MST = "0101234567" }
+        })).GetProperty("Success").GetBoolean());
+
+        var repeatGen = ParseResult(await msn.WA_MstSv_Mst_Network_Gen(new MgRQ_MstSv_Mst_Network
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            MstSv_Mst_Network = new MstSvNetwork { MST = "0101234567" }
+        }));
+        Assert.False(repeatGen.GetProperty("Success").GetBoolean());
+        Assert.Equal(MgErr.MstSv_Mst_Network_Gen_NetworkGenFinish, GetSysErrCode(repeatGen));
+
+        dbA.MstNNTs.Add(new MstNNT { MST = "0107778889", NNTFullName = "NNT New Gen", OrgID = "ORG_777", FlagActive = "1", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
+        dbA.MstSvInosUsers.Add(new MstSvInosUser { MST = "0107778889", Email = "newgen@idocnet.com", Name = "New Gen", FlagActive = "1", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
+        dbA.MstSvInosOrgs.Add(new MstSvInosOrg { MST = "0107778889", InosOrgId = "ORG_777", Name = "Org New Gen", FlagActive = "1", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
+        await dbA.SaveChangesAsync();
+
+        var newGen = ParseResult(await msn.WA_MstSv_Mst_Network_Gen(new MgRQ_MstSv_Mst_Network
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            MstSv_Mst_Network = new MstSvNetwork { MST = "0107778889", NetworkID = "NET_777" }
+        }));
+        Assert.True(newGen.GetProperty("Success").GetBoolean());
+        var mqNew = await dbA.MQMstNetworks.AsNoTracking().FirstAsync(x => x.MST == "0107778889");
+        Assert.Equal("1", mqNew.FlagActive);
+        Assert.Equal("ORG_777", mqNew.OrgID);
+        Assert.Equal("SLN_ORG_777", mqNew.OrgIDSln);
+
+        // 2. Anti-wipe & null-list guard cho SysAccess / SysObjectInModules / SysUserInGroup
+        var som = AttachAuth(new SysObjectInModulesController(dbA, cfg));
+        dbA.SysModules.Add(new SysModules { ModuleCode = "MOD_INV_2", ModuleName = "Module 2", FlagRptSv = "0", FlagActive = "1", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
+        dbA.SysGroups.Add(new SysGroup { GroupCode = "GRP_OTHER", GroupName = "Other Group", FlagActive = "1", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
+        await dbA.SaveChangesAsync();
+
+        Assert.True(ParseResult(await som.WA_Sys_ObjectInModules_Save(new MgRQ_Sys_ObjectInModules
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            Sys_Modules = new SysModules { ModuleCode = "MOD_INV_2" },
+            Lst_Sys_ObjectInModules = new() { new() { ObjectCode = "MNU_QINVOICE" } }
+        })).GetProperty("Success").GetBoolean());
+        Assert.True(await dbA.SysObjectInModules.AnyAsync(x => x.ModuleCode == "MOD_INV_CORE")); // Không wipe module khác!
+
+        var sa = AttachAuth(new SysAccessController(dbA, cfg));
+        Assert.Equal(MgErr.Sys_Access_InputTblDtlNotFound, GetSysErrCode(ParseResult(await sa.WA_Sys_Access_Save(new MgRQ_Sys_Access
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            Sys_Group = new SysGroup { GroupCode = "GRP_ADMIN" },
+            Lst_Sys_Access = null
+        }))));
+        Assert.True(ParseResult(await sa.WA_Sys_Access_Save(new MgRQ_Sys_Access
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            Sys_Group = new SysGroup { GroupCode = "GRP_OTHER" },
+            Lst_Sys_Access = new() { new() { ObjectCode = "MNU_QCONTRACT" } }
+        })).GetProperty("Success").GetBoolean());
+        Assert.True(await dbA.SysAccesses.AnyAsync(x => x.GroupCode == "GRP_ADMIN")); // Không wipe group khác!
+
+        var suig = AttachAuth(new SysUserInGroupController(dbA, cfg));
+        Assert.Equal(MgErr.Sys_UserInGroup_InputTblDtlNotFound, GetSysErrCode(ParseResult(await suig.WA_Sys_UserInGroup_Save(new MgRQ_Sys_UserInGroup
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            Sys_Group = new SysGroup { GroupCode = "GRP_ADMIN" },
+            Lst_Sys_UserInGroup = null
+        }))));
+
+        // 3. WA_RptSv_Sys_ObjectInModules_Get không rò rỉ dữ liệu Core khi tenant chỉ có Core module (chưa có RptSv module)
+        var (dbB, _, _) = CreateEnv(orgB, conn);
+        await using var _b = dbB;
+        dbB.SysModules.Add(new SysModules { ModuleCode = "MOD_B_CORE", ModuleName = "Core B", FlagRptSv = "0", FlagActive = "1", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
+        dbB.SysObjectInModules.Add(new SysObjectInModules { ModuleCode = "MOD_B_CORE", ObjectCode = "MNU_B_1", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
+        await dbB.SaveChangesAsync();
+
+        var somB = AttachAuth(new SysObjectInModulesController(dbB, cfg), orgId: orgB.ToString());
+        var rptLeakCheck = ParseResult(await somB.WA_RptSv_Sys_ObjectInModules_Get(new MgRQ_Sys_ObjectInModules
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD"
+        }));
+        Assert.True(rptLeakCheck.GetProperty("Success").GetBoolean());
+        Assert.Equal(0, rptLeakCheck.GetProperty("Data").GetProperty("Lst_Sys_ObjectInModules").GetArrayLength());
+    }
 }

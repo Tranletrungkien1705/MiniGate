@@ -121,9 +121,10 @@ public class Wave9Tests
         })).GetProperty("Success").GetBoolean());
         Assert.True(ParseResult(await nnt.WA_Mst_NNT_MSTChild_Registry(new MgRQ_Mst_NNT
         {
-            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
-            Mst_NNT = new MstNNT { MST = "0109990005", MSTParent = "0101234567", NNTFullName = "Child MST" }
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", WAUserCode = "kien",
+            Mst_NNT = new MstNNT { MST = "0109990005", NNTFullName = "Child MST" }
         })).GetProperty("Success").GetBoolean());
+        Assert.Equal("0101234567", (await db.MstNNTs.AsNoTracking().FirstAsync(x => x.MST == "0109990005")).MSTParent);
         Assert.True(ParseResult(await nnt.WA_RptSv_Mst_NNT_CreateForNetwork(new MgRQ_Mst_NNT
         {
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
@@ -151,15 +152,25 @@ public class Wave9Tests
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
             Mst_NNT = new MstNNT { MST = "0109990007", NNTFullName = "DN Net Core", OrgID = "ORG_NET_W9_2" }
         })).GetProperty("Success").GetBoolean());
+        Assert.True(ParseResult(await nnt.WA_Mst_NNT_Registry(new MgRQ_Mst_NNT
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            Mst_NNT = new MstNNT { MST = "0109990008", NNTFullName = "DN Pending Core Del" }
+        })).GetProperty("Success").GetBoolean());
+        Assert.True(ParseResult(await nnt.WA_Mst_NNT_Registry(new MgRQ_Mst_NNT
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            Mst_NNT = new MstNNT { MST = "0109990009", NNTFullName = "DN Pending RptSv Del" }
+        })).GetProperty("Success").GetBoolean());
         Assert.True(ParseResult(await nnt.WA_Mst_NNT_Delete(new MgRQ_Mst_NNT
         {
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
-            Mst_NNT = new MstNNT { MST = "0109990007" }
+            Mst_NNT = new MstNNT { MST = "0109990008" }
         })).GetProperty("Success").GetBoolean());
         Assert.True(ParseResult(await nnt.WA_RptSv_Mst_NNT_Delete(new MgRQ_Mst_NNT
         {
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
-            Mst_NNT = new MstNNT { MST = "0109990006" }
+            Mst_NNT = new MstNNT { MST = "0109990009" }
         })).GetProperty("Success").GetBoolean());
 
         // 2. MstGovIDType (2 actions)
@@ -436,5 +447,109 @@ public class Wave9Tests
         }));
         Assert.False(badTaxDist.GetProperty("Success").GetBoolean());
         Assert.Equal(MgErr.Mst_District_NotFound, GetSysErrCode(badTaxDist));
+    }
+
+    [Fact]
+    public async Task Wave9_AuditFixQueue_MstNNT_All4Items_Regression()
+    {
+        var (db, cfg, conn) = CreateEnv();
+        await using var _ = db; await using var __ = conn;
+
+        // Seed inactive masters + inactive parent NNT + non-admin SysUserAccount
+        db.MstNNTs.Add(new MstNNT { MST = "0108880000", NNTFullName = "Parent Off", FlagActive = "0", RegisterStatus = "APPROVED", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
+        db.MstProvinces.Add(new MstProvince { ProvinceCode = "99", ProvinceName = "Tỉnh Off", FlagActive = "0", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
+        db.MstDistricts.Add(new MstDistrict { DistrictCode = "999", ProvinceCode = "01", DistrictName = "Huyện Off", FlagActive = "0", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
+        db.MstDealers.Add(new MstDealer { DLCode = "DL_OFF", DLBUCode = "DL_OFF", DLBUPattern = "DL_OFF%", DLLevel = "1", DLName = "ĐL Off", FlagActive = "0", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
+        db.MstGovTaxIDs.Add(new MstGovTaxID { GovTaxID = "99900", GovTaxIDBUCode = "99900", GovTaxIDBUPattern = "99900%", GovTaxIDLevel = "1", GovTaxName = "Thuế Off", FlagActive = "0", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
+        db.SysUserAccounts.Add(new SysUserAccount { UserCode = "non_admin", UserName = "Non Admin", MST = "0101234567", FlagSysAdmin = "0", FlagActive = "1", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
+        await db.SaveChangesAsync();
+
+        var nnt = AttachAuth(new MstNNTController(db, cfg));
+
+        // 1. UpdateNntAsync: CAEffDTimeUTCStart, CAEffDTimeUTCEnd, PackageCode, DLCode + lookup sync
+        var updCols = ParseResult(await nnt.WA_Mst_NNT_Update(new MgRQ_Mst_NNT
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            Ft_Cols_Upd = "Mst_NNT.CAEffDTimeUTCStart,Mst_NNT.CAEffDTimeUTCEnd,Mst_NNT.PackageCode,Mst_NNT.DLCode,Mst_NNT.ProvinceCode,Mst_NNT.DistrictCode,Mst_NNT.GovTaxID",
+            Mst_NNT = new MstNNT
+            {
+                MST = "0101234567",
+                CAEffDTimeUTCStart = "2026-01-01 00:00:00",
+                CAEffDTimeUTCEnd = "2028-01-01 00:00:00",
+                PackageCode = "PKG_ENT",
+                DLCode = "DL_HN_01",
+                ProvinceCode = "01",
+                DistrictCode = "001",
+                GovTaxID = "10100"
+            }
+        }));
+        Assert.True(updCols.GetProperty("Success").GetBoolean());
+        var rowCols = updCols.GetProperty("Data").GetProperty("Lst_Mst_NNT")[0];
+        Assert.Equal("2026-01-01 00:00:00", rowCols.GetProperty("CAEffDTimeUTCStart").GetString());
+        Assert.Equal("2028-01-01 00:00:00", rowCols.GetProperty("CAEffDTimeUTCEnd").GetString());
+        Assert.Equal("PKG_ENT", rowCols.GetProperty("PackageCode").GetString());
+        Assert.Equal("DL_HN_01", rowCols.GetProperty("DLCode").GetString());
+        Assert.Equal("Thành phố Hà Nội", rowCols.GetProperty("mp_ProvinceName").GetString());
+        Assert.Equal("Quận Ba Đình", rowCols.GetProperty("md_DistrictName").GetString());
+        Assert.Equal("Chi cục Thuế Ba Đình", rowCols.GetProperty("mgt_GovTaxName").GetString());
+
+        var updElse = ParseResult(await nnt.WA_Mst_NNT_Update(new MgRQ_Mst_NNT
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            Mst_NNT = new MstNNT { MST = "0101234567", PackageCode = "PKG_MAX", CAEffDTimeUTCEnd = "2029-12-31 23:59:59" }
+        }));
+        Assert.True(updElse.GetProperty("Success").GetBoolean());
+        var dbAfterElse = await db.MstNNTs.AsNoTracking().FirstAsync(x => x.MST == "0101234567");
+        Assert.Equal("PKG_MAX", dbAfterElse.PackageCode);
+        Assert.Equal("2029-12-31 23:59:59", dbAfterElse.CAEffDTimeUTCEnd);
+        Assert.Equal("2026-01-01 00:00:00", dbAfterElse.CAEffDTimeUTCStart);
+
+        // 2. CreateNntAsync: inactive MSTParent rejected
+        var badParent = ParseResult(await nnt.WA_Mst_NNT_Create(new MgRQ_Mst_NNT
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            Mst_NNT = new MstNNT { MST = "0108880001", MSTParent = "0108880000", NNTFullName = "Child of Inactive" }
+        }));
+        Assert.Equal(MgErr.Mst_NNT_NotFound, GetSysErrCode(badParent));
+
+        // 3. Active FK checks on Create & Update
+        Assert.Equal(MgErr.Mst_Province_NotFound, GetSysErrCode(ParseResult(await nnt.WA_Mst_NNT_Create(new MgRQ_Mst_NNT
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            Mst_NNT = new MstNNT { MST = "0108880002", NNTFullName = "Bad Prov", ProvinceCode = "99" }
+        }))));
+        Assert.Equal(MgErr.Mst_District_NotFound, GetSysErrCode(ParseResult(await nnt.WA_Mst_NNT_Create(new MgRQ_Mst_NNT
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            Mst_NNT = new MstNNT { MST = "0108880003", NNTFullName = "Bad Dist", ProvinceCode = "01", DistrictCode = "999" }
+        }))));
+        Assert.Equal(MgErr.Mst_Dealer_NotFound, GetSysErrCode(ParseResult(await nnt.WA_Mst_NNT_Update(new MgRQ_Mst_NNT
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            Mst_NNT = new MstNNT { MST = "0101234567", DLCode = "DL_OFF" }
+        }))));
+        Assert.Equal(MgErr.Mst_GovTaxID_NotFound, GetSysErrCode(ParseResult(await nnt.WA_Mst_NNT_Update(new MgRQ_Mst_NNT
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            Mst_NNT = new MstNNT { MST = "0101234567", GovTaxID = "99900" }
+        }))));
+
+        // 4a. DeleteNntAsync rejects non-PENDING (APPROVED) MST
+        var badDel = ParseResult(await nnt.WA_Mst_NNT_Delete(new MgRQ_Mst_NNT
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
+            Mst_NNT = new MstNNT { MST = "0101234567" }
+        }));
+        Assert.False(badDel.GetProperty("Success").GetBoolean());
+        Assert.Equal(MgErr.Mst_NNT_RegisterStatusNotMatched, GetSysErrCode(badDel));
+
+        // 4b. WA_Mst_NNT_MSTChild_Registry rejects FlagSysAdmin != "1" & inherits MST parent for admin
+        var badChildUser = ParseResult(await nnt.WA_Mst_NNT_MSTChild_Registry(new MgRQ_Mst_NNT
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", WAUserCode = "non_admin",
+            Mst_NNT = new MstNNT { MST = "0108880004", NNTFullName = "Forbidden Child" }
+        }));
+        Assert.False(badChildUser.GetProperty("Success").GetBoolean());
+        Assert.Equal(MgErr.Mst_NNT_MSTChild_Registry_InvalidFlagSysAdmin_User, GetSysErrCode(badChildUser));
     }
 }

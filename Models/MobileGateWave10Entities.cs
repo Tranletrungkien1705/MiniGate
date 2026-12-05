@@ -130,7 +130,7 @@ public class MstInvInType : IOrgOwned
 
 #region CỤM 48: MstSvMstNetworkController.cs — Hàng đợi khởi tạo Network MasterServer
 
-/// <summary>Hàng đợi khởi tạo Network — port 1:1 bảng MQ_Mst_Network trong MasterServer.cs (8 cột nghiệp vụ).</summary>
+/// <summary>Hàng đợi khởi tạo Network — port 1:1 bảng MQ_Mst_Network trong MasterServer.cs (10 cột nghiệp vụ).</summary>
 public class MQMstNetwork : IOrgOwned
 {
     public int Id { get; set; }
@@ -139,6 +139,10 @@ public class MQMstNetwork : IOrgOwned
     public string NetworkID { get; set; } = "";
     /// <summary>Mã số thuế.</summary>
     public string MST { get; set; } = "";
+    /// <summary>Mã tổ chức MobileGate (map cột MgOrgID trên DB).</summary>
+    public string OrgID { get; set; } = "";
+    /// <summary>Mã OrgID theo giải pháp (Solution).</summary>
+    public string OrgIDSln { get; set; } = "";
     /// <summary>Tên Network.</summary>
     public string NetworkName { get; set; } = "";
     /// <summary>Địa chỉ WebService.</summary>
