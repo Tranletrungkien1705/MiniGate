@@ -125,9 +125,9 @@ public class MstDepartmentController : MgApiControllerBase
                     string level = "1";
                     if (!string.IsNullOrWhiteSpace(parentCode))
                     {
-                        var parent = await Db.MstDepartments.AsNoTracking().FirstOrDefaultAsync(x => x.DepartmentCode == parentCode)
+                        var parent = await Db.MstDepartments.AsNoTracking().FirstOrDefaultAsync(x => x.DepartmentCode == parentCode && x.FlagActive == "1")
                             ?? created.FirstOrDefault(x => string.Equals(x.DepartmentCode, parentCode, StringComparison.OrdinalIgnoreCase))
-                            ?? throw new MgBizException(MgErr.Mst_Department_NotFound, $"Không tìm thấy phòng ban cha '{parentCode}'.");
+                            ?? throw new MgBizException(MgErr.Mst_Department_NotFound, $"Không tìm thấy phòng ban cha '{parentCode}' đang hoạt động.");
                         buCode = string.IsNullOrWhiteSpace(parent.DepartmentBUCode) ? $"{parentCode}.{code}" : $"{parent.DepartmentBUCode}.{code}";
                         level = (int.TryParse(parent.DepartmentLevel, out var pl) ? pl + 1 : 2).ToString();
                     }
@@ -187,8 +187,8 @@ public class MstDepartmentController : MgApiControllerBase
             if (items.Count == 0)
                 throw new MgBizException(MgErr.Mst_Department_Update, "Thiếu dữ liệu cập nhật Mst_Department.");
 
-            var cols = (rq.Ft_Cols_Upd ?? "").ToUpperInvariant();
-            var hasCols = !string.IsNullOrWhiteSpace(cols);
+            var colSet = ParseColsSet(rq.Ft_Cols_Upd);
+            var hasCols = colSet.Count > 0;
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
             var now = NowUtcStr();
             var updated = new List<MstDepartment>();
@@ -202,19 +202,23 @@ public class MstDepartmentController : MgApiControllerBase
                     var existing = await Db.MstDepartments.FirstOrDefaultAsync(x => x.DepartmentCode == code)
                         ?? throw new MgBizException(MgErr.Mst_Department_NotFound, $"Không tìm thấy phòng ban '{code}'.");
 
+                    var parentTouched = false;
                     if (hasCols)
                     {
-                        if (cols.Contains("MST_DEPARTMENT.DEPARTMENTNAME"))
+                        if (HasCol(colSet, "MST_DEPARTMENT.DEPARTMENTNAME"))
                         {
                             if (string.IsNullOrWhiteSpace(it.DepartmentName))
                                 throw new MgBizException(MgErr.Mst_Department_InvalidName_Update, "DepartmentName không được rỗng.");
                             existing.DepartmentName = it.DepartmentName.Trim();
                         }
-                        if (cols.Contains("MST_DEPARTMENT.MST"))
+                        if (HasCol(colSet, "MST_DEPARTMENT.MST"))
                             existing.MST = (it.MST ?? "").Trim();
-                        if (cols.Contains("MST_DEPARTMENT.DEPARTMENTCODEPARENT"))
+                        if (HasCol(colSet, "MST_DEPARTMENT.DEPARTMENTCODEPARENT"))
+                        {
                             existing.DepartmentCodeParent = (it.DepartmentCodeParent ?? "").Trim();
-                        if (cols.Contains("MST_DEPARTMENT.FLAGACTIVE") && !string.IsNullOrWhiteSpace(it.FlagActive))
+                            parentTouched = true;
+                        }
+                        if (HasCol(colSet, "MST_DEPARTMENT.FLAGACTIVE") && !string.IsNullOrWhiteSpace(it.FlagActive))
                             existing.FlagActive = it.FlagActive.Trim();
                     }
                     else
@@ -222,8 +226,34 @@ public class MstDepartmentController : MgApiControllerBase
                         // Partial update anti-wipe
                         if (!string.IsNullOrWhiteSpace(it.DepartmentName)) existing.DepartmentName = it.DepartmentName.Trim();
                         if (!string.IsNullOrWhiteSpace(it.MST)) existing.MST = it.MST.Trim();
-                        if (!string.IsNullOrWhiteSpace(it.DepartmentCodeParent)) existing.DepartmentCodeParent = it.DepartmentCodeParent.Trim();
+                        if (!string.IsNullOrWhiteSpace(it.DepartmentCodeParent))
+                        {
+                            existing.DepartmentCodeParent = it.DepartmentCodeParent.Trim();
+                            parentTouched = true;
+                        }
                         if (!string.IsNullOrWhiteSpace(it.FlagActive)) existing.FlagActive = it.FlagActive.Trim();
+                    }
+
+                    if (parentTouched)
+                    {
+                        var pCode = existing.DepartmentCodeParent;
+                        if (string.Equals(pCode, code, StringComparison.OrdinalIgnoreCase))
+                            throw new MgBizException(MgErr.Mst_Department_Update, "DepartmentCodeParent không thể trỏ vào chính nó.");
+
+                        if (string.IsNullOrWhiteSpace(pCode))
+                        {
+                            existing.DepartmentBUCode = code;
+                            existing.DepartmentBUPattern = $"{code}%";
+                            existing.DepartmentLevel = "1";
+                        }
+                        else
+                        {
+                            var parent = await Db.MstDepartments.AsNoTracking().FirstOrDefaultAsync(x => x.DepartmentCode == pCode && x.FlagActive == "1")
+                                ?? throw new MgBizException(MgErr.Mst_Department_NotFound, $"Không tìm thấy phòng ban cha '{pCode}' đang hoạt động.");
+                            existing.DepartmentBUCode = string.IsNullOrWhiteSpace(parent.DepartmentBUCode) ? $"{pCode}.{code}" : $"{parent.DepartmentBUCode}.{code}";
+                            existing.DepartmentBUPattern = $"{existing.DepartmentBUCode}%";
+                            existing.DepartmentLevel = (int.TryParse(parent.DepartmentLevel, out var pl) ? pl + 1 : 2).ToString();
+                        }
                     }
 
                     existing.LogLUDTimeUTC = now;
@@ -296,5 +326,17 @@ public class MstDepartmentController : MgApiControllerBase
             });
         }
         catch (Exception ex) { return ServiceError(ex, new MgRT_Mst_Department(), CtrlName, nameof(WA_Mst_Department_Delete), tid); }
+    }
+
+    private static HashSet<string> ParseColsSet(string? raw)
+        => string.IsNullOrWhiteSpace(raw)
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : raw.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static bool HasCol(HashSet<string> cols, string fullName)
+    {
+        var shortName = fullName.Contains('.') ? fullName[(fullName.IndexOf('.') + 1)..] : fullName;
+        return cols.Contains(fullName) || cols.Contains(shortName);
     }
 }

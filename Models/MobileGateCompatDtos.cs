@@ -496,6 +496,46 @@ public static class MgErr
     public const string Mst_CustomerNNT_InvalidType_Create = "ErridNTVAN.Mst_CustomerNNT_Create_InvalidCustomerNNTType";
     public const string Mst_CustomerNNT_InvalidEmail_Create = "ErridNTVAN.Mst_CustomerNNT_Create_InvalidContactEmail";
     public const string Mst_CustomerNNT_InvalidEmail_Update = "ErridNTVAN.Mst_CustomerNNT_Update_InvalidContactEmail";
+
+    // Wave 9: MstNNT, MstGovIDType, MstInvoiceType, MstPaymentMethods, MstVATRate, MstInvoiceNNTType, MstUserBlackList, SysGroup
+    public const string Mst_NNT_Get = "ErridNTVAN.WAS_Mst_NNT_Get";
+    public const string Mst_NNT_Create = "ErridNTVAN.WAS_Mst_NNT_Create";
+    public const string Mst_NNT_Update = "ErridNTVAN.WAS_Mst_NNT_Update";
+    public const string RptSv_Mst_NNT_Update = "ErridNTVAN.WAS_RptSv_Mst_NNT_Update";
+    public const string Mst_NNT_UpdateRegisterStatus = "ErridNTVAN.WAS_Mst_NNT_UpdateRegisterStatus";
+    public const string RptSv_Mst_NNT_UpdateRegisterStatus = "ErridNTVAN.WAS_RptSv_Mst_NNT_UpdateRegisterStatus";
+    public const string Mst_NNT_Delete = "ErridNTVAN.WAS_Mst_NNT_Delete";
+    public const string RptSv_Mst_NNT_Delete = "ErridNTVAN.WAS_RptSv_Mst_NNT_Delete";
+    public const string Mst_NNT_NotFound = "ErridNTVAN.Mst_NNT_CheckDB_NNTNotFound";
+    public const string Mst_NNT_Exist = "ErridNTVAN.Mst_NNT_CheckDB_NNTExist";
+    public const string Mst_NNT_InvalidMST_Create = "ErridNTVAN.Mst_NNT_Create_InvalidNNTCode";
+    public const string Mst_NNT_InvalidName_Create = "ErridNTVAN.Mst_NNT_Create_InvalidNNTFullName";
+    public const string Mst_NNT_InvalidName_Update = "ErridNTVAN.Mst_NNT_Update_InvalidNNTFullName";
+    public const string Mst_NNT_Registry = "ErridNTVAN.WA_Mst_NNT_Registry";
+    public const string Mst_NNT_MSTChild_Registry = "ErridNTVAN.WA_Mst_NNT_MSTChild_Registry";
+    public const string RptSv_Mst_NNT_AddByUserExist = "ErridNTVAN.WAS_RptSv_Mst_NNT_AddByUserExist";
+    public const string RptSv_Mst_NNT_CalcByUserExist = "ErridNTVAN.WAS_RptSv_Mst_NNT_CalcByUserExist";
+    public const string Mst_NNT_CreateForNetwork = "ErridNTVAN.WAS_Mst_NNT_CreateForNetwork";
+    public const string RptSv_Mst_NNT_CreateForNetwork = "ErridNTVAN.WAS_RptSv_Mst_NNT_Create";
+
+    public const string Mst_GovIDType_Get = "ErridNTVAN.WAS_Mst_GovIDType_Get";
+    public const string Mst_InvoiceType_Get = "ErridNTVAN.WAS_Mst_InvoiceType_Get";
+    public const string RptSv_Mst_InvoiceType_Get = "ErridNTVAN.WAS_RptSv_Mst_InvoiceType_Get";
+    public const string Mst_PaymentMethods_Get = "ErridNTVAN.WAS_Mst_PaymentMethods_Get";
+    public const string RptSv_Mst_PaymentMethods_Get = "ErridNTVAN.WAS_RptSv_Mst_PaymentMethods_Get";
+    public const string Mst_VATRate_Get = "ErridNTVAN.WAS_Mst_VATRate_Get";
+    public const string RptSv_Mst_VATRate_Get = "ErridNTVAN.WAS_RptSv_Mst_VATRate_Get";
+    public const string Mst_InvoiceNNTType_Get = "ErridNTVAN.WAS_Mst_InvoiceNNTType_Get";
+
+    public const string Sys_Group_Get = "ErridNTVAN.WAS_Sys_Group_Get";
+    public const string Sys_Group_Create = "ErridNTVAN.WAS_Sys_Group_Create";
+    public const string Sys_Group_Update = "ErridNTVAN.WAS_Sys_Group_Update";
+    public const string Sys_Group_Delete = "ErridNTVAN.WAS_Sys_Group_Delete";
+    public const string Sys_Group_NotFound = "ErridNTVAN.Sys_Group_CheckDB_GroupCodeNotFound";
+    public const string Sys_Group_Exist = "ErridNTVAN.Sys_Group_CheckDB_GroupCodeExist";
+    public const string Sys_Group_InvalidCode = "ErridNTVAN.Sys_Group_Create_InvalidGroupCode";
+    public const string Sys_Group_InvalidName_Create = "ErridNTVAN.Sys_Group_Create_InvalidGroupName";
+    public const string Sys_Group_InvalidName_Update = "ErridNTVAN.Sys_Group_Update_InvalidGroupName";
 }
 
 /// <summary>Port 1:1 ServiceResult&lt;T&gt; từ ApiControllerBase.cs (SysUser/SysModules/RptSvSysUser/Seq).</summary>
@@ -1028,6 +1068,14 @@ public class MgRQ_Mst_NNT : MgWARQBase
     public string? MST { get; set; }
     public string? DLCode { get; set; }
     public string? nntKeyword { get; set; }
+    public string? Rt_Cols_Mst_NNT { get; set; }
+    public MstNNT? Mst_NNT { get; set; }
+    public List<MstNNT>? Lst_Mst_NNT { get; set; }
+    public List<MstSvInosUser>? Lst_MstSv_Inos_User { get; set; }
+    public List<MstSvInosOrg>? Lst_MstSv_Inos_Org { get; set; }
+    public MgInos_UserInput? OS_Inos_User { get; set; }
+    public MgInos_OrgInput? OS_Inos_Org { get; set; }
+    public MgInos_LicOrder? Inos_LicOrder { get; set; }
 }
 
 public class MgRQ_Invoice_Invoice : MgWARQBase

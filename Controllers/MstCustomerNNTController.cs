@@ -153,8 +153,20 @@ public class MstCustomerNNTController : MgApiControllerBase
 
                     var provCode = it.ProvinceCode?.Trim() ?? "";
                     var distCode = it.DistrictCode?.Trim() ?? "";
-                    var provName = string.IsNullOrWhiteSpace(provCode) ? "" : (await Db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(p => p.ProvinceCode == provCode))?.ProvinceName ?? "";
-                    var distName = string.IsNullOrWhiteSpace(distCode) ? "" : (await Db.MstDistricts.AsNoTracking().FirstOrDefaultAsync(d => d.DistrictCode == distCode))?.DistrictName ?? "";
+                    var provName = "";
+                    if (!string.IsNullOrWhiteSpace(provCode))
+                    {
+                        var prov = await Db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(p => p.ProvinceCode == provCode && p.FlagActive == "1")
+                            ?? throw new MgBizException(MgErr.Mst_Province_NotFound, $"Không tìm thấy tỉnh/thành phố '{provCode}' đang hoạt động.");
+                        provName = prov.ProvinceName;
+                    }
+                    var distName = "";
+                    if (!string.IsNullOrWhiteSpace(distCode))
+                    {
+                        var dist = await Db.MstDistricts.AsNoTracking().FirstOrDefaultAsync(d => d.DistrictCode == distCode && d.FlagActive == "1")
+                            ?? throw new MgBizException(MgErr.Mst_District_NotFound, $"Không tìm thấy quận/huyện '{distCode}' đang hoạt động.");
+                        distName = dist.DistrictName;
+                    }
 
                     var entity = new MstCustomerNNT
                     {
@@ -229,8 +241,8 @@ public class MstCustomerNNTController : MgApiControllerBase
             if (items.Count == 0)
                 throw new MgBizException(MgErr.Mst_CustomerNNT_Update, "Thiếu dữ liệu cập nhật Mst_CustomerNNT.");
 
-            var cols = (rq.Ft_Cols_Upd ?? "").ToUpperInvariant();
-            var hasCols = !string.IsNullOrWhiteSpace(cols);
+            var colSet = ParseColsSet(rq.Ft_Cols_Upd);
+            var hasCols = colSet.Count > 0;
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
             var now = NowUtcStr();
             var updated = new List<MstCustomerNNT>();
@@ -248,45 +260,62 @@ public class MstCustomerNNTController : MgApiControllerBase
                     if (existing == null)
                         throw new MgBizException(MgErr.Mst_CustomerNNT_NotFound, $"Không tìm thấy khách hàng NNT '{code}'.");
 
+                    var provinceTouched = false;
+                    var districtTouched = false;
+
                     if (hasCols)
                     {
-                        if (cols.Contains("MST_CUSTOMERNNT.CUSTOMERNNTNAME")) existing.CustomerNNTName = (it.CustomerNNTName ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.CUSTOMERNNTTYPE") && !string.IsNullOrWhiteSpace(it.CustomerNNTType))
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.CUSTOMERNNTNAME")) existing.CustomerNNTName = (it.CustomerNNTName ?? "").Trim();
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.CUSTOMERNNTTYPE") && !string.IsNullOrWhiteSpace(it.CustomerNNTType))
                         {
                             var ct = it.CustomerNNTType.Trim();
                             if (!await Db.MstCustomerNNTTypes.AnyAsync(x => x.CustomerNNTType == ct && x.FlagActive == "1"))
                                 throw new MgBizException(MgErr.Mst_CustomerNNTType_NotFound, $"Không tìm thấy loại khách hàng '{ct}'.");
                             existing.CustomerNNTType = ct;
                         }
-                        if (cols.Contains("MST_CUSTOMERNNT.CUSTOMERNNTADDRESS")) existing.CustomerNNTAddress = (it.CustomerNNTAddress ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.CUSTOMERNNTEMAIL")) existing.CustomerNNTEmail = (it.CustomerNNTEmail ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.CUSTOMERNNTPHONE")) existing.CustomerNNTPhone = (it.CustomerNNTPhone ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.CUSTOMERNNTFAX")) existing.CustomerNNTFax = (it.CustomerNNTFax ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.CONTACTNAME")) existing.ContactName = (it.ContactName ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.CONTACTPHONE")) existing.ContactPhone = (it.ContactPhone ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.CONTACTEMAIL"))
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.CUSTOMERNNTADDRESS")) existing.CustomerNNTAddress = (it.CustomerNNTAddress ?? "").Trim();
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.CUSTOMERNNTEMAIL")) existing.CustomerNNTEmail = (it.CustomerNNTEmail ?? "").Trim();
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.CUSTOMERNNTPHONE")) existing.CustomerNNTPhone = (it.CustomerNNTPhone ?? "").Trim();
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.CUSTOMERNNTFAX")) existing.CustomerNNTFax = (it.CustomerNNTFax ?? "").Trim();
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.CONTACTNAME")) existing.ContactName = (it.ContactName ?? "").Trim();
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.CONTACTPHONE")) existing.ContactPhone = (it.ContactPhone ?? "").Trim();
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.CONTACTEMAIL"))
                         {
                             if (string.IsNullOrWhiteSpace(it.ContactEmail))
                                 throw new MgBizException(MgErr.Mst_CustomerNNT_InvalidEmail_Update, "ContactEmail không được rỗng.");
                             existing.ContactEmail = it.ContactEmail.Trim();
                         }
-                        if (cols.Contains("MST_CUSTOMERNNT.CUSTOMERNNTDOB")) existing.CustomerNNTDOB = (it.CustomerNNTDOB ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.CUSTOMERMST")) existing.CustomerMST = (it.CustomerMST ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.PROVINCECODE")) existing.ProvinceCode = (it.ProvinceCode ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.DISTRICTCODE")) existing.DistrictCode = (it.DistrictCode ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.ACCNO")) existing.AccNo = (it.AccNo ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.BANKNAME")) existing.BankName = (it.BankName ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.GOVIDTYPE")) existing.GovIDType = (it.GovIDType ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.GOVID")) existing.GovID = (it.GovID ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.REMARK")) existing.Remark = (it.Remark ?? "").Trim();
-                        if (cols.Contains("MST_CUSTOMERNNT.FLAGACTIVE") && !string.IsNullOrWhiteSpace(it.FlagActive))
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.CUSTOMERNNTDOB")) existing.CustomerNNTDOB = (it.CustomerNNTDOB ?? "").Trim();
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.CUSTOMERMST")) existing.CustomerMST = (it.CustomerMST ?? "").Trim();
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.PROVINCECODE"))
+                        {
+                            existing.ProvinceCode = (it.ProvinceCode ?? "").Trim();
+                            provinceTouched = true;
+                        }
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.DISTRICTCODE"))
+                        {
+                            existing.DistrictCode = (it.DistrictCode ?? "").Trim();
+                            districtTouched = true;
+                        }
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.ACCNO")) existing.AccNo = (it.AccNo ?? "").Trim();
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.BANKNAME")) existing.BankName = (it.BankName ?? "").Trim();
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.GOVIDTYPE")) existing.GovIDType = (it.GovIDType ?? "").Trim();
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.GOVID")) existing.GovID = (it.GovID ?? "").Trim();
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.REMARK")) existing.Remark = (it.Remark ?? "").Trim();
+                        if (HasCol(colSet, "MST_CUSTOMERNNT.FLAGACTIVE") && !string.IsNullOrWhiteSpace(it.FlagActive))
                             existing.FlagActive = it.FlagActive.Trim();
                     }
                     else
                     {
                         // Partial update anti-wipe
                         if (!string.IsNullOrWhiteSpace(it.CustomerNNTName)) existing.CustomerNNTName = it.CustomerNNTName.Trim();
-                        if (!string.IsNullOrWhiteSpace(it.CustomerNNTType)) existing.CustomerNNTType = it.CustomerNNTType.Trim();
+                        if (!string.IsNullOrWhiteSpace(it.CustomerNNTType))
+                        {
+                            var ct = it.CustomerNNTType.Trim();
+                            if (!await Db.MstCustomerNNTTypes.AnyAsync(x => x.CustomerNNTType == ct && x.FlagActive == "1"))
+                                throw new MgBizException(MgErr.Mst_CustomerNNTType_NotFound, $"Không tìm thấy loại khách hàng '{ct}'.");
+                            existing.CustomerNNTType = ct;
+                        }
                         if (!string.IsNullOrWhiteSpace(it.CustomerNNTAddress)) existing.CustomerNNTAddress = it.CustomerNNTAddress.Trim();
                         if (!string.IsNullOrWhiteSpace(it.CustomerNNTEmail)) existing.CustomerNNTEmail = it.CustomerNNTEmail.Trim();
                         if (!string.IsNullOrWhiteSpace(it.CustomerNNTPhone)) existing.CustomerNNTPhone = it.CustomerNNTPhone.Trim();
@@ -296,14 +325,54 @@ public class MstCustomerNNTController : MgApiControllerBase
                         if (!string.IsNullOrWhiteSpace(it.ContactEmail)) existing.ContactEmail = it.ContactEmail.Trim();
                         if (!string.IsNullOrWhiteSpace(it.CustomerNNTDOB)) existing.CustomerNNTDOB = it.CustomerNNTDOB.Trim();
                         if (!string.IsNullOrWhiteSpace(it.CustomerMST)) existing.CustomerMST = it.CustomerMST.Trim();
-                        if (!string.IsNullOrWhiteSpace(it.ProvinceCode)) existing.ProvinceCode = it.ProvinceCode.Trim();
-                        if (!string.IsNullOrWhiteSpace(it.DistrictCode)) existing.DistrictCode = it.DistrictCode.Trim();
+                        if (!string.IsNullOrWhiteSpace(it.ProvinceCode))
+                        {
+                            existing.ProvinceCode = it.ProvinceCode.Trim();
+                            provinceTouched = true;
+                        }
+                        if (!string.IsNullOrWhiteSpace(it.DistrictCode))
+                        {
+                            existing.DistrictCode = it.DistrictCode.Trim();
+                            districtTouched = true;
+                        }
                         if (!string.IsNullOrWhiteSpace(it.AccNo)) existing.AccNo = it.AccNo.Trim();
                         if (!string.IsNullOrWhiteSpace(it.BankName)) existing.BankName = it.BankName.Trim();
                         if (!string.IsNullOrWhiteSpace(it.GovIDType)) existing.GovIDType = it.GovIDType.Trim();
                         if (!string.IsNullOrWhiteSpace(it.GovID)) existing.GovID = it.GovID.Trim();
                         if (!string.IsNullOrWhiteSpace(it.Remark)) existing.Remark = it.Remark.Trim();
                         if (!string.IsNullOrWhiteSpace(it.FlagActive)) existing.FlagActive = it.FlagActive.Trim();
+                    }
+
+                    if (provinceTouched)
+                    {
+                        if (string.IsNullOrWhiteSpace(existing.ProvinceCode))
+                        {
+                            existing.mp_ProvinceCode = "";
+                            existing.mp_ProvinceName = "";
+                        }
+                        else
+                        {
+                            var prov = await Db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(p => p.ProvinceCode == existing.ProvinceCode && p.FlagActive == "1")
+                                ?? throw new MgBizException(MgErr.Mst_Province_NotFound, $"Không tìm thấy tỉnh/thành phố '{existing.ProvinceCode}' đang hoạt động.");
+                            existing.mp_ProvinceCode = prov.ProvinceCode;
+                            existing.mp_ProvinceName = prov.ProvinceName;
+                        }
+                    }
+
+                    if (districtTouched)
+                    {
+                        if (string.IsNullOrWhiteSpace(existing.DistrictCode))
+                        {
+                            existing.md_DistrictCode = "";
+                            existing.md_DistrictName = "";
+                        }
+                        else
+                        {
+                            var dist = await Db.MstDistricts.AsNoTracking().FirstOrDefaultAsync(d => d.DistrictCode == existing.DistrictCode && d.FlagActive == "1")
+                                ?? throw new MgBizException(MgErr.Mst_District_NotFound, $"Không tìm thấy quận/huyện '{existing.DistrictCode}' đang hoạt động.");
+                            existing.md_DistrictCode = dist.DistrictCode;
+                            existing.md_DistrictName = dist.DistrictName;
+                        }
                     }
 
                     existing.LogLUDTimeUTC = now;
@@ -386,5 +455,17 @@ public class MstCustomerNNTController : MgApiControllerBase
             });
         }
         catch (Exception ex) { return ServiceError(ex, new MgRT_Mst_CustomerNNT(), CtrlName, nameof(WA_Mst_CustomerNNT_Delete), tid); }
+    }
+
+    private static HashSet<string> ParseColsSet(string? raw)
+        => string.IsNullOrWhiteSpace(raw)
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : raw.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static bool HasCol(HashSet<string> cols, string fullName)
+    {
+        var shortName = fullName.Contains('.') ? fullName[(fullName.IndexOf('.') + 1)..] : fullName;
+        return cols.Contains(fullName) || cols.Contains(shortName);
     }
 }

@@ -1785,6 +1785,35 @@ public static class Seeder
             });
         }
 
+        if (!await db.MstPaymentMethods.AnyAsync())
+        {
+            db.MstPaymentMethods.AddRange(
+                new MstPaymentMethods { PaymentMethodCode = "TM", NetworkID = netId, PaymentMethodName = "Tiền mặt", Remark = "Thanh toán tiền mặt", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstPaymentMethods { PaymentMethodCode = "CK", NetworkID = netId, PaymentMethodName = "Chuyển khoản", Remark = "Thanh toán chuyển khoản ngân hàng", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstPaymentMethods { PaymentMethodCode = "TM/CK", NetworkID = netId, PaymentMethodName = "Tiền mặt / Chuyển khoản", Remark = "Linh hoạt tiền mặt hoặc chuyển khoản", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.MstVATRates.AnyAsync())
+        {
+            db.MstVATRates.AddRange(
+                new MstVATRate { VATRateCode = "0", NetworkID = netId, VATRate = 0, VATDesc = "Thuế suất 0%", Remark = "Xuất khẩu / hàng hóa 0%", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstVATRate { VATRateCode = "5", NetworkID = netId, VATRate = 5, VATDesc = "Thuế suất 5%", Remark = "Hàng hóa thiết yếu 5%", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstVATRate { VATRateCode = "8", NetworkID = netId, VATRate = 8, VATDesc = "Thuế suất 8%", Remark = "Giảm thuế GTGT 8%", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstVATRate { VATRateCode = "10", NetworkID = netId, VATRate = 10, VATDesc = "Thuế suất 10%", Remark = "Thuế suất phổ thông 10%", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstVATRate { VATRateCode = "KCT", NetworkID = netId, VATRate = -1, VATDesc = "Không chịu thuế", Remark = "Không chịu thuế GTGT", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.MstInvoiceNNTTypes.AnyAsync())
+        {
+            db.MstInvoiceNNTTypes.AddRange(
+                new MstInvoiceNNTType { InvoiceNNTTypeCode = "TT78_DN", Desc = "Doanh nghiệp áp dụng Thông tư 78/2021", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstInvoiceNNTType { InvoiceNNTTypeCode = "TT78_HKD", Desc = "Hộ kinh doanh áp dụng Thông tư 78/2021", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstInvoiceNNTType { InvoiceNNTTypeCode = "MTT", Desc = "Hóa đơn khởi tạo từ máy tính tiền", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
         await db.SaveChangesAsync();
     }
 }

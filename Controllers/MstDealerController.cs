@@ -166,8 +166,8 @@ public class MstDealerController : MgApiControllerBase
                     var provName = "";
                     if (!string.IsNullOrWhiteSpace(provCode))
                     {
-                        var prov = await Db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(x => x.ProvinceCode == provCode)
-                            ?? throw new MgBizException(MgErr.Mst_Province_NotFound, $"Không tìm thấy tỉnh/thành phố '{provCode}'.");
+                        var prov = await Db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(x => x.ProvinceCode == provCode && x.FlagActive == "1")
+                            ?? throw new MgBizException(MgErr.Mst_Province_NotFound, $"Không tìm thấy tỉnh/thành phố '{provCode}' đang hoạt động.");
                         provName = prov.ProvinceName;
                     }
 
@@ -176,9 +176,9 @@ public class MstDealerController : MgApiControllerBase
                     var level = "1";
                     if (!string.IsNullOrWhiteSpace(parentCode))
                     {
-                        var parent = await Db.MstDealers.AsNoTracking().FirstOrDefaultAsync(x => x.DLCode == parentCode)
+                        var parent = await Db.MstDealers.AsNoTracking().FirstOrDefaultAsync(x => x.DLCode == parentCode && x.FlagActive == "1")
                             ?? created.FirstOrDefault(x => string.Equals(x.DLCode, parentCode, StringComparison.OrdinalIgnoreCase))
-                            ?? throw new MgBizException(MgErr.Mst_Dealer_NotFound, $"Không tìm thấy đại lý cha '{parentCode}'.");
+                            ?? throw new MgBizException(MgErr.Mst_Dealer_NotFound, $"Không tìm thấy đại lý cha '{parentCode}' đang hoạt động.");
                         buCode = string.IsNullOrWhiteSpace(parent.DLBUCode) ? $"{parentCode}.{code}" : $"{parent.DLBUCode}.{code}";
                         level = (int.TryParse(parent.DLLevel, out var pl) ? pl + 1 : 2).ToString();
                     }
@@ -246,8 +246,8 @@ public class MstDealerController : MgApiControllerBase
             if (items.Count == 0)
                 throw new MgBizException(MgErr.Mst_Dealer_Update, "Thiếu dữ liệu cập nhật Mst_Dealer.");
 
-            var cols = (rq.Ft_Cols_Upd ?? "").ToUpperInvariant();
-            var hasCols = !string.IsNullOrWhiteSpace(cols);
+            var colSet = ParseColsSet(rq.Ft_Cols_Upd);
+            var hasCols = colSet.Count > 0;
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
             var now = NowUtcStr();
             var updated = new List<MstDealer>();
@@ -261,29 +261,38 @@ public class MstDealerController : MgApiControllerBase
                     var existing = await Db.MstDealers.FirstOrDefaultAsync(x => x.DLCode == code)
                         ?? throw new MgBizException(MgErr.Mst_Dealer_NotFound, $"Không tìm thấy đại lý '{code}'.");
 
+                    var provTouched = false;
                     if (hasCols)
                     {
-                        if (cols.Contains("MST_DEALER.DLNAME"))
+                        if (HasCol(colSet, "MST_DEALER.DLNAME"))
                         {
                             if (string.IsNullOrWhiteSpace(it.DLName))
                                 throw new MgBizException(MgErr.Mst_Dealer_InvalidName_Update, "DLName không được rỗng.");
                             existing.DLName = it.DLName.Trim();
                         }
-                        if (cols.Contains("MST_DEALER.PROVINCECODE")) existing.ProvinceCode = (it.ProvinceCode ?? "").Trim();
-                        if (cols.Contains("MST_DEALER.DLTYPE")) existing.DLType = (it.DLType ?? "").Trim();
-                        if (cols.Contains("MST_DEALER.DLADDRESS")) existing.DLAddress = (it.DLAddress ?? "").Trim();
-                        if (cols.Contains("MST_DEALER.DLPRESENTBY")) existing.DLPresentBy = (it.DLPresentBy ?? "").Trim();
-                        if (cols.Contains("MST_DEALER.DLGOVIDNUMBER")) existing.DLGovIDNumber = (it.DLGovIDNumber ?? "").Trim();
-                        if (cols.Contains("MST_DEALER.DLEMAIL")) existing.DLEmail = (it.DLEmail ?? "").Trim();
-                        if (cols.Contains("MST_DEALER.DLPHONENO")) existing.DLPhoneNo = (it.DLPhoneNo ?? "").Trim();
-                        if (cols.Contains("MST_DEALER.FLAGACTIVE") && !string.IsNullOrWhiteSpace(it.FlagActive))
+                        if (HasCol(colSet, "MST_DEALER.PROVINCECODE"))
+                        {
+                            existing.ProvinceCode = (it.ProvinceCode ?? "").Trim();
+                            provTouched = true;
+                        }
+                        if (HasCol(colSet, "MST_DEALER.DLTYPE")) existing.DLType = (it.DLType ?? "").Trim();
+                        if (HasCol(colSet, "MST_DEALER.DLADDRESS")) existing.DLAddress = (it.DLAddress ?? "").Trim();
+                        if (HasCol(colSet, "MST_DEALER.DLPRESENTBY")) existing.DLPresentBy = (it.DLPresentBy ?? "").Trim();
+                        if (HasCol(colSet, "MST_DEALER.DLGOVIDNUMBER")) existing.DLGovIDNumber = (it.DLGovIDNumber ?? "").Trim();
+                        if (HasCol(colSet, "MST_DEALER.DLEMAIL")) existing.DLEmail = (it.DLEmail ?? "").Trim();
+                        if (HasCol(colSet, "MST_DEALER.DLPHONENO")) existing.DLPhoneNo = (it.DLPhoneNo ?? "").Trim();
+                        if (HasCol(colSet, "MST_DEALER.FLAGACTIVE") && !string.IsNullOrWhiteSpace(it.FlagActive))
                             existing.FlagActive = it.FlagActive.Trim();
                     }
                     else
                     {
                         // Partial update anti-wipe
                         if (!string.IsNullOrWhiteSpace(it.DLName)) existing.DLName = it.DLName.Trim();
-                        if (!string.IsNullOrWhiteSpace(it.ProvinceCode)) existing.ProvinceCode = it.ProvinceCode.Trim();
+                        if (!string.IsNullOrWhiteSpace(it.ProvinceCode))
+                        {
+                            existing.ProvinceCode = it.ProvinceCode.Trim();
+                            provTouched = true;
+                        }
                         if (!string.IsNullOrWhiteSpace(it.DLType)) existing.DLType = it.DLType.Trim();
                         if (!string.IsNullOrWhiteSpace(it.DLAddress)) existing.DLAddress = it.DLAddress.Trim();
                         if (!string.IsNullOrWhiteSpace(it.DLPresentBy)) existing.DLPresentBy = it.DLPresentBy.Trim();
@@ -293,11 +302,20 @@ public class MstDealerController : MgApiControllerBase
                         if (!string.IsNullOrWhiteSpace(it.FlagActive)) existing.FlagActive = it.FlagActive.Trim();
                     }
 
-                    if (!string.IsNullOrWhiteSpace(existing.ProvinceCode))
+                    if (provTouched)
                     {
-                        var prov = await Db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(x => x.ProvinceCode == existing.ProvinceCode);
-                        existing.mp_ProvinceCode = existing.ProvinceCode;
-                        if (prov != null) existing.mp_ProvinceName = prov.ProvinceName;
+                        if (string.IsNullOrWhiteSpace(existing.ProvinceCode))
+                        {
+                            existing.mp_ProvinceCode = "";
+                            existing.mp_ProvinceName = "";
+                        }
+                        else
+                        {
+                            var prov = await Db.MstProvinces.AsNoTracking().FirstOrDefaultAsync(x => x.ProvinceCode == existing.ProvinceCode && x.FlagActive == "1")
+                                ?? throw new MgBizException(MgErr.Mst_Province_NotFound, $"Không tìm thấy tỉnh/thành phố '{existing.ProvinceCode}' đang hoạt động.");
+                            existing.mp_ProvinceCode = prov.ProvinceCode;
+                            existing.mp_ProvinceName = prov.ProvinceName;
+                        }
                     }
 
                     existing.LogLUDTimeUTC = now;
@@ -369,5 +387,17 @@ public class MstDealerController : MgApiControllerBase
             });
         }
         catch (Exception ex) { return ServiceError(ex, new MgRT_Mst_Dealer(), CtrlName, actionName, tid); }
+    }
+
+    private static HashSet<string> ParseColsSet(string? raw)
+        => string.IsNullOrWhiteSpace(raw)
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : raw.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static bool HasCol(HashSet<string> cols, string fullName)
+    {
+        var shortName = fullName.Contains('.') ? fullName[(fullName.IndexOf('.') + 1)..] : fullName;
+        return cols.Contains(fullName) || cols.Contains(shortName);
     }
 }

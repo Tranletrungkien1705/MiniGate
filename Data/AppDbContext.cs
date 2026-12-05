@@ -279,6 +279,11 @@ public class AppDbContext : DbContext
     public DbSet<MstCustomerNNT> MstCustomerNNTs => Set<MstCustomerNNT>();
     public DbSet<MstCustomerNNTType> MstCustomerNNTTypes => Set<MstCustomerNNTType>();
 
+    // Wave 9: MstPaymentMethods, MstVATRate, MstInvoiceNNTType (3 bảng mới; MstNNT/MstGovIDType/MstInvoiceType/MstUserBlackList/SysGroup dùng chung)
+    public DbSet<MstPaymentMethods> MstPaymentMethods => Set<MstPaymentMethods>();
+    public DbSet<MstVATRate> MstVATRates => Set<MstVATRate>();
+    public DbSet<MstInvoiceNNTType> MstInvoiceNNTTypes => Set<MstInvoiceNNTType>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minigate");
@@ -553,6 +558,11 @@ public class AppDbContext : DbContext
         b.Entity<MstNNTType>(e => { e.HasIndex(x => new { x.OrgId, x.NNTType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<MstCustomerNNTType>(e => { e.HasIndex(x => new { x.OrgId, x.CustomerNNTType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<MstCustomerNNT>(e => { e.HasIndex(x => new { x.OrgId, x.CustomerNNTCode, x.MST }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+
+        // Wave 9: MstPaymentMethods, MstVATRate, MstInvoiceNNTType
+        b.Entity<MstPaymentMethods>(e => { e.HasIndex(x => new { x.OrgId, x.PaymentMethodCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstVATRate>(e => { e.HasIndex(x => new { x.OrgId, x.VATRateCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstInvoiceNNTType>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceNNTTypeCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
 
         // SQLite không phân biệt hoa/thường tên cột: tách cột DB cho thuộc tính OrgID (string MobileGate)
         // khỏi OrgId (Guid IOrgOwned) trong khi vẫn giữ nguyên tên property C#/JSON là "OrgID".

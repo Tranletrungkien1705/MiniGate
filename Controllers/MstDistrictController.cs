@@ -153,8 +153,10 @@ public class MstDistrictController : MgApiControllerBase
                         throw new MgBizException(MgErr.Mst_District_InvalidName_Create, "Thiếu tên DistrictName.");
 
                     var provCode = it.ProvinceCode?.Trim() ?? "";
-                    if (!string.IsNullOrWhiteSpace(provCode) && !await Db.MstProvinces.AnyAsync(x => x.ProvinceCode == provCode))
-                        throw new MgBizException(MgErr.Mst_Province_NotFound, $"Không tìm thấy tỉnh/thành phố '{provCode}'.");
+                    if (string.IsNullOrWhiteSpace(provCode))
+                        throw new MgBizException(errCode, "Thiếu mã ProvinceCode.");
+                    if (!await Db.MstProvinces.AnyAsync(x => x.ProvinceCode == provCode && x.FlagActive == "1"))
+                        throw new MgBizException(MgErr.Mst_Province_NotFound, $"Không tìm thấy tỉnh/thành phố '{provCode}' đang hoạt động.");
 
                     if (await Db.MstDistricts.AnyAsync(x => x.DistrictCode == code)
                         || created.Any(x => string.Equals(x.DistrictCode, code, StringComparison.OrdinalIgnoreCase)))
@@ -209,8 +211,8 @@ public class MstDistrictController : MgApiControllerBase
             if (items.Count == 0)
                 throw new MgBizException(errCode, "Thiếu dữ liệu cập nhật Mst_District.");
 
-            var cols = (rq.Ft_Cols_Upd ?? "").ToUpperInvariant();
-            var hasCols = !string.IsNullOrWhiteSpace(cols);
+            var colSet = ParseColsSet(rq.Ft_Cols_Upd);
+            var hasCols = colSet.Count > 0;
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
             var now = NowUtcStr();
             var updated = new List<MstDistrict>();
@@ -224,26 +226,39 @@ public class MstDistrictController : MgApiControllerBase
                     var existing = await Db.MstDistricts.FirstOrDefaultAsync(x => x.DistrictCode == code)
                         ?? throw new MgBizException(MgErr.Mst_District_NotFound, $"Không tìm thấy quận/huyện '{code}'.");
 
+                    var provTouched = false;
                     if (hasCols)
                     {
-                        if (cols.Contains("MST_DISTRICT.DISTRICTNAME"))
+                        if (HasCol(colSet, "MST_DISTRICT.DISTRICTNAME"))
                         {
                             if (string.IsNullOrWhiteSpace(it.DistrictName))
                                 throw new MgBizException(MgErr.Mst_District_InvalidName_Update, "DistrictName không được rỗng.");
                             existing.DistrictName = it.DistrictName.Trim();
                         }
-                        if (cols.Contains("MST_DISTRICT.PROVINCECODE") && !string.IsNullOrWhiteSpace(it.ProvinceCode))
+                        if (HasCol(colSet, "MST_DISTRICT.PROVINCECODE"))
+                        {
+                            if (string.IsNullOrWhiteSpace(it.ProvinceCode))
+                                throw new MgBizException(MgErr.Mst_Province_NotFound, "ProvinceCode không được rỗng.");
                             existing.ProvinceCode = it.ProvinceCode.Trim();
-                        if (cols.Contains("MST_DISTRICT.FLAGACTIVE") && !string.IsNullOrWhiteSpace(it.FlagActive))
+                            provTouched = true;
+                        }
+                        if (HasCol(colSet, "MST_DISTRICT.FLAGACTIVE") && !string.IsNullOrWhiteSpace(it.FlagActive))
                             existing.FlagActive = it.FlagActive.Trim();
                     }
                     else
                     {
                         // Partial update anti-wipe
                         if (!string.IsNullOrWhiteSpace(it.DistrictName)) existing.DistrictName = it.DistrictName.Trim();
-                        if (!string.IsNullOrWhiteSpace(it.ProvinceCode)) existing.ProvinceCode = it.ProvinceCode.Trim();
+                        if (!string.IsNullOrWhiteSpace(it.ProvinceCode))
+                        {
+                            existing.ProvinceCode = it.ProvinceCode.Trim();
+                            provTouched = true;
+                        }
                         if (!string.IsNullOrWhiteSpace(it.FlagActive)) existing.FlagActive = it.FlagActive.Trim();
                     }
+
+                    if (provTouched && !await Db.MstProvinces.AnyAsync(x => x.ProvinceCode == existing.ProvinceCode && x.FlagActive == "1"))
+                        throw new MgBizException(MgErr.Mst_Province_NotFound, $"Không tìm thấy tỉnh/thành phố '{existing.ProvinceCode}' đang hoạt động.");
 
                     existing.LogLUDTimeUTC = now;
                     existing.LogLUBy = actor;
@@ -314,5 +329,17 @@ public class MstDistrictController : MgApiControllerBase
             });
         }
         catch (Exception ex) { return ServiceError(ex, new MgRT_Mst_District(), CtrlName, actionName, tid); }
+    }
+
+    private static HashSet<string> ParseColsSet(string? raw)
+        => string.IsNullOrWhiteSpace(raw)
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : raw.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static bool HasCol(HashSet<string> cols, string fullName)
+    {
+        var shortName = fullName.Contains('.') ? fullName[(fullName.IndexOf('.') + 1)..] : fullName;
+        return cols.Contains(fullName) || cols.Contains(shortName);
     }
 }

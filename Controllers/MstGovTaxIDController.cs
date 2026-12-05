@@ -164,12 +164,21 @@ public class MstGovTaxIDController : MgApiControllerBase
                     var buLevel = "1";
                     if (!string.IsNullOrWhiteSpace(parentCode))
                     {
-                        var parent = await Db.MstGovTaxIDs.AsNoTracking().FirstOrDefaultAsync(x => x.GovTaxID == parentCode)
+                        var parent = await Db.MstGovTaxIDs.AsNoTracking().FirstOrDefaultAsync(x => x.GovTaxID == parentCode && x.FlagActive == "1")
                             ?? created.FirstOrDefault(x => string.Equals(x.GovTaxID, parentCode, StringComparison.OrdinalIgnoreCase))
-                            ?? throw new MgBizException(MgErr.Mst_GovTaxID_NotFound, $"Không tìm thấy cơ quan thuế cha '{parentCode}'.");
+                            ?? throw new MgBizException(MgErr.Mst_GovTaxID_NotFound, $"Không tìm thấy cơ quan thuế cha '{parentCode}' đang hoạt động.");
                         buCode = string.IsNullOrWhiteSpace(parent.GovTaxIDBUCode) ? $"{parentCode}.{code}" : $"{parent.GovTaxIDBUCode}.{code}";
                         buLevel = (int.TryParse(parent.GovTaxIDLevel, out var pl) ? pl + 1 : 2).ToString();
                     }
+
+                    var provCode = it.ProvinceCode?.Trim() ?? "";
+                    var distCode = it.DistrictCode?.Trim() ?? "";
+                    if (!string.IsNullOrWhiteSpace(provCode)
+                        && !await Db.MstProvinces.AnyAsync(x => x.ProvinceCode == provCode && x.FlagActive == "1"))
+                        throw new MgBizException(MgErr.Mst_Province_NotFound, $"Không tìm thấy tỉnh/thành phố '{provCode}' đang hoạt động.");
+                    if (!string.IsNullOrWhiteSpace(distCode)
+                        && !await Db.MstDistricts.AnyAsync(x => x.DistrictCode == distCode && x.FlagActive == "1"))
+                        throw new MgBizException(MgErr.Mst_District_NotFound, $"Không tìm thấy quận/huyện '{distCode}' đang hoạt động.");
 
                     var entity = new MstGovTaxID
                     {
@@ -178,8 +187,8 @@ public class MstGovTaxIDController : MgApiControllerBase
                         GovTaxIDParent = parentCode,
                         GovTaxIDBUCode = buCode,
                         GovTaxIDBUPattern = $"{buCode}%",
-                        ProvinceCode = it.ProvinceCode?.Trim() ?? "",
-                        DistrictCode = it.DistrictCode?.Trim() ?? "",
+                        ProvinceCode = provCode,
+                        DistrictCode = distCode,
                         GovTaxIDLevel = buLevel,
                         GovTaxName = name,
                         Level = string.IsNullOrWhiteSpace(it.Level) ? buLevel : it.Level.Trim(),
@@ -230,8 +239,8 @@ public class MstGovTaxIDController : MgApiControllerBase
             if (items.Count == 0)
                 throw new MgBizException(errCode, "Thiếu dữ liệu cập nhật Mst_GovTaxID.");
 
-            var cols = (rq.Ft_Cols_Upd ?? "").ToUpperInvariant();
-            var hasCols = !string.IsNullOrWhiteSpace(cols);
+            var colSet = ParseColsSet(rq.Ft_Cols_Upd);
+            var hasCols = colSet.Count > 0;
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
             var now = NowUtcStr();
             var updated = new List<MstGovTaxID>();
@@ -245,35 +254,61 @@ public class MstGovTaxIDController : MgApiControllerBase
                     var existing = await Db.MstGovTaxIDs.FirstOrDefaultAsync(x => x.GovTaxID == code)
                         ?? throw new MgBizException(MgErr.Mst_GovTaxID_NotFound, $"Không tìm thấy cơ quan thuế '{code}'.");
 
+                    var provTouched = false;
+                    var distTouched = false;
                     if (hasCols)
                     {
-                        if (cols.Contains("MST_GOVTAXID.GOVTAXNAME"))
+                        if (HasCol(colSet, "MST_GOVTAXID.GOVTAXNAME"))
                         {
                             if (string.IsNullOrWhiteSpace(it.GovTaxName))
                                 throw new MgBizException(MgErr.Mst_GovTaxID_InvalidName_Update, "GovTaxName không được rỗng.");
                             existing.GovTaxName = it.GovTaxName.Trim();
                         }
-                        if (cols.Contains("MST_GOVTAXID.DISTRICTCODE")) existing.DistrictCode = (it.DistrictCode ?? "").Trim();
-                        if (cols.Contains("MST_GOVTAXID.PROVINCECODE")) existing.ProvinceCode = (it.ProvinceCode ?? "").Trim();
-                        if (cols.Contains("MST_GOVTAXID.LEVEL")) existing.Level = (it.Level ?? "").Trim();
-                        if (cols.Contains("MST_GOVTAXID.ADDRESS")) existing.Address = (it.Address ?? "").Trim();
-                        if (cols.Contains("MST_GOVTAXID.CONTACTEMAIL")) existing.ContactEmail = (it.ContactEmail ?? "").Trim();
-                        if (cols.Contains("MST_GOVTAXID.CONTACTPHONE")) existing.ContactPhone = (it.ContactPhone ?? "").Trim();
-                        if (cols.Contains("MST_GOVTAXID.FLAGACTIVE") && !string.IsNullOrWhiteSpace(it.FlagActive))
+                        if (HasCol(colSet, "MST_GOVTAXID.DISTRICTCODE"))
+                        {
+                            existing.DistrictCode = (it.DistrictCode ?? "").Trim();
+                            distTouched = true;
+                        }
+                        if (HasCol(colSet, "MST_GOVTAXID.PROVINCECODE"))
+                        {
+                            existing.ProvinceCode = (it.ProvinceCode ?? "").Trim();
+                            provTouched = true;
+                        }
+                        if (HasCol(colSet, "MST_GOVTAXID.LEVEL")) existing.Level = (it.Level ?? "").Trim();
+                        if (HasCol(colSet, "MST_GOVTAXID.ADDRESS")) existing.Address = (it.Address ?? "").Trim();
+                        if (HasCol(colSet, "MST_GOVTAXID.CONTACTEMAIL")) existing.ContactEmail = (it.ContactEmail ?? "").Trim();
+                        if (HasCol(colSet, "MST_GOVTAXID.CONTACTPHONE")) existing.ContactPhone = (it.ContactPhone ?? "").Trim();
+                        if (HasCol(colSet, "MST_GOVTAXID.FLAGACTIVE") && !string.IsNullOrWhiteSpace(it.FlagActive))
                             existing.FlagActive = it.FlagActive.Trim();
                     }
                     else
                     {
                         // Partial update anti-wipe
                         if (!string.IsNullOrWhiteSpace(it.GovTaxName)) existing.GovTaxName = it.GovTaxName.Trim();
-                        if (!string.IsNullOrWhiteSpace(it.ProvinceCode)) existing.ProvinceCode = it.ProvinceCode.Trim();
-                        if (!string.IsNullOrWhiteSpace(it.DistrictCode)) existing.DistrictCode = it.DistrictCode.Trim();
+                        if (!string.IsNullOrWhiteSpace(it.ProvinceCode))
+                        {
+                            existing.ProvinceCode = it.ProvinceCode.Trim();
+                            provTouched = true;
+                        }
+                        if (!string.IsNullOrWhiteSpace(it.DistrictCode))
+                        {
+                            existing.DistrictCode = it.DistrictCode.Trim();
+                            distTouched = true;
+                        }
                         if (!string.IsNullOrWhiteSpace(it.Level)) existing.Level = it.Level.Trim();
                         if (!string.IsNullOrWhiteSpace(it.Address)) existing.Address = it.Address.Trim();
                         if (!string.IsNullOrWhiteSpace(it.ContactEmail)) existing.ContactEmail = it.ContactEmail.Trim();
                         if (!string.IsNullOrWhiteSpace(it.ContactPhone)) existing.ContactPhone = it.ContactPhone.Trim();
                         if (!string.IsNullOrWhiteSpace(it.FlagActive)) existing.FlagActive = it.FlagActive.Trim();
                     }
+
+                    if (provTouched && !string.IsNullOrWhiteSpace(existing.ProvinceCode)
+                        && !await Db.MstProvinces.AnyAsync(x => x.ProvinceCode == existing.ProvinceCode && x.FlagActive == "1"))
+                        throw new MgBizException(MgErr.Mst_Province_NotFound, $"Không tìm thấy tỉnh/thành phố '{existing.ProvinceCode}' đang hoạt động.");
+
+                    if (distTouched && !string.IsNullOrWhiteSpace(existing.DistrictCode)
+                        && !await Db.MstDistricts.AnyAsync(x => x.DistrictCode == existing.DistrictCode && x.FlagActive == "1"))
+                        throw new MgBizException(MgErr.Mst_District_NotFound, $"Không tìm thấy quận/huyện '{existing.DistrictCode}' đang hoạt động.");
 
                     existing.LogLUDTimeUTC = now;
                     existing.LogLUBy = actor;
@@ -344,5 +379,17 @@ public class MstGovTaxIDController : MgApiControllerBase
             });
         }
         catch (Exception ex) { return ServiceError(ex, new MgRT_Mst_GovTaxID(), CtrlName, actionName, tid); }
+    }
+
+    private static HashSet<string> ParseColsSet(string? raw)
+        => string.IsNullOrWhiteSpace(raw)
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : raw.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static bool HasCol(HashSet<string> cols, string fullName)
+    {
+        var shortName = fullName.Contains('.') ? fullName[(fullName.IndexOf('.') + 1)..] : fullName;
+        return cols.Contains(fullName) || cols.Contains(shortName);
     }
 }
