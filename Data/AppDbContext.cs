@@ -260,6 +260,18 @@ public class AppDbContext : DbContext
     public DbSet<MstCustomerPotential> MstCustomerPotentials => Set<MstCustomerPotential>();
     public DbSet<MstCustomerPotentialDtl> MstCustomerPotentialDtls => Set<MstCustomerPotentialDtl>();
 
+    // Wave 7: MstColumnConfig, MstCountry, Email, File, INOS, Msg (10 bảng mới; MstBrand/InosLicOrgSolution/InosUserProfile dùng chung)
+    public DbSet<MstColumnConfig> MstColumnConfigs => Set<MstColumnConfig>();
+    public DbSet<MstCountry> MstCountries => Set<MstCountry>();
+    public DbSet<EmailBatchSendEmail> EmailBatchSendEmails => Set<EmailBatchSendEmail>();
+    public DbSet<EmailBatchSendEmailDtl> EmailBatchSendEmailDtls => Set<EmailBatchSendEmailDtl>();
+    public DbSet<MgUploadedFile> MgUploadedFiles => Set<MgUploadedFile>();
+    public DbSet<InosNotification> InosNotifications => Set<InosNotification>();
+    public DbSet<InosPermission> InosPermissions => Set<InosPermission>();
+    public DbSet<MsgSession> MsgSessions => Set<MsgSession>();
+    public DbSet<MsgMessage> MsgMessages => Set<MsgMessage>();
+    public DbSet<MsgAttachment> MsgAttachments => Set<MsgAttachment>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minigate");
@@ -515,6 +527,18 @@ public class AppDbContext : DbContext
         b.Entity<InosMstBizField>(e => { e.HasIndex(x => new { x.OrgId, x.BizFieldCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<MstCustomerPotential>(e => { e.HasIndex(x => new { x.OrgId, x.DealCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<MstCustomerPotentialDtl>(e => { e.HasIndex(x => new { x.OrgId, x.DealCode, x.Idx }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+
+        // Wave 7: MstColumnConfig, MstCountry, Email, File, INOS, Msg
+        b.Entity<MstColumnConfig>(e => { e.HasIndex(x => new { x.OrgId, x.TableName, x.ColumnName }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstCountry>(e => { e.HasIndex(x => new { x.OrgId, x.CountryCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<EmailBatchSendEmail>(e => { e.HasIndex(x => new { x.OrgId, x.BatchNo }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<EmailBatchSendEmailDtl>(e => { e.HasIndex(x => new { x.OrgId, x.BatchNo, x.RecipientType }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MgUploadedFile>(e => { e.HasIndex(x => new { x.OrgId, x.RelativePath }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InosNotification>(e => { e.HasIndex(x => new { x.OrgId, x.NotificationId }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InosPermission>(e => { e.HasIndex(x => new { x.OrgId, x.Code, x.Role }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MsgSession>(e => { e.HasIndex(x => new { x.OrgId, x.SessionId }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MsgMessage>(e => { e.HasIndex(x => new { x.OrgId, x.SessionId, x.Idx }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MsgAttachment>(e => { e.HasIndex(x => new { x.OrgId, x.AttachmentId }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
 
         // SQLite không phân biệt hoa/thường tên cột: tách cột DB cho thuộc tính OrgID (string MobileGate)
         // khỏi OrgId (Guid IOrgOwned) trong khi vẫn giữ nguyên tên property C#/JSON là "OrgID".

@@ -1,0 +1,99 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "Email Gửi hàng loạt (2 API)";
+    var items = ViewBag.Items as List<EmailBatchSendEmail> ?? new();
+    var details = ViewBag.Details as List<EmailBatchSendEmailDtl> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+    var status = (string)(ViewBag.Status ?? "");
+}
+<!-- port 1:1 EmailController.cs — Email_BatchSendEmail -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Email — Gửi Email hàng loạt &amp; Kích hoạt Inos <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-2" style="font-size:11px">port 1:1 EmailController.cs — Email_BatchSendEmail</span></h1>
+        <div class="text-muted small">2 action POST chuẩn EmailController (SaveAndSend, MstSv_Inos_User_Send).</div>
+    </div>
+</div>
+
+<div id="emActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/Email" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-7"><label class="form-label small fw-semibold mb-1">Số lô / Tiêu đề / Mã mẫu</label><input type="text" name="q" value="@q" class="form-control form-control-sm" /></div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Trạng thái</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="SENT" selected="@(status == "SENT" ? "selected" : null)">SENT</option>
+                <option value="APPROVE" selected="@(status == "APPROVE" ? "selected" : null)">APPROVE</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Lọc</button>
+            <a href="/Email" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-envelope-paper text-warning me-1"></i>Gửi lô Email mới (WA_Email_BatchSendEmail_SaveAndSend)</div>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><input id="emTo" class="form-control form-control-sm" placeholder="Email người nhận (To)" value="user@idocnet.com" /></div>
+        <div class="col-md-3"><input id="emSubj" class="form-control form-control-sm" placeholder="Tiêu đề Email" /></div>
+        <div class="col-md-4"><input id="emBody" class="form-control form-control-sm" placeholder="Nội dung văn bản (BodyText)" /></div>
+        <div class="col-md-2"><button type="button" class="btn btn-sm btn-primary w-100" data-em-action="send">Lưu &amp; Gửi</button></div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-3"><i class="bi bi-send-check me-1 text-primary"></i>Lịch sử lô gửi Email (@items.Count) · Người nhận (@details.Count)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>BatchNo</th><th>Tiêu đề</th><th>Mẫu</th><th>Ngày gửi</th><th>Người gửi</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+                @foreach (var x in items)
+                {
+                    <tr>
+                        <td><code>@x.BatchNo</code></td>
+                        <td class="small fw-semibold">@x.Subject</td>
+                        <td class="small">@x.TEmailCode</td>
+                        <td class="small">@x.CreatedDate</td>
+                        <td class="small">@x.SendBy</td>
+                        <td><span class="badge @(x.BatchStatus == "SENT" ? "text-bg-success" : "text-bg-primary")">@x.BatchStatus</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('[data-em-action]');
+    if (!btn) return;
+    const box = document.getElementById('emActionResult');
+    const toEmail = document.getElementById('emTo').value.trim();
+    const subject = document.getElementById('emSubj').value.trim() || 'Thông báo MobileGate';
+    const bodyText = document.getElementById('emBody').value.trim() || 'Nội dung thông báo';
+    try {
+        const res = await fetch('/Email/WA_Email_BatchSendEmail_SaveAndSend', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer gk_demo_mobile' },
+            body: JSON.stringify({
+                GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien',
+                Email_BatchSendEmail: { Subject: subject, BodyText: bodyText, BodyHTML: '<p>' + bodyText + '</p>' },
+                Lst_Email_BatchSendEmailTo: [{ EmailCode: toEmail }]
+            })
+        });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+});
+</script>
+}

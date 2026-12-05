@@ -28,23 +28,26 @@ public class LQDMSController : MgApiControllerBase
         ACPhone = u.ACPhone, ACTimeZone = u.ACTimeZone
     };
 
-    private async Task<IActionResult?> GuardAuthAsync(MgWARQBase rq)
+    private async Task<(IActionResult? Denied, string AuthUser)> GuardAuthAsync(MgWARQBase rq)
     {
         var (token, _, orgId, _) = ExtractHeaders();
-        var (ok, _) = await CheckAuthorizeAsync(token, orgId);
-        if (!ok) return AuthorizeFailedJson();
+        var (ok, authUser) = await CheckAuthorizeAsync(token, orgId);
+        if (!ok) return (AuthorizeFailedJson(), "");
         CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-        return null;
+        return (null, authUser);
     }
 
-    private async Task<IActionResult> ExecEntryAsync(string actionName, MgWARQBase rq, Func<string, Task<object>> run)
+    private Task<IActionResult> ExecEntryAsync(string actionName, MgWARQBase rq, Func<string, Task<object>> run)
+        => ExecEntryAsync(actionName, rq, (tid, _) => run(tid));
+
+    private async Task<IActionResult> ExecEntryAsync(string actionName, MgWARQBase rq, Func<string, string, Task<object>> run)
     {
         var tid = GetNextTId();
         try
         {
-            var denied = await GuardAuthAsync(rq);
+            var (denied, authUser) = await GuardAuthAsync(rq);
             if (denied != null) return denied;
-            var data = await run(tid);
+            var data = await run(tid, authUser);
             return PascalJson(BuildOkEntry(data));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, actionName, tid)); }
@@ -169,16 +172,23 @@ public class LQDMSController : MgApiControllerBase
         return rq;
     }
 
-    private async Task<object> UpsertCustomerAsync(MgRQ_LQDMS_Customer rq, string tid, bool isCreate)
+    private enum CustomerSaveMode { Create, Update, Upsert }
+
+    private async Task<object> UpsertCustomerAsync(MgRQ_LQDMS_Customer rq, string tid, CustomerSaveMode mode)
     {
         var (_, netId, orgId, _) = ExtractHeaders();
         var item = rq.Mst_Customer ?? rq.Lst_Mst_Customer?.FirstOrDefault()
-            ?? throw new MgBizException(isCreate ? MgErr.LQDMS_Mst_Customer_Create : MgErr.LQDMS_Mst_Customer_Update, "Thiếu thông tin Mst_Customer.");
+            ?? throw new MgBizException(mode == CustomerSaveMode.Create ? MgErr.LQDMS_Mst_Customer_Create : MgErr.LQDMS_Mst_Customer_Update, "Thiếu thông tin Mst_Customer.");
         var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? "SYSTEM" : rq.WAUserCode.Trim();
         var now = NowUtcStr();
         var sysCode = string.IsNullOrWhiteSpace(item.CustomerCodeSys) ? await NextSeqAsync("CUSTOMERCODESYS", "CUST") : item.CustomerCodeSys.Trim();
 
         var existing = await Db.MstCustomers.FirstOrDefaultAsync(x => x.CustomerCodeSys == sysCode);
+        if (mode == CustomerSaveMode.Create && existing != null)
+            throw new MgBizException(MgErr.LQDMS_Mst_Customer_Create, $"Khách hàng '{sysCode}' đã tồn tại.");
+        if (mode == CustomerSaveMode.Update && existing == null)
+            throw new MgBizException(MgErr.LQDMS_Mst_Customer_Update, $"Không tìm thấy khách hàng '{sysCode}' để cập nhật.");
+
         if (existing == null)
         {
             item.Id = 0;
@@ -235,10 +245,10 @@ public class LQDMSController : MgApiControllerBase
     { var rq = await ReadRequestOrBoundAsync(objRQ_Mst_Customer); return await ExecEntryAsync(nameof(WA_Mst_Customer_Search), rq, tid => QueryCustomersAsync(rq, tid)); }
 
     [HttpPost] public async Task<IActionResult> WA_Mst_Customer_Update(MgRQ_LQDMS_Customer? objRQ_Mst_Customer, string? strRQ_Mst_Customer, string? WAUserCode)
-    { var rq = await ReadCustReqAsync(objRQ_Mst_Customer, strRQ_Mst_Customer, WAUserCode); return await ExecEntryAsync(nameof(WA_Mst_Customer_Update), rq, tid => UpsertCustomerAsync(rq, tid, false)); }
+    { var rq = await ReadCustReqAsync(objRQ_Mst_Customer, strRQ_Mst_Customer, WAUserCode); return await ExecEntryAsync(nameof(WA_Mst_Customer_Update), rq, tid => UpsertCustomerAsync(rq, tid, CustomerSaveMode.Update)); }
 
     [HttpPost] public async Task<IActionResult> WA_Mst_Customer_LQDMS_Update(MgRQ_LQDMS_Customer? objRQ_Mst_Customer, string? strRQ_Mst_Customer, string? WAUserCode)
-    { var rq = await ReadCustReqAsync(objRQ_Mst_Customer, strRQ_Mst_Customer, WAUserCode); return await ExecEntryAsync(nameof(WA_Mst_Customer_LQDMS_Update), rq, tid => UpsertCustomerAsync(rq, tid, false)); }
+    { var rq = await ReadCustReqAsync(objRQ_Mst_Customer, strRQ_Mst_Customer, WAUserCode); return await ExecEntryAsync(nameof(WA_Mst_Customer_LQDMS_Update), rq, tid => UpsertCustomerAsync(rq, tid, CustomerSaveMode.Update)); }
 
     [HttpPost] public async Task<IActionResult> WA_Mst_Customer_Delete(MgRQ_LQDMS_Customer? objRQ_Mst_Customer, string? strRQ_Mst_Customer, string? WAUserCode)
     { var rq = await ReadCustReqAsync(objRQ_Mst_Customer, strRQ_Mst_Customer, WAUserCode); return await ExecEntryAsync(nameof(WA_Mst_Customer_Delete), rq, tid => DeleteCustomerAsync(rq, tid)); }
@@ -247,13 +257,13 @@ public class LQDMSController : MgApiControllerBase
     { var rq = await ReadCustReqAsync(objRQ_Mst_Customer, strRQ_Mst_Customer, WAUserCode); return await ExecEntryAsync(nameof(WA_Mst_Customer_LQDMS_Delete), rq, tid => DeleteCustomerAsync(rq, tid)); }
 
     [HttpPost] public async Task<IActionResult> WA_Mst_Customer_Create(MgRQ_LQDMS_Customer? objRQ_Mst_Customer, string? strRQ_Mst_Customer, string? WAUserCode)
-    { var rq = await ReadCustReqAsync(objRQ_Mst_Customer, strRQ_Mst_Customer, WAUserCode); return await ExecEntryAsync(nameof(WA_Mst_Customer_Create), rq, tid => UpsertCustomerAsync(rq, tid, true)); }
+    { var rq = await ReadCustReqAsync(objRQ_Mst_Customer, strRQ_Mst_Customer, WAUserCode); return await ExecEntryAsync(nameof(WA_Mst_Customer_Create), rq, tid => UpsertCustomerAsync(rq, tid, CustomerSaveMode.Create)); }
 
     [HttpPost] public async Task<IActionResult> WA_Mst_Customer_LQDMS_Create(MgRQ_LQDMS_Customer? objRQ_Mst_Customer, string? strRQ_Mst_Customer, string? WAUserCode)
-    { var rq = await ReadCustReqAsync(objRQ_Mst_Customer, strRQ_Mst_Customer, WAUserCode); return await ExecEntryAsync(nameof(WA_Mst_Customer_LQDMS_Create), rq, tid => UpsertCustomerAsync(rq, tid, true)); }
+    { var rq = await ReadCustReqAsync(objRQ_Mst_Customer, strRQ_Mst_Customer, WAUserCode); return await ExecEntryAsync(nameof(WA_Mst_Customer_LQDMS_Create), rq, tid => UpsertCustomerAsync(rq, tid, CustomerSaveMode.Create)); }
 
     [HttpPost] public async Task<IActionResult> WA_Mst_Customer_SaveForCustomer(MgRQ_LQDMS_Customer? objRQ_Mst_Customer, string? strRQ_Mst_Customer, string? WAUserCode)
-    { var rq = await ReadCustReqAsync(objRQ_Mst_Customer, strRQ_Mst_Customer, WAUserCode); return await ExecEntryAsync(nameof(WA_Mst_Customer_SaveForCustomer), rq, tid => UpsertCustomerAsync(rq, tid, false)); }
+    { var rq = await ReadCustReqAsync(objRQ_Mst_Customer, strRQ_Mst_Customer, WAUserCode); return await ExecEntryAsync(nameof(WA_Mst_Customer_SaveForCustomer), rq, tid => UpsertCustomerAsync(rq, tid, CustomerSaveMode.Upsert)); }
 
     // ========================================================================
     // 14–24, 60–62, 74. Danh mục người dùng, địa bàn, loại/nhóm/nguồn KH, thuế, lĩnh vực, Seq
@@ -280,12 +290,18 @@ public class LQDMSController : MgApiControllerBase
     public async Task<IActionResult> WA_Sys_User_GetForCurrentUser(MgRQ_LQDMS_Common? objRQ_Sys_User)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_Sys_User);
-        return await ExecEntryAsync(nameof(WA_Sys_User_GetForCurrentUser), rq, async tid =>
+        return await ExecEntryAsync(nameof(WA_Sys_User_GetForCurrentUser), rq, async (tid, authUser) =>
         {
-            var uCode = rq.userCode?.Trim() ?? rq.WAUserCode?.Trim() ?? "";
-            var q = Db.SysUserAccounts.AsNoTracking().AsQueryable();
-            if (!string.IsNullOrWhiteSpace(uCode)) q = q.Where(x => x.UserCode == uCode);
-            var list = (await q.Take(10).ToListAsync()).Select(RedactUser).ToList();
+            var explicitCode = !string.IsNullOrWhiteSpace(rq.userCode) ? rq.userCode.Trim()
+                             : !string.IsNullOrWhiteSpace(rq.WAUserCode) ? rq.WAUserCode.Trim()
+                             : null;
+            var targetUser = explicitCode ?? authUser;
+            if (string.IsNullOrWhiteSpace(targetUser))
+                return new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Sys_User = Array.Empty<SysUserAccount>() };
+
+            var list = (await Db.SysUserAccounts.AsNoTracking()
+                .Where(x => x.UserCode == targetUser || x.EMail == targetUser)
+                .ToListAsync()).Select(RedactUser).ToList();
             return new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Sys_User = list };
         });
     }
@@ -584,6 +600,8 @@ public class LQDMSController : MgApiControllerBase
             var noSys = rq.Ord_OrderSR?.OrderSRNoSys?.Trim() ?? rq.orderNoSys?.Trim() ?? "";
             var row = await Db.OrdOrderSRs.FirstOrDefaultAsync(x => x.OrderSRNoSys == noSys)
                 ?? throw new MgBizException(MgErr.LQDMS_Ord_OrderSR_Get, $"Không tìm thấy đơn hàng '{noSys}'.");
+            if (row.OrderStatus is "APPROVE" or "PAID" or "GENERATED")
+                throw new MgBizException(MgErr.LQDMS_Ord_OrderSR_Save, $"Không thể xóa đơn hàng '{noSys}' ở trạng thái '{row.OrderStatus}'.");
             var dtls = await Db.OrdOrderSRDtls.Where(x => x.OrderSRNoSys == noSys).ToListAsync();
             if (dtls.Count > 0) Db.OrdOrderSRDtls.RemoveRange(dtls);
             Db.OrdOrderSRs.Remove(row);
@@ -593,13 +611,28 @@ public class LQDMSController : MgApiControllerBase
     }
 
     [HttpPost] public Task<IActionResult> WA_Ord_OrderSR_Approve(MgRQ_LQDMS_Common? objRQ_Ord_OrderSR, string? strRQ_Ord_OrderSR)
-        => TransitionOrderSrAsync(objRQ_Ord_OrderSR, strRQ_Ord_OrderSR, nameof(WA_Ord_OrderSR_Approve), MgErr.LQDMS_Ord_OrderSR_Approve, (r, a, n) => { r.OrderStatus = "APPROVE"; r.ApprDTimeUTC = n; r.ApprBy = a; });
+        => TransitionOrderSrAsync(objRQ_Ord_OrderSR, strRQ_Ord_OrderSR, nameof(WA_Ord_OrderSR_Approve), MgErr.LQDMS_Ord_OrderSR_Approve, (r, a, n) =>
+        {
+            if (r.OrderStatus == "CANCEL")
+                throw new MgBizException(MgErr.LQDMS_Ord_OrderSR_Approve, $"Không thể duyệt đơn hàng '{r.OrderSRNoSys}' đã hủy.");
+            r.OrderStatus = "APPROVE"; r.ApprDTimeUTC = n; r.ApprBy = a;
+        });
 
     [HttpPost] public Task<IActionResult> WA_Ord_OrderSR_Cancel(MgRQ_LQDMS_Common? objRQ_Ord_OrderSR, string? strRQ_Ord_OrderSR)
-        => TransitionOrderSrAsync(objRQ_Ord_OrderSR, strRQ_Ord_OrderSR, nameof(WA_Ord_OrderSR_Cancel), MgErr.LQDMS_Ord_OrderSR_Cancel, (r, a, n) => { r.OrderStatus = "CANCEL"; r.CancelDTimeUTC = n; r.CancelBy = a; });
+        => TransitionOrderSrAsync(objRQ_Ord_OrderSR, strRQ_Ord_OrderSR, nameof(WA_Ord_OrderSR_Cancel), MgErr.LQDMS_Ord_OrderSR_Cancel, (r, a, n) =>
+        {
+            if (r.OrderStatus is "PAID" or "GENERATED")
+                throw new MgBizException(MgErr.LQDMS_Ord_OrderSR_Cancel, $"Không thể hủy đơn hàng '{r.OrderSRNoSys}' ở trạng thái '{r.OrderStatus}'.");
+            r.OrderStatus = "CANCEL"; r.CancelDTimeUTC = n; r.CancelBy = a;
+        });
 
     [HttpPost] public Task<IActionResult> WA_Ord_OrderSR_ApprPmt(MgRQ_LQDMS_Common? objRQ_Ord_OrderSR, string? strRQ_Ord_OrderSR)
-        => TransitionOrderSrAsync(objRQ_Ord_OrderSR, strRQ_Ord_OrderSR, nameof(WA_Ord_OrderSR_ApprPmt), MgErr.LQDMS_Ord_OrderSR_ApprPmt, (r, a, n) => { r.OrderStatus = "PAID"; r.ApprDTimeUTC = n; r.ApprBy = a; });
+        => TransitionOrderSrAsync(objRQ_Ord_OrderSR, strRQ_Ord_OrderSR, nameof(WA_Ord_OrderSR_ApprPmt), MgErr.LQDMS_Ord_OrderSR_ApprPmt, (r, a, n) =>
+        {
+            if (r.OrderStatus == "CANCEL")
+                throw new MgBizException(MgErr.LQDMS_Ord_OrderSR_ApprPmt, $"Không thể xác nhận thanh toán đơn hàng '{r.OrderSRNoSys}' đã hủy.");
+            r.OrderStatus = "PAID"; r.ApprDTimeUTC = n; r.ApprBy = a;
+        });
 
     [HttpPost]
     public async Task<IActionResult> WA_Ord_OrderSR_Generate(MgRQ_LQDMS_Common? objRQ_Ord_OrderSR, string? strRQ_Ord_OrderSR, string? mstnnt, string? osinosuser, string? osinosorg, string? inosmstbiztype, string? inosmstbizfield, string? inoslicorder)
@@ -911,6 +944,8 @@ public class LQDMSController : MgApiControllerBase
             var noSys = rq.Pmt_PaymentOrder?.PmtOrdNoSys?.Trim() ?? rq.pmtOrdNoSys?.Trim() ?? "";
             var row = await Db.PmtPaymentOrders.FirstOrDefaultAsync(x => x.PmtOrdNoSys == noSys)
                 ?? throw new MgBizException(MgErr.DMS_Pmt_PaymentOrder_Process, $"Không tìm thấy phiếu thu '{noSys}'.");
+            if (row.PmtStatus == "CANCEL")
+                throw new MgBizException(MgErr.DMS_Pmt_PaymentOrder_Process, $"Không thể duyệt phiếu thu '{noSys}' đã hủy.");
             row.PmtStatus = "APPROVE";
             row.ApprDTimeUTC = NowUtcStr();
             row.ApprBy = string.IsNullOrWhiteSpace(rq.WAUserCode) ? "SYSTEM" : rq.WAUserCode.Trim();
@@ -928,6 +963,8 @@ public class LQDMSController : MgApiControllerBase
             var noSys = rq.Pmt_PaymentOrder?.PmtOrdNoSys?.Trim() ?? rq.pmtOrdNoSys?.Trim() ?? "";
             var row = await Db.PmtPaymentOrders.FirstOrDefaultAsync(x => x.PmtOrdNoSys == noSys)
                 ?? throw new MgBizException(MgErr.DMS_Pmt_PaymentOrder_Process, $"Không tìm thấy phiếu thu '{noSys}'.");
+            if (row.PmtStatus == "APPROVE")
+                throw new MgBizException(MgErr.DMS_Pmt_PaymentOrder_Process, $"Không thể hủy phiếu thu '{noSys}' đã duyệt.");
             row.PmtStatus = "CANCEL";
             row.CancelDTimeUTC = NowUtcStr();
             row.CancelBy = string.IsNullOrWhiteSpace(rq.WAUserCode) ? "SYSTEM" : rq.WAUserCode.Trim();
@@ -1045,6 +1082,8 @@ public class LQDMSController : MgApiControllerBase
             var code = rq.Mst_Customer_Potential?.DealCode?.Trim() ?? rq.dealCode?.Trim() ?? "";
             var row = await Db.MstCustomerPotentials.FirstOrDefaultAsync(x => x.DealCode == code)
                 ?? throw new MgBizException(MgErr.LQDMS_Mst_Customer_Potential_Get, $"Không tìm thấy cơ hội '{code}'.");
+            if (row.DealStatus is "CONFIRMED" or "CLOSED")
+                throw new MgBizException(MgErr.LQDMS_Mst_Customer_Potential_Save, $"Không thể xóa cơ hội '{code}' ở trạng thái '{row.DealStatus}'.");
             var dtls = await Db.MstCustomerPotentialDtls.Where(x => x.DealCode == code).ToListAsync();
             if (dtls.Count > 0) Db.MstCustomerPotentialDtls.RemoveRange(dtls);
             Db.MstCustomerPotentials.Remove(row);
@@ -1054,13 +1093,28 @@ public class LQDMSController : MgApiControllerBase
     }
 
     [HttpPost] public Task<IActionResult> WA_Mst_Customer_Potential_Confirmed(MgRQ_LQDMS_Common? objRQ_Mst_Customer_Potential, string? strRQ_Mst_Customer_Potential)
-        => TransitionPotentialAsync(objRQ_Mst_Customer_Potential, strRQ_Mst_Customer_Potential, nameof(WA_Mst_Customer_Potential_Confirmed), MgErr.LQDMS_Mst_Customer_Potential_Confirmed, (r, a, n) => { r.DealStatus = "CONFIRMED"; r.ConfirmedDtimeUTC = n; r.ConfirmedBy = a; });
+        => TransitionPotentialAsync(objRQ_Mst_Customer_Potential, strRQ_Mst_Customer_Potential, nameof(WA_Mst_Customer_Potential_Confirmed), MgErr.LQDMS_Mst_Customer_Potential_Confirmed, (r, a, n) =>
+        {
+            if (r.DealStatus is "CLOSED" or "REJECTED")
+                throw new MgBizException(MgErr.LQDMS_Mst_Customer_Potential_Confirmed, $"Không thể xác nhận cơ hội '{r.DealCode}' đang ở trạng thái '{r.DealStatus}'.");
+            r.DealStatus = "CONFIRMED"; r.ConfirmedDtimeUTC = n; r.ConfirmedBy = a;
+        });
 
     [HttpPost] public Task<IActionResult> WA_Mst_Customer_Potential_Rejected(MgRQ_LQDMS_Common? objRQ_Mst_Customer_Potential, string? strRQ_Mst_Customer_Potential)
-        => TransitionPotentialAsync(objRQ_Mst_Customer_Potential, strRQ_Mst_Customer_Potential, nameof(WA_Mst_Customer_Potential_Rejected), MgErr.LQDMS_Mst_Customer_Potential_Rejected, (r, a, n) => { r.DealStatus = "REJECTED"; r.RejectedDTimeUTC = n; r.RejectedBy = a; });
+        => TransitionPotentialAsync(objRQ_Mst_Customer_Potential, strRQ_Mst_Customer_Potential, nameof(WA_Mst_Customer_Potential_Rejected), MgErr.LQDMS_Mst_Customer_Potential_Rejected, (r, a, n) =>
+        {
+            if (r.DealStatus is "CLOSED" or "REJECTED")
+                throw new MgBizException(MgErr.LQDMS_Mst_Customer_Potential_Rejected, $"Không thể từ chối cơ hội '{r.DealCode}' đang ở trạng thái '{r.DealStatus}'.");
+            r.DealStatus = "REJECTED"; r.RejectedDTimeUTC = n; r.RejectedBy = a;
+        });
 
     [HttpPost] public Task<IActionResult> WA_Mst_Customer_Potential_Closed(MgRQ_LQDMS_Common? objRQ_Mst_Customer_Potential, string? strRQ_Mst_Customer_Potential)
-        => TransitionPotentialAsync(objRQ_Mst_Customer_Potential, strRQ_Mst_Customer_Potential, nameof(WA_Mst_Customer_Potential_Closed), MgErr.LQDMS_Mst_Customer_Potential_Closed, (r, a, n) => { r.DealStatus = "CLOSED"; r.ClosedDTimeUTC = n; r.ClosedBy = a; });
+        => TransitionPotentialAsync(objRQ_Mst_Customer_Potential, strRQ_Mst_Customer_Potential, nameof(WA_Mst_Customer_Potential_Closed), MgErr.LQDMS_Mst_Customer_Potential_Closed, (r, a, n) =>
+        {
+            if (r.DealStatus is "CLOSED" or "REJECTED")
+                throw new MgBizException(MgErr.LQDMS_Mst_Customer_Potential_Closed, $"Không thể đóng cơ hội '{r.DealCode}' đang ở trạng thái '{r.DealStatus}'.");
+            r.DealStatus = "CLOSED"; r.ClosedDTimeUTC = n; r.ClosedBy = a;
+        });
 
     // ========================================================================
     // 70–73. Prm_Promotion & PromotionMainType / PromotionPrmType

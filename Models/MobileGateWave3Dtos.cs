@@ -206,6 +206,7 @@ public class MgRQ_Mst_Brand : MgWARQBase
 {
     public string? Rt_Cols_Mst_Brand { get; set; }
     public MstBrand? Mst_Brand { get; set; }
+    public List<MstBrand>? Lst_Mst_Brand { get; set; }
     public string? brandCode { get; set; }
     public string? brandKeyword { get; set; }
 }

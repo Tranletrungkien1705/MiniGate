@@ -358,6 +358,48 @@ public static class MgErr
     public const string LQDMS_Mst_GovIDType_Get = "ErridNTVAN.WAS_Mst_GovIDType_Get";
     public const string LQDMS_Mst_GovTaxID_Get = "ErridNTVAN.WAS_Mst_GovTaxID_Get";
     public const string LQDMS_iNOS_Mst_BizField_Get = "ErridNTVAN.WAS_iNOS_Mst_BizField_Get";
+
+    // Wave 7: MstBrand, MstColumnConfig, MstCountry, Common, Email, INOS, Msg (Error.idN.TVAN.cs, Error.DMS.Chain.cs, Error.idN.InBrand.cs, Error.idN.TVANMasterServer.cs)
+    public const string Mst_Brand_Get = "ErridNTVAN.WAS_Mst_Brand_Get";
+    public const string Mst_Brand_Create = "ErridNTVAN.WAS_Mst_Brand_Create";
+    public const string Mst_Brand_Update = "ErridNTVAN.WAS_Mst_Brand_Update";
+    public const string Mst_Brand_Delete = "ErridNTVAN.WAS_Mst_Brand_Delete";
+    public const string Mst_Brand_NotFound = "ErridNTVAN.Mst_Brand_CheckDB_BrandCodeNotFound";
+    public const string Mst_Brand_Exist = "ErridNTVAN.Mst_Brand_CheckDB_BrandCodeExist";
+    public const string Mst_Brand_InvalidCode = "ErridNTVAN.Mst_Brand_Create_InvalidBrandCode";
+    public const string Mst_Brand_InvalidName_Create = "ErridNTVAN.Mst_Brand_Create_InvalidBrandName";
+    public const string Mst_Brand_InvalidName_Update = "ErridNTVAN.Mst_Brand_Update_InvalidBrandName";
+
+    public const string Mst_ColumnConfig_Get = "ErridNTVAN.WAS_Mst_ColumnConfig_Get";
+    public const string Mst_ColumnConfig_Create = "ErridNTVAN.WAS_Mst_ColumnConfig_Create";
+    public const string Mst_ColumnConfig_Update = "ErridNTVAN.WAS_Mst_ColumnConfig_Update";
+    public const string Mst_ColumnConfig_Delete = "ErridNTVAN.WAS_Mst_ColumnConfig_Delete";
+    public const string Mst_ColumnConfig_NotFound = "ErridNTVAN.Mst_ColumnConfig_CheckDB_ColumnConfigNotFound";
+    public const string Mst_ColumnConfig_Exist = "ErridNTVAN.Mst_ColumnConfig_CheckDB_ColumnConfigExist";
+    public const string Mst_ColumnConfig_InvalidTableName = "ErridNTVAN.Mst_ColumnConfig_Create_InvalidTableName";
+    public const string Mst_ColumnConfig_InvalidColumnName = "ErridNTVAN.Mst_ColumnConfig_Create_InvalidColumnName";
+    public const string Mst_ColumnConfig_Update_InvalidTableName = "ErridNTVAN.Mst_ColumnConfig_Update_InvalidTableName";
+
+    public const string Mst_Country_Get = "ErridNTVAN.WAS_Mst_Country_Get";
+    public const string Mst_Country_Create = "ErridNTVAN.WAS_Mst_Country_Create";
+    public const string Mst_Country_Update = "ErridNTVAN.WAS_Mst_Country_Update";
+    public const string Mst_Country_Delete = "ErridNTVAN.WAS_Mst_Country_Delete";
+    public const string Mst_Country_NotFound = "ErridNTVAN.Mst_Country_CheckDB_CountryNotFound";
+    public const string Mst_Country_Exist = "ErridNTVAN.Mst_Country_CheckDB_CountryExist";
+    public const string Mst_Country_InvalidCode = "ErridNTVAN.Mst_Country_Create_InvalidCountryCode";
+    public const string Mst_Country_InvalidName_Create = "ErridNTVAN.Mst_Country_Create_InvalidCountryName";
+    public const string Mst_Country_InvalidName_Update = "ErridNTVAN.Mst_Country_Update_InvalidCountryName";
+
+    public const string Common_GetDTime = "ErridN.MobileGate.WAS_Cm_GetDTime";
+
+    public const string Email_BatchSendEmail_SaveAndSend = "ErridNTVAN.WAS_Email_BatchSendEmail_SaveAndSend";
+    public const string Email_BatchSendEmail_MstSv_Inos_User_Send = "ErridNTVAN.WAS_Email_BatchSendEmail_MstSv_Inos_User_Send";
+    public const string Email_BatchSendEmail_ToNotFound = "ErridNTVAN.Email_BatchSendEmail_SaveX_Input_Email_BatchSendEmailToTblNotFound";
+    public const string Email_BatchSendEmail_ToInvalid = "ErridNTVAN.Email_BatchSendEmail_SaveX_Input_Email_BatchSendEmailToTblInvalid";
+
+    public const string Inos_LicService_GetCurrentUserSolutions = "ErridNTVAN.Inos_LicService_GetCurrentUserSolutions";
+    public const string Inos_UpdateNotificationStatus = "ErroriNOS.WAS_Inos_UpdateNotificationStatus";
+    public const string Inos_GetOrg = "ErridNTVAN.WAS_Inos_GetOrg";
 }
 
 /// <summary>Port 1:1 ServiceResult&lt;T&gt; từ ApiControllerBase.cs (SysUser/SysModules/RptSvSysUser/Seq).</summary>

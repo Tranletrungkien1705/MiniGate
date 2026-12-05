@@ -1619,6 +1619,101 @@ public static class Seeder
             });
         }
 
+        // Wave 7 seeds (idempotent)
+        if (!await db.MstColumnConfigs.AnyAsync())
+        {
+            db.MstColumnConfigs.AddRange(
+                new MstColumnConfig { AutoId = 1, TableName = "Mst_Product", ColumnName = "ProductCode", ColumnFormat = "UPPER", ColumnDesc = "Mã hàng hóa chuẩn", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstColumnConfig { AutoId = 2, TableName = "Invoice_Invoice", ColumnName = "TotalValPmt", ColumnFormat = "#,##0", ColumnDesc = "Tổng tiền thanh toán", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.MstCountries.AnyAsync())
+        {
+            db.MstCountries.AddRange(
+                new MstCountry { CountryCode = "VN", NetworkID = netId, CountryName = "Việt Nam", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstCountry { CountryCode = "JP", NetworkID = netId, CountryName = "Nhật Bản", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstCountry { CountryCode = "KR", NetworkID = netId, CountryName = "Hàn Quốc", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.EmailBatchSendEmails.AnyAsync())
+        {
+            db.EmailBatchSendEmails.Add(new EmailBatchSendEmail
+            {
+                BatchNo = "EMAIL20260001", NetworkID = netId, ConfigCode = "SMTP_DEFAULT", TEmailCode = "TPL_NOTIFY",
+                Subject = "Thông báo phát hành hóa đơn điện tử", BodyText = "Kính gửi Quý khách hàng, hóa đơn đã được phát hành.",
+                BodyHTML = "<p>Kính gửi Quý khách hàng, hóa đơn đã được phát hành.</p>",
+                CreatedDate = DateTime.UtcNow.ToString("yyyy-MM-dd"), EffectDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+                SendBy = "SYSTEM", DealerCode = "ROOT", BatchStatus = "APPROVE", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+            db.EmailBatchSendEmailDtls.Add(new EmailBatchSendEmailDtl
+            {
+                BatchNo = "EMAIL20260001", RecipientType = "TO", EmailCode = "customer@idocnet.com", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.MgUploadedFiles.AnyAsync())
+        {
+            db.MgUploadedFiles.Add(new MgUploadedFile
+            {
+                FolderUpload = "UploadedFiles", FileName = "huong_dan_mobilegate.pdf",
+                RelativePath = "UploadedFiles/2026-01-01/huong_dan_mobilegate.pdf", FileSize = 1024,
+                Status = "ACTIVE", OrgID = orgStr, NetworkID = netId, LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.InosNotifications.AnyAsync())
+        {
+            db.InosNotifications.AddRange(
+                new InosNotification
+                {
+                    NotificationId = 1001, NetworkId = 1001, SolutionCode = "QINVOICE", TypeCode = "INVOICE_ISSUED", SubType = "TT78",
+                    UserId = 1001, Detail = "Hóa đơn C26TAA-0000120 đã phát hành thành công", Action = "/InvoiceInvoice",
+                    SendUserId = 1, Status = "Unread", EmailStatus = "Sent", FirebaseStatus = "Sent", CreateDTime = DateTime.UtcNow.ToString("dd/MM/yyyy HH:mm"), OrgID = orgStr
+                },
+                new InosNotification
+                {
+                    NotificationId = 1002, NetworkId = 1001, SolutionCode = "LQDMS", TypeCode = "ORDER_APPROVED", SubType = "SR",
+                    UserId = 1001, Detail = "Đơn hàng SR20260001 đã được phê duyệt", Action = "/LQDMS",
+                    SendUserId = 1, Status = "Read", EmailStatus = "None", FirebaseStatus = "Sent", CreateDTime = DateTime.UtcNow.ToString("dd/MM/yyyy HH:mm"), OrgID = orgStr
+                }
+            );
+        }
+
+        if (!await db.InosPermissions.AnyAsync())
+        {
+            db.InosPermissions.AddRange(
+                new InosPermission { Code = "INVOICE_ISSUE", Description = "Phát hành hóa đơn điện tử", Type = "FUNCTION", Role = "Admin", UserId = 1001, OrgID = orgStr, FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new InosPermission { Code = "DMS_ORDER_APPROVE", Description = "Phê duyệt đơn hàng DMS", Type = "FUNCTION", Role = "Admin", UserId = 1001, OrgID = orgStr, FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new InosPermission { Code = "MSG_CHAT_HOST", Description = "Quản trị phòng chat nội bộ", Type = "FUNCTION", Role = "Owner", UserId = 1001, OrgID = orgStr, FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.MsgSessions.AnyAsync())
+        {
+            var hm = DateTime.UtcNow.ToString("HH:mm");
+            var ymd = DateTime.UtcNow.ToString("yyyy-MM-dd");
+            db.MsgSessions.Add(new MsgSession
+            {
+                SessionId = 2001, ContactId = 1001, Title = "Nhóm triển khai MobileGate V10",
+                Summary = "Chào mừng đến với kênh trao đổi nội bộ", UserListJson = "[1001,1002]",
+                Type = "Group", ViewStatus = "Normal", IsHost = true, ReadIdx = 1, UnreadCount = 0,
+                LastMessageTime = nowUtc, Time = hm, OrgID = orgStr, CreateDTime = nowUtc, CreateBy = "kien"
+            });
+            db.MsgMessages.Add(new MsgMessage
+            {
+                SessionId = 2001, Idx = 1, Detail = "Chào mừng đến với kênh trao đổi nội bộ MobileGate!",
+                Activ = "Normal", Status = "Normal", IsPinned = true, UserId = 1001, UserFullName = "Kien Nguyen",
+                UserEmail = "kien@idocnet.com", Date = ymd, Time = hm, CreateDTime = nowUtc, OrgID = orgStr
+            });
+            db.MsgAttachments.Add(new MsgAttachment
+            {
+                AttachmentId = "ATT_MSG_001", SessionId = 2001, Url = "/UploadedFiles/msg/spec_v10.pdf",
+                FileName = "spec_v10.pdf", Name = "spec_v10.pdf", FileSize = 2048, OrgID = orgStr, CreateDTime = nowUtc, CreateBy = "kien"
+            });
+        }
+
         await db.SaveChangesAsync();
     }
 }
