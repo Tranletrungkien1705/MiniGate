@@ -1,0 +1,114 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "SysModules Phân hệ Chức năng (8 API)";
+    var modules = ViewBag.Modules as List<SysModules> ?? new();
+    var solutions = ViewBag.Solutions as List<SysSolution> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+    var flagRptSv = (string)(ViewBag.FlagRptSv ?? "");
+}
+<!-- port 1:1 SysModulesController.cs — SysModules -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">SysModules — Phân hệ Hệ thống &amp; ReportServer <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle ms-2" style="font-size:11px">port 1:1 SysModulesController.cs — SysModules</span></h1>
+        <div class="text-muted small">8 action POST chuẩn SysModulesController (Sys_Modules Get/Create/Update/Delete &amp; RptSv_Sys_Modules Get/Create/Update/Delete).</div>
+    </div>
+</div>
+
+<div id="smActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/SysModules" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">Mã / Tên module / Giải pháp</label>
+            <input type="text" name="q" value="@q" class="form-control form-control-sm" placeholder="MOD_..., QINVOICE..." />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Nhóm module</label>
+            <select name="flagRptSv" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="0" selected="@(flagRptSv == "0" ? "selected" : null)">Hệ thống lõi (0)</option>
+                <option value="1" selected="@(flagRptSv == "1" ? "selected" : null)">ReportServer (1)</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Lọc</button>
+            <a href="/SysModules" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-plus-square text-primary me-1"></i>Tạo Module mới (WA_Sys_Modules_Create)</div>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><input id="smCode" class="form-control form-control-sm" placeholder="ModuleCode (vd: MOD_CRM)" /></div>
+        <div class="col-md-4"><input id="smName" class="form-control form-control-sm" placeholder="Tên module" /></div>
+        <div class="col-md-2"><input id="smSol" class="form-control form-control-sm" placeholder="SolutionCode" value="@(solutions.FirstOrDefault()?.SolutionCode ?? "QINVOICE")" /></div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-primary flex-grow-1" data-sm-action="create-core">Tạo Core</button>
+            <button type="button" class="btn btn-sm btn-outline-info flex-grow-1" data-sm-action="create-rpt">Tạo RptSv</button>
+        </div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-3"><i class="bi bi-grid-3x3-gap me-1 text-primary"></i>Danh sách Phân hệ (@modules.Count)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>ModuleCode</th><th>Tên module</th><th>Giải pháp</th><th>Loại</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var m in modules)
+                {
+                    var delUrl = m.FlagRptSv == "1" ? "/SysModules/WA_RptSv_Sys_Modules_Delete" : "/SysModules/WA_Sys_Modules_Delete";
+                    <tr>
+                        <td><code>@m.ModuleCode</code></td>
+                        <td class="small"><strong>@m.ModuleName</strong><div class="text-muted">@m.Description</div></td>
+                        <td class="small"><code>@m.SolutionCode</code></td>
+                        <td><span class="badge @(m.FlagRptSv == "1" ? "text-bg-info" : "text-bg-light border")">@(m.FlagRptSv == "1" ? "RptSv" : "Core")</span></td>
+                        <td><span class="badge @(m.FlagActive == "1" ? "text-bg-success" : "text-bg-secondary")">@(m.FlagActive == "1" ? "ACTIVE" : "OFF")</span></td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-sm-post="@delUrl" data-sm-code="@m.ModuleCode">Ngừng</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function smPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('smActionResult');
+    const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien' }, payload || {});
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+document.addEventListener('click', (ev) => {
+    const actBtn = ev.target.closest('[data-sm-action]');
+    if (actBtn) {
+        const code = document.getElementById('smCode').value.trim();
+        const name = document.getElementById('smName').value.trim() || code;
+        const sol = document.getElementById('smSol').value.trim() || 'QINVOICE';
+        const url = actBtn.dataset.smAction === 'create-rpt' ? '/SysModules/WA_RptSv_Sys_Modules_Create' : '/SysModules/WA_Sys_Modules_Create';
+        smPost(url, { Sys_Modules: { ModuleCode: code, ModuleName: name, SolutionCode: sol } }, true);
+        return;
+    }
+    const postBtn = ev.target.closest('[data-sm-post]');
+    if (!postBtn) return;
+    smPost(postBtn.dataset.smPost, { Sys_Modules: { ModuleCode: postBtn.dataset.smCode } }, true);
+});
+</script>
+}

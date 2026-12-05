@@ -105,7 +105,86 @@ public static class MgErr
     public const string IGoss_ShortcutDelete = "ErrorIGoss.WAS_iGoss_ShortcutDelete";
     public const string IGoss_ShortcutGet = "ErrorIGoss.WAS_iGoss_ShortcutGet";
     public const string IGoss_ShortcutGetAll = "ErrorIGoss.WAS_iGoss_ShortcutGetAll";
-    public const string IGoss_Common = "ErrorIGoss.WAS_iGoss_Common";
+    public const string IGoss_Common = "ErridN.MobileGate.WAS_Inos_GetUser";
+
+    // Wave 4: QinvoiceController errors (Error.idN.TVAN.cs & Error.DMS.Chain.cs)
+    public const string Qinvoice_Invoice_Get = "ErridNTVAN.WAS_Mobigate_Invoice_Invoice_Get";
+    public const string Qinvoice_Invoice_NotFound = "ErridNTVAN.Invoice_Invoice_CheckDB_InvoiceNotFound";
+    public const string Qinvoice_Invoice_Save = "ErridNTVAN.WAS_MobileGate_Invoice_Invoice_Save";
+    public const string Qinvoice_Invoice_AllocatedInv = "ErridNTVAN.WAS_MobileGate_Invoice_Invoice_AllocatedInv";
+    public const string Qinvoice_Invoice_AllocatedInv_NotAllow = "ErridNTVAN.Invoice_Invoice_AllocatedInv_NotAllowAllocatedInv";
+    public const string Qinvoice_Invoice_Cancel = "ErridNTVAN.WAS_MobileGate_Invoice_Invoice_Cancel";
+    public const string Qinvoice_Invoice_Issued = "ErridNTVAN.WAS_MobileGate_Invoice_Invoice_Issued";
+    public const string Qinvoice_Mst_NNT_Get = "ErridNTVAN.WAS_Mst_NNT_Get";
+    public const string Qinvoice_Mst_InvoiceType_Get = "ErridNTVAN.WAS_Mst_InvoiceType_Get";
+    public const string Qinvoice_Rpt_Dashboard = "ErridNTVAN.WAS_Rpt_InvoiceForDashboard";
+    public const string Qinvoice_Sys_User_GetCurrent = "ErridNTVAN.Qinvoice_WAS_Sys_User_GetForCurrentUser";
+    public const string Qinvoice_InvoiceInput_Get = "ErridNTVAN.WAS_Mobigate_Invoice_InvoiceInput_Get";
+    public const string Qinvoice_MstSv_Sys_User_Login = "ErridNTVAN.Qinvoice_WA_MstSv_Sys_User_Login";
+
+    // Wave 4: ApprovalsController errors (Error.Approvals.cs)
+    public const string Apprv_Approval_Get = "ErrorAppr.WAS_MobiGate_Apprv_Approval_Get";
+    public const string Apprv_Approval_Save = "ErrorAppr.WAS_MobiGate_Apprv_Approval_Save";
+    public const string Apprv_WorkFlowUser_Approve = "ErrorAppr.WAS_MobiGate_Apprv_ApprovalWorkFlowUserWorkFlowUser_Approve";
+    public const string Apprv_Mst_Template_Get = "ErrorAppr.WAS_MobiGate_Mst_Template_Get";
+    public const string Apprv_Seq_Common_GetMulti = "ErrorAppr.Approvals_Seq_Common_GetMulti";
+    public const string Apprv_Mst_DataType_Get = "ErrorAppr.WAS_MobiGate_Mst_DataType_Get";
+    public const string Apprv_Mst_ApprovalType_Get = "ErrorAppr.WAS_MobiGate_Mst_ApprovalType_Get";
+    public const string Apprv_Sys_User_Get = "ErrorAppr.WAS_MobiGate_Sys_User_Get";
+
+    // Wave 4: SysUserController errors (Error.DMS.Chain.cs & Error.DMS.Chain.Bank.cs & Error.idN.TVAN.cs)
+    public const string Sys_User_Login = "ErridNTVAN.WAS_Sys_User_Login";
+    public const string Sys_User_Login_InvalidPassword = "ErridNTVANBank.Sys_User_Login_InvalidPassword";
+    public const string Sys_User_UserCodeNotFound = "ErridNTVANBank.Sys_User_CheckDB_UserCodeNotFound";
+    public const string Sys_User_UserCodeExist = "ErridNTVANBank.Sys_User_CheckDB_UserCodeExist";
+    public const string Sys_User_FlagActiveNotMatched = "ErridNTVANBank.Sys_User_CheckDB_FlagActiveNotMatched";
+    public const string Sys_User_RefreshToken = "ErridNTVAN.WAS_Sys_User_RefreshToken";
+    public const string Sys_User_Get = "ErridNTVAN.WAS_Sys_User_Get";
+    public const string Sys_User_GetForCurrentUser = "ErridNTVAN.WAS_Sys_User_GetForCurrentUser";
+    public const string Sys_User_ChangePassword = "ErridNTVAN.WAS_Sys_User_ChangePassword";
+    public const string Sys_User_ChangePassword_InvalidOld = "ErridNTVANBank.Sys_User_ChangePassword_InvalidPasswordOld";
+    public const string Sys_User_Create = "ErridNTVAN.WAS_Sys_User_Create";
+    public const string Sys_User_Create_InvalidUserCode = "ErridNTVANBank.Sys_User_Create_InvalidUserCode";
+    public const string Sys_User_Activate = "ErridNTVAN.WAS_Sys_User_Activate";
+    public const string Sys_User_Update = "ErridNTVAN.WAS_Sys_User_Update";
+    public const string Sys_User_Delete = "ErridNTVAN.WAS_Sys_User_Delete";
+
+    // Wave 4: SysModulesController errors (Error.DMS.Chain.cs)
+    public const string Sys_Modules_Get = "ErridNTVAN.WAS_Sys_Modules_Get";
+    public const string Sys_Modules_Create = "ErridNTVAN.WAS_Sys_Modules_Create";
+    public const string Sys_Modules_Update = "ErridNTVAN.WAS_Sys_Modules_Update";
+    public const string Sys_Modules_Delete = "ErridNTVAN.WAS_Sys_Modules_Delete";
+    public const string RptSv_Sys_Modules_Create = "ErridNTVAN.WAS_RptSv_Sys_Modules_Create";
+    public const string RptSv_Sys_Modules_Update = "ErridNTVAN.WAS_RptSv_Sys_Modules_Update";
+    public const string RptSv_Sys_Modules_Delete = "ErridNTVAN.WAS_RptSv_Sys_Modules_Delete";
+
+    // Wave 4: RptSvSysUserController errors (Error.idN.TVANReportServer.cs)
+    public const string RptSv_Sys_User_Login = "ErridNTVAN.WAS_RptSv_Sys_User_Login";
+    public const string RptSv_Sys_User_Login_InvalidPassword = "ErridNTVAN.RptSv_Sys_User_Login_InvalidPassword";
+    public const string RptSv_Sys_User_Get = "ErridNTVAN.WAS_RptSv_Sys_User_Get";
+    public const string RptSv_Sys_User_GetForCurrentUser = "ErridNTVAN.WAS_RptSv_Sys_User_GetForCurrentUser";
+    public const string RptSv_Sys_User_ChangePassword = "ErridNTVAN.WAS_RptSv_Sys_User_ChangePassword";
+    public const string RptSv_Sys_User_Create = "ErridNTVAN.WAS_RptSv_Sys_User_Create";
+    public const string RptSv_Sys_User_Create_InvalidUserCode = "ErridNTVAN.RptSv_Sys_User_Create_InvalidUserCode";
+    public const string RptSv_Sys_User_Update = "ErridNTVAN.WAS_RptSv_Sys_User_Update";
+    public const string RptSv_Sys_User_Delete = "ErridNTVAN.WAS_RptSv_Sys_User_Delete";
+    public const string Rpt_RptSvSysUserSummary_01 = "ErridNTVAN.Rpt_RptSvSysUserSummary_01";
+
+    // Wave 4: SeqController errors (Error.idN.TVAN.cs & Error.DMS.Chain.cs & Error.DMS.Chain.Bank.cs)
+    public const string Seq_Common_Get_TranNo = "ErridN.MobileGate.WAS_Seq_Common_Get_TranNo";
+    public const string Seq_TCTTranNo_Get = "ErridN.MobileGate.WAS_Seq_TCTTranNo_Get";
+    public const string Seq_Common_Get = "ErridN.MobileGate.WAS_Seq_Common_Get";
+    public const string Seq_Common_MyGet_InvalidSequenceType = "ErridN.MobileGate.Seq_Common_MyGet_InvalidSequenceType";
+    public const string Seq_InvoiceCode_Get = "ErridN.MobileGate.WAS_Seq_InvoiceCode_Get";
+    public const string Seq_FormNo_Get = "ErridN.MobileGate.WAS_Seq_FormNo_Get";
+}
+
+/// <summary>Port 1:1 ServiceResult&lt;T&gt; từ ApiControllerBase.cs (SysUser/SysModules/RptSvSysUser/Seq).</summary>
+public class MgServiceResult<T>
+{
+    public bool Success { get; set; }
+    public T? Data { get; set; }
+    public object? Exception { get; set; }
 }
 
 /// <summary>Port 1:1 JsonResult.cs — FieldError.</summary>

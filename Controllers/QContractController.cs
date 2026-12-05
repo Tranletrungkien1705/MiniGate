@@ -147,6 +147,8 @@ public class QContractController : MgApiControllerBase
             if (rq.FlagIsDelete == "1")
             {
                 if (existing == null) throw new MgBizException(MgErr.QContract_Contract_Get, $"Không tìm thấy hợp đồng '{code}'.");
+                if (existing.ContractStatus is "APPROVED" or "SIGNED" or "FINISHED")
+                    throw new MgBizException(MgErr.QContract_Contract_Save, $"Hợp đồng '{code}' ở trạng thái '{existing.ContractStatus}', không thể xóa.");
                 existing.FlagActive = "0"; existing.ContractStatus = "CANCEL"; existing.CancelDTimeUTC = now;
                 existing.LogLUDTimeUTC = now; existing.LogLUBy = actor;
                 Db.ContractContractHistActions.Add(new ContractContractHistAction
@@ -161,6 +163,8 @@ public class QContractController : MgApiControllerBase
 
             if (existing != null)
             {
+                if (existing.ContractStatus is "APPROVED" or "SIGNED" or "FINISHED")
+                    throw new MgBizException(MgErr.QContract_Contract_Save, $"Hợp đồng '{code}' ở trạng thái '{existing.ContractStatus}', không thể chỉnh sửa.");
                 if (!string.IsNullOrWhiteSpace(hdr.ContractNo)) existing.ContractNo = hdr.ContractNo;
                 if (!string.IsNullOrWhiteSpace(hdr.ContractName)) existing.ContractName = hdr.ContractName;
                 if (!string.IsNullOrWhiteSpace(hdr.ContractType)) existing.ContractType = hdr.ContractType;
@@ -173,14 +177,18 @@ public class QContractController : MgApiControllerBase
                 existing.LUDTimeUTC = now; existing.LUBy = actor; existing.LogLUDTimeUTC = now; existing.LogLUBy = actor;
                 hdr = existing;
 
-                Db.ContractContractDtls.RemoveRange(Db.ContractContractDtls.Where(x => x.ContractCode == code));
-                Db.ContractContractParties.RemoveRange(Db.ContractContractParties.Where(x => x.ContractCode == code));
-                Db.ContractCheckers.RemoveRange(Db.ContractCheckers.Where(x => x.ContractCode == code));
-                Db.ContractContractFiles.RemoveRange(Db.ContractContractFiles.Where(x => x.ContractCode == code));
+                if (rq.Lst_Contract_ContractDtl != null)
+                    Db.ContractContractDtls.RemoveRange(Db.ContractContractDtls.Where(x => x.ContractCode == code));
+                if (rq.Lst_Contract_ContractParty != null)
+                    Db.ContractContractParties.RemoveRange(Db.ContractContractParties.Where(x => x.ContractCode == code));
+                if (rq.Lst_Contract_Checker != null)
+                    Db.ContractCheckers.RemoveRange(Db.ContractCheckers.Where(x => x.ContractCode == code));
+                if (rq.Lst_Contract_ContractFiles != null)
+                    Db.ContractContractFiles.RemoveRange(Db.ContractContractFiles.Where(x => x.ContractCode == code));
             }
             else
             {
-                hdr.Id = 0; hdr.ContractCode = code; hdr.NetworkID = netId; hdr.FlagActive = "1";
+                hdr.Id = 0; hdr.ContractCode = code; hdr.NetworkID = netId; hdr.OrgID = orgId; hdr.FlagActive = "1";
                 if (string.IsNullOrWhiteSpace(hdr.ContractStatus)) hdr.ContractStatus = "WAITCHECK";
                 if (string.IsNullOrWhiteSpace(hdr.CurrencyCode)) hdr.CurrencyCode = "VND";
                 if (hdr.CurrencyRate <= 0) hdr.CurrencyRate = 1;
@@ -270,6 +278,8 @@ public class QContractController : MgApiControllerBase
             var ucode = string.IsNullOrWhiteSpace(checkerReq.UserCode) ? user : checkerReq.UserCode.Trim();
             var contract = await Db.ContractContracts.FirstOrDefaultAsync(x => x.ContractCode == code)
                 ?? throw new MgBizException(MgErr.QContract_Checker_Accept, $"Không tìm thấy hợp đồng '{code}'.");
+            if (contract.ContractStatus is "CANCEL" or "SIGNED" or "FINISHED")
+                throw new MgBizException(MgErr.QContract_Checker_Accept, $"Hợp đồng '{code}' ở trạng thái '{contract.ContractStatus}', không thể duyệt kiểm tra.");
 
             var checkers = await Db.ContractCheckers.Where(x => x.ContractCode == code && x.FlagActive == "1").OrderBy(x => x.Idx).ToListAsync();
             var target = checkers.FirstOrDefault(x => x.UserCode == ucode)
@@ -565,7 +575,7 @@ public class QContractController : MgApiControllerBase
                     throw new MgBizException(MgErr.QContract_ESign, $"Không tìm thấy hợp đồng '{code}' để ký số.");
                 contract = new ContractContract
                 {
-                    ContractCode = code, NetworkID = netId, ContractNo = string.IsNullOrEmpty(S(m.ContractNo)) ? code : S(m.ContractNo),
+                    ContractCode = code, NetworkID = netId, OrgID = orgId, ContractNo = string.IsNullOrEmpty(S(m.ContractNo)) ? code : S(m.ContractNo),
                     ContractName = S(m.ContractName), ContractType = string.IsNullOrEmpty(S(m.ContractType)) ? "SALES" : S(m.ContractType),
                     ContractDateUTC = string.IsNullOrEmpty(S(m.ContractDateUTC)) ? now : S(m.ContractDateUTC),
                     EffDateStart = S(m.EffDateStart), EffDateEnd = S(m.EffDateEnd),
@@ -674,11 +684,24 @@ public class QContractController : MgApiControllerBase
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var ucode = !string.IsNullOrWhiteSpace(rq.userCode) ? rq.userCode.Trim() : (!string.IsNullOrWhiteSpace(rq.WAUserCode) ? rq.WAUserCode.Trim() : authUser);
-            var list = await Db.SysUserAccounts.AsNoTracking().Where(x => x.FlagActive == "1" && (x.UserCode == ucode || x.EMail == ucode)).ToListAsync();
+            var list = (await Db.SysUserAccounts.AsNoTracking().Where(x => x.FlagActive == "1" && (x.UserCode == ucode || x.EMail == ucode)).ToListAsync())
+                .Select(RedactUser).ToList();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Sys_User = list }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Sys_User_GetForCurrentUser), tid)); }
     }
+
+    private static SysUserAccount RedactUser(SysUserAccount u) => new()
+    {
+        Id = u.Id, OrgId = u.OrgId, UserCode = u.UserCode, NetworkID = u.NetworkID, UserName = u.UserName,
+        UserPassword = "", PhoneNo = u.PhoneNo, EMail = u.EMail, MST = u.MST, OrganCode = u.OrganCode,
+        DepartmentCode = u.DepartmentCode, Position = u.Position, VerificationCode = "", Avatar = u.Avatar,
+        UUID = u.UUID, FlagDLAdmin = u.FlagDLAdmin, FlagSysAdmin = u.FlagSysAdmin, FlagNNTAdmin = u.FlagNNTAdmin,
+        FlagSaleAdmin = u.FlagSaleAdmin, OrgID = u.OrgID, CustomerCodeSys = u.CustomerCodeSys, CustomerCode = u.CustomerCode,
+        CustomerName = u.CustomerName, FlagActive = u.FlagActive, LogLUDTimeUTC = u.LogLUDTimeUTC, LogLUBy = u.LogLUBy,
+        ACId = u.ACId, ACAvatar = u.ACAvatar, ACEmail = u.ACEmail, ACLanguage = u.ACLanguage, ACName = u.ACName,
+        ACPhone = u.ACPhone, ACTimeZone = u.ACTimeZone
+    };
 
     [HttpPost]
     public async Task<IActionResult> WA_MstSv_Sys_User_Login(MgRQ_MstSv_Sys_User? objRQ_MstSv_Sys_User)
@@ -696,10 +719,11 @@ public class QContractController : MgApiControllerBase
                 throw new MgBizException(MgErr.QContract_User_Login, "Thiếu tên đăng nhập (UserCode).");
 
             var user = await Db.SysUserAccounts.AsNoTracking().FirstOrDefaultAsync(x => x.FlagActive == "1" && (x.UserCode == ucode || x.EMail == ucode));
-            if (user == null || (!string.IsNullOrEmpty(user.UserPassword) && !string.IsNullOrEmpty(pwd) && user.UserPassword != pwd))
+            if (user == null || string.IsNullOrEmpty(pwd) || user.UserPassword != pwd)
                 throw new MgBizException(MgErr.QContract_User_Login, "Sai tài khoản hoặc mật khẩu QContract.");
 
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), MstSv_Sys_User = user, Lst_MstSv_Sys_User = new[] { user } }));
+            var safeUser = RedactUser(user);
+            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), MstSv_Sys_User = safeUser, Lst_MstSv_Sys_User = new[] { safeUser } }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_MstSv_Sys_User_Login), tid)); }
     }
@@ -723,7 +747,8 @@ public class QContractController : MgApiControllerBase
                 var kw = $"%{rq.keyword.Trim()}%";
                 q = q.Where(x => EF.Functions.Like(x.UserCode, kw) || EF.Functions.Like(x.UserName, kw) || EF.Functions.Like(x.EMail, kw));
             }
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Sys_User = await q.OrderBy(x => x.UserCode).ToListAsync() }));
+            var list = (await q.OrderBy(x => x.UserCode).ToListAsync()).Select(RedactUser).ToList();
+            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Sys_User = list }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Sys_User_Get), tid)); }
     }

@@ -1,0 +1,153 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "Qinvoice Hóa đơn điện tử (14 API)";
+    var invoices = ViewBag.Invoices as List<InvoiceInvoice> ?? new();
+    var inputs = ViewBag.InputInvoices as List<InvoiceInvoiceInput> ?? new();
+    var types = ViewBag.InvoiceTypes as List<MstInvoiceType> ?? new();
+    var licenses = ViewBag.Licenses as List<InvoiceLicense> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+    var status = (string)(ViewBag.Status ?? "");
+}
+<!-- port 1:1 QinvoiceController.cs — InvoiceInvoice / InvoiceInvoiceInput / MstInvoiceType -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Qinvoice — Hóa đơn điện tử &amp; Đầu vào <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle ms-2" style="font-size:11px">port 1:1 QinvoiceController.cs — InvoiceInvoice / InvoiceInvoiceInput / MstInvoiceType</span></h1>
+        <div class="text-muted small">14 action POST chuẩn Qinvoice MobileGate (Get/Search, Save, AllocatedInv, Issued, Cancel, Mst_NNT, Mst_InvoiceType, Dashboard, InvoiceInput &amp; Login).</div>
+    </div>
+    <input id="qiToken" type="text" class="form-control form-control-sm" style="width:210px" value="Bearer gk_demo_mobile" title="Authorization header" />
+</div>
+
+<div id="qiActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/Qinvoice" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold mb-1">Mã tra cứu / Số HĐ / MST / Khách hàng</label>
+            <input type="text" name="q" value="@q" class="form-control form-control-sm" placeholder="INV..., 0101234567..." />
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold mb-1">Trạng thái hóa đơn</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="PENDING" selected="@(status == "PENDING" ? "selected" : null)">PENDING</option>
+                <option value="ALLOCATED" selected="@(status == "ALLOCATED" ? "selected" : null)">ALLOCATED</option>
+                <option value="ISSUED" selected="@(status == "ISSUED" ? "selected" : null)">ISSUED</option>
+                <option value="CANCEL" selected="@(status == "CANCEL" ? "selected" : null)">CANCEL</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Lọc</button>
+            <a href="/Qinvoice" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-lightning-charge text-success me-1"></i>Thao tác nhanh Qinvoice API</div>
+    <div class="row g-3">
+        <div class="col-md-5">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">1. Lập Hóa đơn mới (WA_MobileGate_Invoice_Invoice_Save)</div>
+                <div class="input-group input-group-sm mb-2">
+                    <input id="qiCust" class="form-control" placeholder="Tên khách hàng" value="Công ty TNHH Minh Phát" />
+                    <input id="qiTotal" type="number" class="form-control" style="max-width:130px" value="1100000" />
+                </div>
+                <button type="button" class="btn btn-sm btn-primary w-100" data-qi-action="save-inv">Lưu hóa đơn mới</button>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">2. Dashboard &amp; Hóa đơn đầu vào</div>
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-success" data-qi-post="/Qinvoice/WA_Rpt_InvoiceForDashboard" data-qi-reload="0">Thống kê Dashboard</button>
+                    <button type="button" class="btn btn-sm btn-outline-info" data-qi-post="/Qinvoice/WA_MobileGate_Invoice_InvoiceInput_Get" data-qi-reload="0">Truy vấn HĐ đầu vào (@inputs.Count)</button>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="border rounded p-2 h-100">
+                <div class="fw-semibold small mb-2">3. Loại HĐ (@types.Count) &amp; Bản quyền (@licenses.Count)</div>
+                <ul class="list-unstyled small mb-0">
+                    @foreach (var t in types)
+                    {
+                        <li><code>@t.InvoiceType</code> · @t.InvoiceTypeName</li>
+                    }
+                    @foreach (var l in licenses)
+                    {
+                        <li class="text-muted">MST <code>@l.MST</code> · Còn: @l.Qty.ToString("N0")/@l.TotalQty.ToString("N0")</li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card p-3 mb-4">
+    <h6 class="fw-bold mb-3"><i class="bi bi-receipt me-1 text-success"></i>Danh sách Hóa đơn điện tử (@invoices.Count)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>Mã tra cứu</th><th>Số HĐ / Ký hiệu</th><th>Khách hàng</th><th class="text-end">Tổng TT</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var inv in invoices)
+                {
+                    <tr>
+                        <td><code>@inv.InvoiceCode</code></td>
+                        <td class="small"><strong>@(string.IsNullOrEmpty(inv.InvoiceNo) ? "(Chưa cấp)" : inv.InvoiceNo)</strong> <span class="text-muted">@inv.FormNo / @inv.Sign</span></td>
+                        <td class="small">@inv.CustomerNNTName <span class="text-muted">(@inv.CustomerMST)</span></td>
+                        <td class="text-end">@inv.TotalValPmt.ToString("N0") @inv.CurrencyCode</td>
+                        <td><span class="badge @(inv.InvoiceStatus == "ISSUED" ? "text-bg-success" : inv.InvoiceStatus == "CANCEL" ? "text-bg-danger" : "text-bg-warning")">@inv.InvoiceStatus</span></td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" data-qi-post="/Qinvoice/WA_MobileGate_Invoice_Invoice_AllocatedInv" data-qi-code="@inv.InvoiceCode">Cấp số</button>
+                            <button type="button" class="btn btn-xs btn-success py-0 px-2" data-qi-post="/Qinvoice/WA_MobileGate_Invoice_Invoice_Issued" data-qi-code="@inv.InvoiceCode">Phát hành</button>
+                            <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-qi-post="/Qinvoice/WA_MobileGate_Invoice_Invoice_Cancel" data-qi-code="@inv.InvoiceCode">Hủy</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function qiPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('qiActionResult');
+    const token = document.getElementById('qiToken').value.trim();
+    const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien' }, payload || {});
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': token },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+document.addEventListener('click', (ev) => {
+    const actBtn = ev.target.closest('[data-qi-action]');
+    if (actBtn && actBtn.dataset.qiAction === 'save-inv') {
+        const cust = document.getElementById('qiCust').value.trim() || 'Khách hàng mới';
+        const total = Number(document.getElementById('qiTotal').value || 1000000);
+        qiPost('/Qinvoice/WA_MobileGate_Invoice_Invoice_Save', {
+            Invoice_Invoice: { MST: '0101234567', FormNo: '1', Sign: 'C26TAA', CustomerNNTName: cust, CurrencyCode: 'VND', TotalValInvoice: Math.round(total / 1.1), TotalValVAT: total - Math.round(total / 1.1), TotalValPmt: total },
+            Lst_Invoice_InvoiceDtl: [{ Idx: 1, SpecCode: 'PRD001', SpecName: 'Hàng hóa dịch vụ', UnitCode: 'CAI', Qty: 1, UnitPrice: Math.round(total / 1.1), ValInvoice: Math.round(total / 1.1), VATRate: 10, ValTax: total - Math.round(total / 1.1) }]
+        }, true);
+        return;
+    }
+    const postBtn = ev.target.closest('[data-qi-post]');
+    if (!postBtn) return;
+    const url = postBtn.dataset.qiPost;
+    const reload = postBtn.dataset.qiReload !== '0';
+    const code = postBtn.dataset.qiCode || '';
+    const payload = code ? { Invoice_Invoice: { InvoiceCode: code } } : {};
+    qiPost(url, payload, reload);
+});
+</script>
+}

@@ -393,11 +393,12 @@ public class DMSController : MgApiControllerBase
                 if (hdr.TotalValReceivables > 0) existing.TotalValReceivables = hdr.TotalValReceivables;
                 existing.LUDTimeUTC = now; existing.LUBy = actor; existing.LogLUDTimeUTC = now; existing.LogLUBy = actor;
                 hdr = existing;
-                Db.OrdOrderDLDtls.RemoveRange(Db.OrdOrderDLDtls.Where(x => x.OrderDLNoSys == no));
+                if (rq.Lst_Ord_OrderDLDtl != null)
+                    Db.OrdOrderDLDtls.RemoveRange(Db.OrdOrderDLDtls.Where(x => x.OrderDLNoSys == no));
             }
             else
             {
-                hdr.Id = 0; hdr.OrderDLNoSys = no; hdr.NetworkID = netId;
+                hdr.Id = 0; hdr.OrderDLNoSys = no; hdr.NetworkID = netId; hdr.OrgID = orgId;
                 hdr.OrderNo = string.IsNullOrWhiteSpace(hdr.OrderNo) ? no : hdr.OrderNo;
                 hdr.OrderType = string.IsNullOrWhiteSpace(hdr.OrderType) ? "DL" : hdr.OrderType;
                 hdr.OrderStatus = string.IsNullOrWhiteSpace(hdr.OrderStatus) ? "PENDING" : hdr.OrderStatus;
@@ -470,11 +471,12 @@ public class DMSController : MgApiControllerBase
                 if (hdr.TotalValReceivables > 0) existing.TotalValReceivables = hdr.TotalValReceivables;
                 existing.LUDTimeUTC = now; existing.LUBy = actor; existing.LogLUDTimeUTC = now; existing.LogLUBy = actor;
                 hdr = existing;
-                Db.OrdOrderSODtls.RemoveRange(Db.OrdOrderSODtls.Where(x => x.OrderSONoSys == no));
+                if (rq.Lst_Ord_OrderSODtl != null)
+                    Db.OrdOrderSODtls.RemoveRange(Db.OrdOrderSODtls.Where(x => x.OrderSONoSys == no));
             }
             else
             {
-                hdr.Id = 0; hdr.OrderSONoSys = no; hdr.NetworkID = netId;
+                hdr.Id = 0; hdr.OrderSONoSys = no; hdr.NetworkID = netId; hdr.OrgID = orgId;
                 hdr.OrderNo = string.IsNullOrWhiteSpace(hdr.OrderNo) ? no : hdr.OrderNo;
                 hdr.OrderType = string.IsNullOrWhiteSpace(hdr.OrderType) ? "SO" : hdr.OrderType;
                 hdr.OrderStatus = string.IsNullOrWhiteSpace(hdr.OrderStatus) ? "PENDING" : hdr.OrderStatus;
@@ -547,11 +549,12 @@ public class DMSController : MgApiControllerBase
                 if (hdr.TotalValReceivables > 0) existing.TotalValReceivables = hdr.TotalValReceivables;
                 existing.LUDTimeUTC = now; existing.LUBy = actor; existing.LogLUDTimeUTC = now; existing.LogLUBy = actor;
                 hdr = existing;
-                Db.OrdOrderSRDtls.RemoveRange(Db.OrdOrderSRDtls.Where(x => x.OrderSRNoSys == no));
+                if (rq.Lst_Ord_OrderSRDtl != null)
+                    Db.OrdOrderSRDtls.RemoveRange(Db.OrdOrderSRDtls.Where(x => x.OrderSRNoSys == no));
             }
             else
             {
-                hdr.Id = 0; hdr.OrderSRNoSys = no; hdr.NetworkID = netId;
+                hdr.Id = 0; hdr.OrderSRNoSys = no; hdr.NetworkID = netId; hdr.OrgID = orgId;
                 hdr.OrderNo = string.IsNullOrWhiteSpace(hdr.OrderNo) ? no : hdr.OrderNo;
                 hdr.OrderType = string.IsNullOrWhiteSpace(hdr.OrderType) ? "SR" : hdr.OrderType;
                 hdr.OrderStatus = string.IsNullOrWhiteSpace(hdr.OrderStatus) ? "PENDING" : hdr.OrderStatus;
@@ -1007,17 +1010,19 @@ public class DMSController : MgApiControllerBase
             if (existing != null)
             {
                 if (existing.PmtStatus == "PROCESSED") throw new MgBizException(MgErr.DMS_Pmt_PaymentOrder_Save, $"Phiếu thanh toán '{no}' đã xử lý.");
-                existing.PmtVal = hdr.PmtVal;
+                if (hdr.PmtVal > 0) existing.PmtVal = hdr.PmtVal;
                 if (!string.IsNullOrWhiteSpace(hdr.PmtMethodType)) existing.PmtMethodType = hdr.PmtMethodType;
                 if (!string.IsNullOrWhiteSpace(hdr.OrderNoSys)) existing.OrderNoSys = hdr.OrderNoSys;
+                if (!string.IsNullOrWhiteSpace(hdr.OrderNo)) existing.OrderNo = hdr.OrderNo;
                 if (!string.IsNullOrWhiteSpace(hdr.Remark)) existing.Remark = hdr.Remark;
                 existing.LUDTimeUTC = now; existing.LUBy = actor; existing.LogLUDTimeUTC = now; existing.LogLUBy = actor;
                 hdr = existing;
-                Db.PmtPaymentOrderVouchers.RemoveRange(Db.PmtPaymentOrderVouchers.Where(v => v.PmtOrdNoSys == no));
+                if (rq.Lst_Pmt_PaymentOrderVoucher != null)
+                    Db.PmtPaymentOrderVouchers.RemoveRange(Db.PmtPaymentOrderVouchers.Where(v => v.PmtOrdNoSys == no));
             }
             else
             {
-                hdr.Id = 0; hdr.PmtOrdNoSys = no; hdr.NetworkID = netId;
+                hdr.Id = 0; hdr.PmtOrdNoSys = no; hdr.NetworkID = netId; hdr.OrgID = orgId;
                 if (string.IsNullOrWhiteSpace(hdr.PmtStatus)) hdr.PmtStatus = "PENDING";
                 hdr.CreateDTimeUTC = now; hdr.CreateBy = actor; hdr.LUDTimeUTC = now; hdr.LUBy = actor;
                 hdr.LogLUDTimeUTC = now; hdr.LogLUBy = actor;
@@ -1145,7 +1150,18 @@ public class DMSController : MgApiControllerBase
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var ucode = !string.IsNullOrWhiteSpace(rq.userCode) ? rq.userCode.Trim() : (!string.IsNullOrWhiteSpace(rq.WAUserCode) ? rq.WAUserCode.Trim() : authUser);
-            var users = await Db.SysUserAccounts.AsNoTracking().Where(x => x.UserCode == ucode || x.EMail == ucode).ToListAsync();
+            var users = (await Db.SysUserAccounts.AsNoTracking().Where(x => x.UserCode == ucode || x.EMail == ucode).ToListAsync())
+                .Select(u => new SysUserAccount
+                {
+                    Id = u.Id, OrgId = u.OrgId, UserCode = u.UserCode, NetworkID = u.NetworkID, UserName = u.UserName,
+                    UserPassword = "", PhoneNo = u.PhoneNo, EMail = u.EMail, MST = u.MST, OrganCode = u.OrganCode,
+                    DepartmentCode = u.DepartmentCode, Position = u.Position, VerificationCode = "", Avatar = u.Avatar,
+                    UUID = u.UUID, FlagDLAdmin = u.FlagDLAdmin, FlagSysAdmin = u.FlagSysAdmin, FlagNNTAdmin = u.FlagNNTAdmin,
+                    FlagSaleAdmin = u.FlagSaleAdmin, OrgID = u.OrgID, CustomerCodeSys = u.CustomerCodeSys, CustomerCode = u.CustomerCode,
+                    CustomerName = u.CustomerName, FlagActive = u.FlagActive, LogLUDTimeUTC = u.LogLUDTimeUTC, LogLUBy = u.LogLUBy,
+                    ACId = u.ACId, ACAvatar = u.ACAvatar, ACEmail = u.ACEmail, ACLanguage = u.ACLanguage, ACName = u.ACName,
+                    ACPhone = u.ACPhone, ACTimeZone = u.ACTimeZone
+                }).ToList();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Sys_User = users }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Sys_User_GetForCurrentUser), tid)); }

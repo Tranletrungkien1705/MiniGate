@@ -1111,6 +1111,184 @@ public static class Seeder
             db.SysAccesses.Add(new SysAccess { GroupCode = "GRP_ADMIN", ObjectCode = "MNU_QCONTRACT", so_ObjectCode = "MNU_QCONTRACT", so_ObjectName = "Quản lý hợp đồng QContract", so_ServiceCode = "QCONTRACT", so_FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
         }
 
+        // --- Wave 4: Qinvoice seed ---
+        if (!await db.MstInvoiceTypes.AnyAsync())
+        {
+            db.MstInvoiceTypes.AddRange(
+                new MstInvoiceType { InvoiceType = "01GTKT", NetworkID = netId, InvoiceTypeName = "Hóa đơn Giá trị gia tăng", TTType = "TT78", FlagActive = "1", Remark = "GTGT điện tử", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstInvoiceType { InvoiceType = "02GTTT", NetworkID = netId, InvoiceTypeName = "Hóa đơn Bán hàng", TTType = "TT78", FlagActive = "1", Remark = "Bán hàng điện tử", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+        if (!await db.InvoiceLicenses.AnyAsync())
+        {
+            db.InvoiceLicenses.Add(new InvoiceLicense
+            {
+                MST = "0101234567", NetworkID = netId, TotalQty = 1000, TotalQtyIssued = 120, TotalQtyUsed = 120, TotalQtyCancel = 5,
+                Qty = 880, FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+        if (!await db.InvoiceInvoiceInputs.AnyAsync())
+        {
+            db.InvoiceInvoiceInputs.Add(new InvoiceInvoiceInput
+            {
+                InvoiceCode = "INVIN20260001", MST = "0101234567", NetworkID = netId, FormNo = "1", Sign = "C26TAA",
+                InvoiceNo = "0000125", InvoiceDateUTC = nowUtc, CustomerNNTCode = "SUP001", CustomerNNTName = "Nhà cung cấp Hyundai Mobis VN",
+                CustomerMST = "2300998877", CurrencyCode = "VND", CurrencyRate = 1,
+                TotalValInvoice = 12000000, TotalValVAT = 1200000, TotalValPmt = 13200000,
+                InvoiceStatus = "PENDING", NNTFullName = "Công ty CP Công nghệ idocNet",
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.InvoiceInvoiceInputDtls.Add(new InvoiceInvoiceInputDtl
+            {
+                InvoiceCode = "INVIN20260001", Idx = 1, NetworkID = netId, SpecCode = "PRD001", SpecName = "Lọc dầu động cơ Hyundai chính hãng",
+                ProductID = "PRD001", ProductName = "Lọc dầu động cơ Hyundai chính hãng", UnitCode = "CAI", UnitName = "Cái",
+                Qty = 100, UnitPrice = 120000, ValInvoice = 12000000, VATRateCode = "VAT10", VATRate = 10, ValTax = 1200000,
+                InvoiceDtlStatus = "ACTIVE", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+        if (!await db.MstSvSysUsers.AnyAsync())
+        {
+            db.MstSvSysUsers.Add(new MstSvSysUser
+            {
+                UserCode = "kien", UserName = "Kien Nguyen (MstSv)", UserPassword = "123", UserEmail = "kien@idocnet.com",
+                CreateDTimeUTC = nowUtc, EffDTimeUTC = nowUtc, FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        // --- Wave 4: Approvals seed ---
+        if (!await db.MstDataTypes.AnyAsync())
+        {
+            db.MstDataTypes.AddRange(
+                new MstDataType { DataType = "TEXT", NetworkID = netId, DataTypeDesc = "Chuỗi ký tự", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstDataType { DataType = "NUMBER", NetworkID = netId, DataTypeDesc = "Số nguyên / thực", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstDataType { DataType = "DATE", NetworkID = netId, DataTypeDesc = "Ngày tháng", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+        if (!await db.MstApprovalTypes.AnyAsync())
+        {
+            db.MstApprovalTypes.AddRange(
+                new MstApprovalType { ApprovalType = "SEQUENTIAL", OrgID = orgStr, NetworkID = netId, ApprovalTypeName = "Duyệt tuần tự", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstApprovalType { ApprovalType = "PARALLEL", OrgID = orgStr, NetworkID = netId, ApprovalTypeName = "Duyệt song song", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+        if (!await db.MstCategoryTemplateTypes.AnyAsync())
+        {
+            db.MstCategoryTemplateTypes.Add(new MstCategoryTemplateType
+            {
+                CatTplType = "FINANCE", OrgID = orgStr, NetworkID = netId, CatTplTypeName = "Tài chính & Đề xuất chi", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+        if (!await db.MstTemplates.AnyAsync())
+        {
+            db.MstTemplates.Add(new MstTemplate
+            {
+                TplCodeSys = "TPL20260001", OrgID = orgStr, NetworkID = netId, CatTplType = "FINANCE",
+                TplCode = "DX-MUA-SAM", TplName = "Đề xuất mua sắm thiết bị", TplDesc = "Mẫu trình ký mua sắm nội bộ",
+                FlagESign = "0", FlagAttachFile = "1", FlagSignFlowIdx = "1", FlagActive = "1", UsedDTime = nowUtc,
+                LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+            db.TplDynamicFields.Add(new TplDynamicField
+            {
+                TplCodeSys = "TPL20260001", Idx = 1, DynamicFieldCodeSys = "DF_AMOUNT", DynamicFieldCode = "SO_TIEN",
+                DynamicFieldName = "Số tiền đề xuất (VNĐ)", DataType = "NUMBER", ControlType = "TEXTBOX", FlagNotNull = "1", FlagActive = "1",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+            db.TplSignFlows.Add(new TplSignFlow
+            {
+                TplCodeSys = "TPL20260001", Idx = 1, OrgID = orgStr, ApprovalType = "SEQUENTIAL", ApproveType = "ALL",
+                WorkFlowDesc = "Trưởng bộ phận phê duyệt", mat_ApprovalTypeName = "Duyệt tuần tự", ValidDate = "2026-12-31",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+            db.TplSignFlowUsers.Add(new TplSignFlowUser
+            {
+                TplCodeSys = "TPL20260001", Idx = 1, UserCode = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+        if (!await db.ApprvApprovals.AnyAsync())
+        {
+            db.ApprvApprovals.Add(new ApprvApproval
+            {
+                ApprvCodeSys = "APV20260001", NetworkID = netId, OrgID = orgStr, ApprvCode = "TT-2026-0001",
+                TplCodeSys = "TPL20260001", ApprvName = "Tờ trình mua máy quét mã vạch Zebra TC21",
+                ApprvDesc = "Trang bị 5 máy quét cho kho Hà Nội", ApprvStatus = "PENDING",
+                mtpl_TplName = "Đề xuất mua sắm thiết bị", mtpl_CatTplType = "FINANCE", mtpl_FlagAttachFile = "1", mtpl_FlagSignFlowIdx = "1",
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", LUDTimeUTC = nowUtc, LUBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.ApprvApprovalDynamicFields.Add(new ApprvApprovalDynamicField
+            {
+                ApprvCodeSys = "APV20260001", TplCodeSys = "TPL20260001", DynamicFieldCodeSys = "DF_AMOUNT",
+                NetworkID = netId, OrgID = orgStr, DynamicFieldValue = "25000000", ApprvStatusDF = "PENDING",
+                tdf_DynamicFieldCode = "SO_TIEN", tdf_DynamicFieldName = "Số tiền đề xuất (VNĐ)", tdf_DataType = "NUMBER",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.ApprvApprovalWorkFlows.Add(new ApprvApprovalWorkFlow
+            {
+                ApprvCodeSys = "APV20260001", TplCodeSys = "TPL20260001", Idx = 1, NetworkID = netId, OrgID = orgStr,
+                ApprovalType = "SEQUENTIAL", ApprvStatusWF = "PENDING", twf_ApproveType = "ALL", twf_WorkFlowDesc = "Trưởng bộ phận phê duyệt",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.ApprvApprovalWorkFlowUsers.Add(new ApprvApprovalWorkFlowUser
+            {
+                ApprvCodeSys = "APV20260001", TplCodeSys = "TPL20260001", Idx = 1, UserCodeInit = "kien", UserCodeActual = "kien",
+                NetworkID = netId, OrgID = orgStr, ApprvStatusWFUser = "PENDING", twf_ApprovalType = "SEQUENTIAL", twf_ApproveType = "ALL",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
+        // --- Wave 4: SysUser / SysModules / RptSvSysUser seed ---
+        if (!await db.SysUserInGroups.AnyAsync())
+        {
+            db.SysUserInGroups.Add(new SysUserInGroup
+            {
+                GroupCode = "GRP_ADMIN", UserCode = "kien", MST = "0101234567", su_UserCode = "kien", su_UserName = "Kien Nguyen",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+        if (!await db.SysSolutions.AnyAsync())
+        {
+            db.SysSolutions.Add(new SysSolution { SolutionCode = "QINVOICE", SolutionName = "Hóa đơn điện tử Qinvoice", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+        if (!await db.SysObjects.AnyAsync())
+        {
+            db.SysObjects.AddRange(
+                new SysObject { ObjectCode = "MNU_QCONTRACT", ObjectName = "Quản lý hợp đồng QContract", ServiceCode = "QCONTRACT", ObjectType = "MENU", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new SysObject { ObjectCode = "MNU_QINVOICE", ObjectName = "Quản lý hóa đơn Qinvoice", ServiceCode = "QINVOICE", ObjectType = "MENU", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+        if (!await db.SysObjectInModules.AnyAsync())
+        {
+            db.SysObjectInModules.Add(new SysObjectInModules { ModuleCode = "MOD_INV_CORE", ObjectCode = "MNU_QINVOICE", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+        if (!await db.SysModules.AnyAsync())
+        {
+            db.SysModules.AddRange(
+                new SysModules
+                {
+                    ModuleCode = "MOD_INV_CORE", NetworkID = netId, SolutionCode = "QINVOICE", ModuleName = "Phân hệ Hóa đơn lõi",
+                    Description = "Lập, ký, phát hành hóa đơn điện tử", QtyInvoice = 5000, ValCapacity = 10, FlagActive = "1", FlagRptSv = "0",
+                    ss_SolutionCode = "QINVOICE", ss_SolutionName = "Hóa đơn điện tử Qinvoice", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                },
+                new SysModules
+                {
+                    ModuleCode = "MOD_RPTSV_CORE", NetworkID = netId, SolutionCode = "QINVOICE", ModuleName = "Phân hệ Báo cáo ReportServer",
+                    Description = "Tổng hợp báo cáo hóa đơn và người dùng", QtyInvoice = 0, ValCapacity = 5, FlagActive = "1", FlagRptSv = "1",
+                    ss_SolutionCode = "QINVOICE", ss_SolutionName = "Hóa đơn điện tử Qinvoice", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                }
+            );
+        }
+        if (!await db.RptSvSysUsers.AnyAsync())
+        {
+            db.RptSvSysUsers.Add(new RptSvSysUser
+            {
+                UserCode = "rptadmin", NetworkID = netId, DLCode = "DL001", UserName = "Quản trị ReportServer",
+                UserPassword = "123", PhoneNo = "0901234567", UserID = "rptadmin", md_DLBUCode = "DL001", md_DLBUPattern = "DL001/",
+                FlagSysAdmin = "1", FlagRanking = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+            db.RptSvSysGroups.Add(new RptSvSysGroup { GroupCode = "RPT_ADMIN", GroupName = "Nhóm quản trị ReportServer", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.RptSvSysUserInGroups.Add(new RptSvSysUserInGroup { GroupCode = "RPT_ADMIN", UserCode = "rptadmin", su_UserCode = "rptadmin", su_UserName = "Quản trị ReportServer", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.RptSvSysAccesses.Add(new RptSvSysAccess { GroupCode = "RPT_ADMIN", ObjectCode = "RPT_SUMMARY_01", so_ObjectCode = "RPT_SUMMARY_01", so_ObjectName = "Báo cáo tổng hợp user", so_ServiceCode = "RPTSV", so_FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+
         await db.SaveChangesAsync();
     }
 }

@@ -1326,6 +1326,12 @@ public class MstNNT : IOrgOwned
     public string LogLUDTimeUTC { get; set; } = "";
     /// <summary>Người cập nhật cuối.</summary>
     public string LogLUBy { get; set; } = "";
+    /// <summary>Loại người nộp thuế.</summary>
+    public string NNTType { get; set; } = "";
+    /// <summary>Mật khẩu tài khoản NNT (Qinvoice).</summary>
+    public string UserPassword { get; set; } = "";
+    /// <summary>Nhập lại mật khẩu (Qinvoice).</summary>
+    public string UserPasswordRepeat { get; set; } = "";
 }
 
 /// <summary>Hóa đơn điện tử liên kết EQR/eTEM — port 1:1 Invoice_Invoice.cs (đủ cột canonical).</summary>
@@ -1446,6 +1452,27 @@ public class InvoiceInvoice : IOrgOwned
     public string CreateBy { get; set; } = "";
     public string LogLUDTimeUTC { get; set; } = "";
     public string LogLUBy { get; set; } = "";
+    // Cột bổ sung từ Qinvoice/Invoice_Invoice.cs
+    /// <summary>Tổng phí khác.</summary>
+    public double TotalValFees { get; set; }
+    /// <summary>Tổng chiết khấu.</summary>
+    public double TotalValDiscount { get; set; }
+    /// <summary>Số đơn hàng liên kết.</summary>
+    public string OrderNo { get; set; } = "";
+    /// <summary>Loại đơn hàng liên kết.</summary>
+    public string OrderType { get; set; } = "";
+    public string mcnnt_CustomerNNTCode { get; set; } = "";
+    public string mcnnt_CustomerNNTAddress { get; set; } = "";
+    public string mcnnt_CustomerMST { get; set; } = "";
+    public string mcnnt_CustomerNNTEmail { get; set; } = "";
+    public string mcnnt_ContactEmail { get; set; } = "";
+    public string mpm_PaymentMethodCode { get; set; } = "";
+    public string iti_TInvoiceCode { get; set; } = "";
+    public string iti_TInvoiceName { get; set; } = "";
+    public string iti_FlagStyleComma { get; set; } = "";
+    public string iti_Sign { get; set; } = "";
+    public string iti_FormNo { get; set; } = "";
+    public string mnnt_OrgID { get; set; } = "";
 }
 
 /// <summary>Chi tiết hóa đơn điện tử — port 1:1 Invoice_InvoiceDtl.cs.</summary>

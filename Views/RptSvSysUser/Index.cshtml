@@ -1,0 +1,116 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "RptSvSysUser Tài khoản ReportServer (8 API)";
+    var users = ViewBag.Users as List<RptSvSysUser> ?? new();
+    var groups = ViewBag.Groups as List<RptSvSysGroup> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+    var flagActive = (string)(ViewBag.FlagActive ?? "");
+}
+<!-- port 1:1 RptSvSysUserController.cs — RptSvSysUser -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">RptSvSysUser — Quản lý Tài khoản ReportServer <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-2" style="font-size:11px">port 1:1 RptSvSysUserController.cs — RptSvSysUser</span></h1>
+        <div class="text-muted small">8 action POST chuẩn RptSvSysUserController (Login, Get, GetForCurrentUser, ChangePassword, Create, Update, Delete, Summary_01).</div>
+    </div>
+</div>
+
+<div id="ruActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/RptSvSysUser" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">UserCode / Tên / Mã đại lý</label>
+            <input type="text" name="q" value="@q" class="form-control form-control-sm" placeholder="rptadmin, DL001..." />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Trạng thái</label>
+            <select name="flagActive" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="1" selected="@(flagActive == "1" ? "selected" : null)">Hoạt động (1)</option>
+                <option value="0" selected="@(flagActive == "0" ? "selected" : null)">Đã khóa (0)</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Lọc</button>
+            <a href="/RptSvSysUser" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-person-plus text-info me-1"></i>Tạo Tài khoản ReportServer (WA_RptSv_Sys_User_Create)</div>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><input id="ruCode" class="form-control form-control-sm" placeholder="UserCode (vd: rpt01)" /></div>
+        <div class="col-md-3"><input id="ruName" class="form-control form-control-sm" placeholder="Họ tên" /></div>
+        <div class="col-md-2"><input id="ruDl" class="form-control form-control-sm" placeholder="DLCode" value="DL001" /></div>
+        <div class="col-md-4 d-flex gap-2">
+            <input id="ruPass" type="password" class="form-control form-control-sm" placeholder="Mật khẩu" value="123456" />
+            <button type="button" class="btn btn-sm btn-primary text-nowrap" data-ru-action="create">Tạo mới</button>
+            <button type="button" class="btn btn-sm btn-outline-info text-nowrap" data-ru-post="/RptSvSysUser/WA_Rpt_RptSvSysUserSummary_01" data-ru-reload="0">Summary_01</button>
+        </div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-3"><i class="bi bi-person-badge me-1 text-info"></i>Tài khoản ReportServer (@users.Count) · Nhóm (@groups.Count)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>UserCode</th><th>Họ tên</th><th>DLCode</th><th>SysAdmin</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var u in users)
+                {
+                    <tr>
+                        <td><code>@u.UserCode</code></td>
+                        <td class="small"><strong>@u.UserName</strong></td>
+                        <td class="small"><code>@u.DLCode</code></td>
+                        <td class="small">@(u.FlagSysAdmin == "1" ? "Yes" : "No")</td>
+                        <td><span class="badge @(u.FlagActive == "1" ? "text-bg-success" : "text-bg-secondary")">@(u.FlagActive == "1" ? "ACTIVE" : "LOCKED")</span></td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-ru-post="/RptSvSysUser/WA_RptSv_Sys_User_Delete" data-ru-code="@u.UserCode">Khóa</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function ruPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('ruActionResult');
+    const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'rptadmin' }, payload || {});
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+document.addEventListener('click', (ev) => {
+    const actBtn = ev.target.closest('[data-ru-action]');
+    if (actBtn && actBtn.dataset.ruAction === 'create') {
+        const code = document.getElementById('ruCode').value.trim();
+        const name = document.getElementById('ruName').value.trim() || code;
+        const dl = document.getElementById('ruDl').value.trim();
+        const pwd = document.getElementById('ruPass').value;
+        ruPost('/RptSvSysUser/WA_RptSv_Sys_User_Create', { RptSv_Sys_User: { UserCode: code, UserName: name, DLCode: dl, UserPassword: pwd } }, true);
+        return;
+    }
+    const postBtn = ev.target.closest('[data-ru-post]');
+    if (!postBtn) return;
+    const code = postBtn.dataset.ruCode || '';
+    const reload = postBtn.dataset.ruReload !== '0';
+    ruPost(postBtn.dataset.ruPost, code ? { RptSv_Sys_User: { UserCode: code } } : {}, reload);
+});
+</script>
+}

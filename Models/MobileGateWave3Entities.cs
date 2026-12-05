@@ -1671,6 +1671,7 @@ public class PmtPaymentOrder : IOrgOwned
     public string PmtPayGateOSCode { get; set; } = "";
     public string PmtMethodType { get; set; } = "TRANSFER";
     public string OrderNoSys { get; set; } = "";
+    public string OrderNo { get; set; } = "";
     public string OrderSysType { get; set; } = "DL";
     public string UserCodeOwner { get; set; } = "";
     public double PmtVal { get; set; }
@@ -1756,6 +1757,8 @@ public class InosLicOrgSolution : IOrgOwned
     public string ImageUrl { get; set; } = "";
     public string OrgID { get; set; } = "";
     public string UserCode { get; set; } = "";
+    public string LicId { get; set; } = "";
+    public string PackageId { get; set; } = "";
     public string FlagCurrentUser { get; set; } = "1";
 }
 
@@ -2208,6 +2211,7 @@ public class SysGroup : IOrgOwned
     public string GroupCode { get; set; } = "";
     public string NetworkID { get; set; } = "";
     public string GroupName { get; set; } = "";
+    public string MST { get; set; } = "";
     public string FlagActive { get; set; } = "1";
     public string LogLUDTimeUTC { get; set; } = "";
     public string LogLUBy { get; set; } = "";

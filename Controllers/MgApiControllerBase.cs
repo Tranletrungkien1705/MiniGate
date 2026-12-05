@@ -300,6 +300,39 @@ public abstract class MgApiControllerBase(AppDbContext db, IConfiguration cfg) :
         };
     }
 
+    protected Mg_c_K_DT_Sys BuildErrorSysInfo(Exception ex, string controllerName, string actionName, string tid)
+    {
+        var errCode = ex is MgBizException mb ? mb.ErrorCode : $"{controllerName}.{actionName}";
+        var errs = new List<Mg_c_K_DT_SysError>
+        {
+            new() { PCode = "strControllerName", PVal = controllerName },
+            new() { PCode = "strFunctionName", PVal = actionName },
+            new() { PCode = "Tid", PVal = tid },
+            new() { PCode = "ErrorCode", PVal = errCode },
+            new() { PCode = "Exc", PVal = ex.Message }
+        };
+        if (ex is MgBizException mb2)
+            errs.AddRange(mb2.Params.Select(p => new Mg_c_K_DT_SysError { PCode = p.FieldName?.ToString(), PVal = p.ErrorMessage?.ToString() }));
+        return new Mg_c_K_DT_Sys
+        {
+            Lst_c_K_DT_SysInfo = new List<Mg_c_K_DT_SysInfo>
+            {
+                new() { Tid = tid, ErrorCode = errCode, FlagWarning = "0", Remark = ex.Message }
+            },
+            Lst_c_K_DT_SysError = errs
+        };
+    }
+
+    protected IActionResult ServiceSuccess<T>(T data)
+        => PascalJson(new MgServiceResult<T> { Success = true, Data = data, Exception = null });
+
+    protected IActionResult ServiceError<T>(Exception ex, T data, string controllerName, string actionName, string tid) where T : MgWARTBase, new()
+    {
+        data ??= new T();
+        data.c_K_DT_Sys = BuildErrorSysInfo(ex, controllerName, actionName, tid);
+        return PascalJson(new MgServiceResult<T> { Success = false, Data = data, Exception = null });
+    }
+
     protected static T? TryDeserialize<T>(string? json) where T : class
     {
         if (string.IsNullOrWhiteSpace(json)) return null;

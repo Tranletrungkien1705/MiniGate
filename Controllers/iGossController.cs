@@ -283,7 +283,7 @@ public class iGossController : MgApiControllerBase
         {
             var convId = rq.ConvId > 0 ? rq.ConvId : rq.Conversation?.ConvId ?? 0;
             var conv = await Db.IgossConversations.FirstOrDefaultAsync(x => x.ConvId == convId)
-                ?? throw new MgBizException(MgErr.IGoss_CompanyGet, $"Không tìm thấy hội thoại ConvId={convId}.");
+                ?? throw new MgBizException(MgErr.IGoss_Common, $"Không tìm thấy hội thoại ConvId={convId}.");
             if (rq.Conversation is { StatusId: > 0 }) conv.StatusId = rq.Conversation.StatusId;
             conv.UpdateDTime = NowUtcStr();
             await Db.SaveChangesAsync();
@@ -429,6 +429,26 @@ public class iGossController : MgApiControllerBase
             if (f.UserId > 0) q = q.Where(x => x.UserId == f.UserId);
             if (f.ConvIds is { Count: > 0 }) q = q.Where(x => f.ConvIds.Contains(x.ConvId));
             if (f.TypeIds is { Count: > 0 }) q = q.Where(x => f.TypeIds.Contains((int)x.TypeId));
+            if (f.Statuses is { Count: > 0 })
+            {
+                var stNames = f.Statuses.Select(s => s switch
+                {
+                    0 => "Pending", 1 => "Open", 2 => "Processing", 3 => "Finished", 4 => "Cancelled", _ => s.ToString()
+                }).Concat(f.Statuses.Select(s => s.ToString())).ToList();
+                q = q.Where(x => stNames.Contains(x.Status));
+            }
+            if (f.Priorities is { Count: > 0 })
+            {
+                var prNames = f.Priorities.Select(p => p switch
+                {
+                    0 => "Low", 1 => "Normal", 2 => "High", 3 => "Urgent", _ => p.ToString()
+                }).Concat(f.Priorities.Select(p => p.ToString())).ToList();
+                q = q.Where(x => prNames.Contains(x.Priority));
+            }
+            if (!string.IsNullOrWhiteSpace(f.DeadlineFrom)) q = q.Where(x => string.Compare(x.Deadline, f.DeadlineFrom.Trim()) >= 0);
+            if (!string.IsNullOrWhiteSpace(f.DeadlineTo)) q = q.Where(x => string.Compare(x.Deadline, f.DeadlineTo.Trim()) <= 0);
+            if (!string.IsNullOrWhiteSpace(f.CreateFrom)) q = q.Where(x => string.Compare(x.CreateDTime, f.CreateFrom.Trim()) >= 0);
+            if (!string.IsNullOrWhiteSpace(f.CreateTo)) q = q.Where(x => string.Compare(x.CreateDTime, f.CreateTo.Trim()) <= 0);
             var kw = !string.IsNullOrWhiteSpace(f.Keyword) ? f.Keyword.Trim() : rq.Keyword?.Trim();
             if (!string.IsNullOrWhiteSpace(kw))
             {
@@ -450,9 +470,9 @@ public class iGossController : MgApiControllerBase
         var tid = GetNextTId();
         try
         {
-            var src = rq.Work ?? throw new MgBizException("ErrorIGoss.WorkNotFound", "Thiếu thông tin Work.");
+            var src = rq.Work ?? throw new MgBizException(MgErr.IGoss_Common, "Thiếu thông tin Work.");
             var w = await Db.IgossWorks.FirstOrDefaultAsync(x => x.WorkId == src.WorkId)
-                ?? throw new MgBizException("ErrorIGoss.WorkNotFound", $"Không tìm thấy công việc WorkId={src.WorkId}.");
+                ?? throw new MgBizException(MgErr.IGoss_Common, $"Không tìm thấy công việc WorkId={src.WorkId}.");
             if (!string.IsNullOrWhiteSpace(src.Name)) w.Name = src.Name;
             if (!string.IsNullOrWhiteSpace(src.Description)) w.Description = src.Description;
             if (!string.IsNullOrWhiteSpace(src.Remark)) w.Remark = src.Remark;
@@ -513,7 +533,7 @@ public class iGossController : MgApiControllerBase
         {
             var id = rq.Id > 0 ? rq.Id : (rq.WorkId > 0 ? rq.WorkId : rq.Work?.WorkId ?? 0);
             var w = await Db.IgossWorks.FirstOrDefaultAsync(x => x.WorkId == id)
-                ?? throw new MgBizException("ErrorIGoss.WorkNotFound", $"Không tìm thấy công việc Id={id}.");
+                ?? throw new MgBizException(MgErr.IGoss_Common, $"Không tìm thấy công việc Id={id}.");
             w.Status = fixedStatus ?? (string.IsNullOrWhiteSpace(rq.WorkStatuses) ? "Processing" : rq.WorkStatuses.Trim());
             var now = NowUtcStr();
             if (w.Status == "Processing" && string.IsNullOrWhiteSpace(w.StartActual)) w.StartActual = now;
@@ -692,9 +712,11 @@ public class iGossController : MgApiControllerBase
         var tid = GetNextTId();
         var now = NowUtcStr();
         var maxIdx = await Db.IgossWorkMsgs.Where(x => x.WorkId == rq.WorkId).MaxAsync(x => (int?)x.Idx) ?? 0;
+        var work = await Db.IgossWorks.AsNoTracking().FirstOrDefaultAsync(x => x.WorkId == rq.WorkId);
+        var sessionId = work is { MessengerId: > 0 } ? work.MessengerId : (rq.WorkId > 0 ? rq.WorkId : 1);
         var msg = new IgossWorkMsg
         {
-            SessionId = 1, WorkId = rq.WorkId, Idx = maxIdx + 1,
+            SessionId = sessionId, WorkId = rq.WorkId, Idx = maxIdx + 1,
             Detail = rq.TextMessage ?? rq.Detail ?? "", QuoteIdx = rq.QuoteIdx,
             Activ = "Normal", Status = "Normal", UserFullName = user, UserEmail = user,
             Date = now[..10], Time = now[11..], CreateDTime = now, OrgID = orgId
@@ -712,10 +734,12 @@ public class iGossController : MgApiControllerBase
         var tid = GetNextTId();
         var now = NowUtcStr();
         var maxIdx = await Db.IgossWorkMsgs.Where(x => x.WorkId == rq.WorkId).MaxAsync(x => (int?)x.Idx) ?? 0;
+        var work = await Db.IgossWorks.AsNoTracking().FirstOrDefaultAsync(x => x.WorkId == rq.WorkId);
+        var sessionId = work is { MessengerId: > 0 } ? work.MessengerId : (rq.WorkId > 0 ? rq.WorkId : 1);
         var fileName = string.IsNullOrWhiteSpace(rq.FileName) ? "attachment.bin" : rq.FileName.Trim();
         var msg = new IgossWorkMsg
         {
-            SessionId = 1, WorkId = rq.WorkId, Idx = maxIdx + 1,
+            SessionId = sessionId, WorkId = rq.WorkId, Idx = maxIdx + 1,
             Detail = rq.TextMessage ?? fileName,
             FileJson = JsonSerializer.Serialize(new { FileName = fileName, Url = $"/uploads/igoss/{fileName}" }),
             Activ = "SendFile", Status = "Normal", UserFullName = user, UserEmail = user,
@@ -1010,7 +1034,11 @@ public class iGossController : MgApiControllerBase
             var ex = !string.IsNullOrWhiteSpace(it.Code) ? await Db.IgossMenuItems.FirstOrDefaultAsync(x => x.Code == it.Code) : null;
             if (ex != null)
             {
-                ex.Title = it.Title; ex.Url = it.Url; ex.ImageUrl = it.ImageUrl; ex.Idx = it.Idx; ex.Menu = it.Menu;
+                if (!string.IsNullOrWhiteSpace(it.Title)) ex.Title = it.Title;
+                if (!string.IsNullOrWhiteSpace(it.Url)) ex.Url = it.Url;
+                if (!string.IsNullOrWhiteSpace(it.ImageUrl)) ex.ImageUrl = it.ImageUrl;
+                if (it.Idx > 0) ex.Idx = it.Idx;
+                if (!string.IsNullOrWhiteSpace(it.Menu)) ex.Menu = it.Menu;
             }
             else
             {

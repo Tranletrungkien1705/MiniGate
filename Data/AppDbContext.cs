@@ -170,6 +170,35 @@ public class AppDbContext : DbContext
     public DbSet<SysGroup> SysGroups => Set<SysGroup>();
     public DbSet<SysAccess> SysAccesses => Set<SysAccess>();
 
+    // Wave 4: Qinvoice, Approvals, SysUser, SysModules, RptSvSysUser (27 bảng)
+    public DbSet<InvoiceInvoiceInput> InvoiceInvoiceInputs => Set<InvoiceInvoiceInput>();
+    public DbSet<InvoiceInvoiceInputDtl> InvoiceInvoiceInputDtls => Set<InvoiceInvoiceInputDtl>();
+    public DbSet<MstInvoiceType> MstInvoiceTypes => Set<MstInvoiceType>();
+    public DbSet<InvoiceLicense> InvoiceLicenses => Set<InvoiceLicense>();
+    public DbSet<MstSvSysUser> MstSvSysUsers => Set<MstSvSysUser>();
+    public DbSet<MstCategoryTemplateType> MstCategoryTemplateTypes => Set<MstCategoryTemplateType>();
+    public DbSet<MstTemplate> MstTemplates => Set<MstTemplate>();
+    public DbSet<TplDynamicField> TplDynamicFields => Set<TplDynamicField>();
+    public DbSet<TplSignFlow> TplSignFlows => Set<TplSignFlow>();
+    public DbSet<TplSignFlowUser> TplSignFlowUsers => Set<TplSignFlowUser>();
+    public DbSet<MstDataType> MstDataTypes => Set<MstDataType>();
+    public DbSet<MstApprovalType> MstApprovalTypes => Set<MstApprovalType>();
+    public DbSet<ApprvApproval> ApprvApprovals => Set<ApprvApproval>();
+    public DbSet<ApprvApprovalDynamicField> ApprvApprovalDynamicFields => Set<ApprvApprovalDynamicField>();
+    public DbSet<ApprvApprovalWorkFlow> ApprvApprovalWorkFlows => Set<ApprvApprovalWorkFlow>();
+    public DbSet<ApprvApprovalWorkFlowUser> ApprvApprovalWorkFlowUsers => Set<ApprvApprovalWorkFlowUser>();
+    public DbSet<ApprvApprovalAttachFile> ApprvApprovalAttachFiles => Set<ApprvApprovalAttachFile>();
+    public DbSet<ApprvApprovalWorkFlowUserFileAttach> ApprvApprovalWorkFlowUserFileAttaches => Set<ApprvApprovalWorkFlowUserFileAttach>();
+    public DbSet<SysUserInGroup> SysUserInGroups => Set<SysUserInGroup>();
+    public DbSet<SysObject> SysObjects => Set<SysObject>();
+    public DbSet<SysObjectInModules> SysObjectInModules => Set<SysObjectInModules>();
+    public DbSet<SysSolution> SysSolutions => Set<SysSolution>();
+    public DbSet<SysModules> SysModules => Set<SysModules>();
+    public DbSet<RptSvSysUser> RptSvSysUsers => Set<RptSvSysUser>();
+    public DbSet<RptSvSysUserInGroup> RptSvSysUserInGroups => Set<RptSvSysUserInGroup>();
+    public DbSet<RptSvSysGroup> RptSvSysGroups => Set<RptSvSysGroup>();
+    public DbSet<RptSvSysAccess> RptSvSysAccesses => Set<RptSvSysAccess>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minigate");
@@ -335,6 +364,35 @@ public class AppDbContext : DbContext
         b.Entity<ContractSendHist>(e => { e.HasIndex(x => new { x.OrgId, x.ContractCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<SysGroup>(e => { e.HasIndex(x => new { x.OrgId, x.GroupCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<SysAccess>(e => { e.HasIndex(x => new { x.OrgId, x.GroupCode, x.ObjectCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+
+        // Wave 4: Qinvoice, Approvals, SysUser, SysModules, RptSvSysUser
+        b.Entity<InvoiceInvoiceInput>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvoiceInvoiceInputDtl>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstInvoiceType>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvoiceLicense>(e => { e.HasIndex(x => new { x.OrgId, x.MST }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstSvSysUser>(e => { e.HasIndex(x => new { x.OrgId, x.UserCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstCategoryTemplateType>(e => { e.HasIndex(x => new { x.OrgId, x.CatTplType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstTemplate>(e => { e.HasIndex(x => new { x.OrgId, x.TplCodeSys }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<TplDynamicField>(e => { e.HasIndex(x => new { x.OrgId, x.TplCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<TplSignFlow>(e => { e.HasIndex(x => new { x.OrgId, x.TplCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<TplSignFlowUser>(e => { e.HasIndex(x => new { x.OrgId, x.TplCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstDataType>(e => { e.HasIndex(x => new { x.OrgId, x.DataType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstApprovalType>(e => { e.HasIndex(x => new { x.OrgId, x.ApprovalType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ApprvApproval>(e => { e.HasIndex(x => new { x.OrgId, x.ApprvCodeSys }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ApprvApprovalDynamicField>(e => { e.HasIndex(x => new { x.OrgId, x.ApprvCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ApprvApprovalWorkFlow>(e => { e.HasIndex(x => new { x.OrgId, x.ApprvCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ApprvApprovalWorkFlowUser>(e => { e.HasIndex(x => new { x.OrgId, x.ApprvCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ApprvApprovalAttachFile>(e => { e.HasIndex(x => new { x.OrgId, x.ApprvCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<ApprvApprovalWorkFlowUserFileAttach>(e => { e.HasIndex(x => new { x.OrgId, x.ApprvCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<SysUserInGroup>(e => { e.HasIndex(x => new { x.OrgId, x.GroupCode, x.UserCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<SysObject>(e => { e.HasIndex(x => new { x.OrgId, x.ObjectCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<SysObjectInModules>(e => { e.HasIndex(x => new { x.OrgId, x.ModuleCode, x.ObjectCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<SysSolution>(e => { e.HasIndex(x => new { x.OrgId, x.SolutionCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<SysModules>(e => { e.HasIndex(x => new { x.OrgId, x.ModuleCode, x.FlagRptSv }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptSvSysUser>(e => { e.HasIndex(x => new { x.OrgId, x.UserCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptSvSysUserInGroup>(e => { e.HasIndex(x => new { x.OrgId, x.GroupCode, x.UserCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptSvSysGroup>(e => { e.HasIndex(x => new { x.OrgId, x.GroupCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptSvSysAccess>(e => { e.HasIndex(x => new { x.OrgId, x.GroupCode, x.ObjectCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
 
         // SQLite không phân biệt hoa/thường tên cột: tách cột DB cho thuộc tính OrgID (string MobileGate)
         // khỏi OrgId (Guid IOrgOwned) trong khi vẫn giữ nguyên tên property C#/JSON là "OrgID".
