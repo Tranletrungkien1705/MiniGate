@@ -1419,7 +1419,7 @@ public class InvoiceInvoice : IOrgOwned
     public string InvoiceCF8 { get; set; } = "";
     public string InvoiceCF9 { get; set; } = "";
     public string InvoiceCF10 { get; set; } = "";
-    public string InvoiceStatus { get; set; } = "ISSUED";
+    public string InvoiceStatus { get; set; } = "";
     public string FlagChange { get; set; } = "1";
     public string FlagConfirm { get; set; } = "0";
     public string FlagCheckCustomer { get; set; } = "0";
@@ -1510,6 +1510,19 @@ public class InvoiceInvoiceDtl : IOrgOwned
     public string InvoiceNoSysOutSide { get; set; } = "";
     public string LogLUDTimeUTC { get; set; } = "";
     public string LogLUBy { get; set; } = "";
+    // Cột bổ sung từ Qinvoice/Invoice_InvoiceDtl.cs
+    /// <summary>Loại chi tiết hóa đơn.</summary>
+    public string InvoiceDtlType { get; set; } = "";
+    /// <summary>Số thứ tự dòng hàng hóa.</summary>
+    public string STT { get; set; } = "";
+    /// <summary>Mẫu số hóa đơn tham chiếu.</summary>
+    public string ii_FormNo { get; set; } = "";
+    /// <summary>Ký hiệu hóa đơn tham chiếu.</summary>
+    public string ii_Sign { get; set; } = "";
+    /// <summary>Số hóa đơn tham chiếu.</summary>
+    public string ii_InvoiceNo { get; set; } = "";
+    /// <summary>Ngày hóa đơn tham chiếu UTC.</summary>
+    public string ii_InvoiceDateUTC { get; set; } = "";
 }
 
 /// <summary>Đóng Block cùng loại sản phẩm DVP — port 1:1 DVP_Pack_Block_SamePrd.cs (28 cột).</summary>

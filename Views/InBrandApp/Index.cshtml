@@ -1,0 +1,102 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "InBrandApp EndUser (10 API)";
+    var orders = ViewBag.Orders as List<OrdOrderSOEndUser> ?? new();
+    var customers = ViewBag.Customers as List<MstCustomer> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+    var status = (string)(ViewBag.Status ?? "");
+}
+<!-- port 1:1 InBrandAppController.cs — Ord_OrderSOEndUser / Mst_Customer / Inv_InventoryVerifiedID -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">InBrandApp — Đơn hàng EndUser &amp; Kích hoạt PIN <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-2" style="font-size:11px">port 1:1 InBrandAppController.cs — Ord_OrderSOEndUser / Mst_Customer</span></h1>
+        <div class="text-muted small">10 action POST chuẩn InBrandAppController (4 Seq_Common, Ord_OrderSOEndUser_Save/Get, CalcPrm, Mst_Customer_Create/Update, UpdPhoneNoUser/GPSFromPIN).</div>
+    </div>
+    <input id="ibaToken" type="text" class="form-control form-control-sm" style="width:210px" value="Bearer gk_demo_mobile" />
+</div>
+
+<div id="ibaActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/InBrandApp" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small fw-semibold mb-1">Số đơn hàng / Tài khoản</label><input type="text" name="q" value="@q" class="form-control form-control-sm" /></div>
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold mb-1">Trạng thái</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="PENDING" selected="@(status == "PENDING" ? "selected" : null)">PENDING</option>
+                <option value="APPROVED" selected="@(status == "APPROVED" ? "selected" : null)">APPROVED</option>
+                <option value="CANCELED" selected="@(status == "CANCELED" ? "selected" : null)">CANCELED</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Lọc</button>
+            <a href="/InBrandApp" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-bag-plus text-info me-1"></i>Tạo đơn hàng EndUser (WA_Ord_OrderSOEndUser_Save)</div>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><input id="ibaRemark" class="form-control form-control-sm" placeholder="Ghi chú đơn hàng" value="Đơn hàng đặt qua App EndUser" /></div>
+        <div class="col-md-4"><input id="ibaOwner" class="form-control form-control-sm" placeholder="UserCodeOwner" value="kien" /></div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-primary flex-grow-1" data-iba-action="save">Lưu đơn</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-iba-post="/InBrandApp/WA_Seq_Common_GetoderSOEUNoSys">Sinh mã</button>
+        </div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-3"><i class="bi bi-cart3 me-1 text-info"></i>Đơn hàng EndUser (@orders.Count) · Khách hàng (@customers.Count)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>OrderSOEUNoSys</th><th>Chủ đơn</th><th>Trạng thái</th><th>Giao hàng</th><th>Ghi chú</th></tr></thead>
+            <tbody>
+                @foreach (var o in orders)
+                {
+                    <tr>
+                        <td><code>@o.OrderSOEUNoSys</code></td>
+                        <td class="small">@o.UserCodeOwner</td>
+                        <td><span class="badge text-bg-warning">@o.OrderStatus</span></td>
+                        <td class="small">@o.DeliverStatus</td>
+                        <td class="small text-muted">@o.Remark</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function ibaPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('ibaActionResult');
+    const token = document.getElementById('ibaToken').value.trim();
+    const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien' }, payload || {});
+    try {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': token }, body: JSON.stringify(body) });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+document.addEventListener('click', (ev) => {
+    const act = ev.target.closest('[data-iba-action]');
+    if (act && act.dataset.ibaAction === 'save') {
+        const remark = document.getElementById('ibaRemark').value.trim();
+        const owner = document.getElementById('ibaOwner').value.trim() || 'kien';
+        ibaPost('/InBrandApp/WA_Ord_OrderSOEndUser_Save', { Ord_OrderSOEndUser: { UserCodeOwner: owner, Remark: remark } }, true);
+        return;
+    }
+    const p = ev.target.closest('[data-iba-post]');
+    if (p) ibaPost(p.dataset.ibaPost, {}, false);
+});
+</script>
+}

@@ -1,0 +1,108 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "InvoiceTempInvoice Mẫu hóa đơn (6 API)";
+    var templates = ViewBag.Templates as List<InvoiceTempInvoice> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+    var status = (string)(ViewBag.Status ?? "");
+}
+<!-- port 1:1 InvoiceTempInvoiceController.cs — Invoice_TempInvoice / Invoice_TempCustomField -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">InvoiceTempInvoice — Quản lý Mẫu hóa đơn <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle ms-2" style="font-size:11px">port 1:1 InvoiceTempInvoiceController.cs — Invoice_TempInvoice / Invoice_TempCustomField</span></h1>
+        <div class="text-muted small">6 action POST chuẩn InvoiceTempInvoiceController (Get, Save, UpdQtyInvoiceNo, Issued, InActive, Cancel).</div>
+    </div>
+</div>
+
+<div id="itiActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/InvoiceTempInvoice" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6"><label class="form-label small fw-semibold mb-1">Mã mẫu / Tên mẫu / Mẫu số / Ký hiệu</label><input type="text" name="q" value="@q" class="form-control form-control-sm" /></div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Trạng thái</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="PENDING" selected="@(status == "PENDING" ? "selected" : null)">PENDING</option>
+                <option value="ISSUED" selected="@(status == "ISSUED" ? "selected" : null)">ISSUED</option>
+                <option value="INACTIVE" selected="@(status == "INACTIVE" ? "selected" : null)">INACTIVE</option>
+                <option value="CANCELED" selected="@(status == "CANCELED" ? "selected" : null)">CANCELED</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Lọc</button>
+            <a href="/InvoiceTempInvoice" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-file-earmark-text text-primary me-1"></i>Tạo Mẫu hóa đơn mới (WA_Invoice_TempInvoice_Save)</div>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><input id="itiName" class="form-control form-control-sm" placeholder="Tên mẫu" value="Mẫu GTGT 01GTKT0/001" /></div>
+        <div class="col-md-2"><input id="itiForm" class="form-control form-control-sm" placeholder="Mẫu số" value="1" /></div>
+        <div class="col-md-2"><input id="itiSign" class="form-control form-control-sm" placeholder="Ký hiệu" value="C26TBB" /></div>
+        <div class="col-md-3"><input id="itiMst" class="form-control form-control-sm" placeholder="MST" value="0101234567" /></div>
+        <div class="col-md-2"><button type="button" class="btn btn-sm btn-primary w-100" data-iti-action="save">Lưu mẫu</button></div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-3"><i class="bi bi-layout-text-window-reverse me-1 text-primary"></i>Danh sách Mẫu hóa đơn (@templates.Count)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>TInvoiceCode</th><th>Tên mẫu</th><th>Mẫu số / Ký hiệu</th><th>Dải số</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var t in templates)
+                {
+                    <tr>
+                        <td><code>@t.TInvoiceCode</code></td>
+                        <td class="small fw-semibold">@t.TInvoiceName</td>
+                        <td class="small">@t.FormNo / @t.Sign</td>
+                        <td class="small">@t.StartInvoiceNo - @t.EndInvoiceNo (Đã dùng: @t.QtyUsed)</td>
+                        <td><span class="badge @(t.TInvoiceStatus == "ISSUED" ? "text-bg-success" : (t.TInvoiceStatus == "CANCELED" || t.TInvoiceStatus == "INACTIVE") ? "text-bg-danger" : "text-bg-warning")">@t.TInvoiceStatus</span></td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-xs btn-success py-0 px-2" data-iti-post="/InvoiceTempInvoice/WA_Invoice_TempInvoice_Issued" data-iti-code="@t.TInvoiceCode">Phát hành</button>
+                            <button type="button" class="btn btn-xs btn-outline-warning py-0 px-2" data-iti-post="/InvoiceTempInvoice/WA_Invoice_TempInvoice_InActive" data-iti-code="@t.TInvoiceCode">Ngưng</button>
+                            <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-iti-post="/InvoiceTempInvoice/WA_Invoice_TempInvoice_Cancel" data-iti-code="@t.TInvoiceCode">Hủy</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function itiPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('itiActionResult');
+    const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien' }, payload || {});
+    try {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+document.addEventListener('click', (ev) => {
+    const act = ev.target.closest('[data-iti-action]');
+    if (act && act.dataset.itiAction === 'save') {
+        const name = document.getElementById('itiName').value.trim();
+        const form = document.getElementById('itiForm').value.trim();
+        const sign = document.getElementById('itiSign').value.trim();
+        const mst = document.getElementById('itiMst').value.trim();
+        itiPost('/InvoiceTempInvoice/WA_Invoice_TempInvoice_Save', {
+            Invoice_TempInvoice: { TInvoiceName: name, FormNo: form, Sign: sign, MST: mst, InvoiceType: '01GTKT', InvoiceTGroupCode: 'TG_01GTKT_TT78', StartInvoiceNo: 1, EndInvoiceNo: 500 }
+        }, true);
+        return;
+    }
+    const p = ev.target.closest('[data-iti-post]');
+    if (p) itiPost(p.dataset.itiPost, { Invoice_TempInvoice: { TInvoiceCode: p.dataset.itiCode } }, true);
+});
+</script>
+}

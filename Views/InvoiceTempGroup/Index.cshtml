@@ -1,0 +1,92 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "InvoiceTempGroup Nhóm mẫu HĐ (8 API)";
+    var groups = ViewBag.Groups as List<InvoiceTempGroup> ?? new();
+    var fields = ViewBag.Fields as List<InvoiceTempGroupField> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+}
+<!-- port 1:1 InvoiceTempGroupController.cs — Invoice_TempGroup / Invoice_TempGroupField -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">InvoiceTempGroup — Nhóm mẫu hóa đơn &amp; Trường động <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-2" style="font-size:11px">port 1:1 InvoiceTempGroupController.cs — Invoice_TempGroup / Invoice_TempGroupField</span></h1>
+        <div class="text-muted small">8 action POST chuẩn InvoiceTempGroupController (Invoice_TempGroup Get/Create/Update/Delete &amp; RptSv_Invoice_TempGroup Get/Create/Update/Delete).</div>
+    </div>
+</div>
+
+<div id="itgActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/InvoiceTempGroup" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-10"><label class="form-label small fw-semibold mb-1">Tìm theo Mã nhóm / Tên nhóm / MST</label><input type="text" name="q" value="@q" class="form-control form-control-sm" /></div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Lọc</button>
+            <a href="/InvoiceTempGroup" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-folder-plus text-info me-1"></i>Tạo Nhóm mẫu hóa đơn (WA_Invoice_TempGroup_Create)</div>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><input id="itgCode" class="form-control form-control-sm" placeholder="Mã nhóm (vd: TG_02GTTT)" /></div>
+        <div class="col-md-4"><input id="itgName" class="form-control form-control-sm" placeholder="Tên nhóm mẫu" /></div>
+        <div class="col-md-3"><input id="itgMst" class="form-control form-control-sm" placeholder="MST" value="0101234567" /></div>
+        <div class="col-md-2"><button type="button" class="btn btn-sm btn-primary w-100" data-itg-action="create">Tạo nhóm</button></div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-3"><i class="bi bi-collection me-1 text-info"></i>Nhóm mẫu (@groups.Count) · Trường động (@fields.Count)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>InvoiceTGroupCode</th><th>Tên nhóm mẫu</th><th>MST</th><th>Thông tư</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var g in groups)
+                {
+                    <tr>
+                        <td><code>@g.InvoiceTGroupCode</code></td>
+                        <td class="small fw-semibold">@g.InvoiceTGroupName</td>
+                        <td class="small">@g.MST</td>
+                        <td class="small">@g.TTType · @g.VATType</td>
+                        <td><span class="badge @(g.FlagActive == "1" ? "text-bg-success" : "text-bg-secondary")">@(g.FlagActive == "1" ? "ACTIVE" : "INACTIVE")</span></td>
+                        <td class="text-end"><button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-itg-del="@g.InvoiceTGroupCode">Xóa</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function itgPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('itgActionResult');
+    const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien' }, payload || {});
+    try {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+document.addEventListener('click', (ev) => {
+    const act = ev.target.closest('[data-itg-action]');
+    if (act && act.dataset.itgAction === 'create') {
+        const code = document.getElementById('itgCode').value.trim();
+        const name = document.getElementById('itgName').value.trim() || code;
+        const mst = document.getElementById('itgMst').value.trim();
+        itgPost('/InvoiceTempGroup/WA_Invoice_TempGroup_Create', {
+            Invoice_TempGroup: { InvoiceTGroupCode: code, InvoiceTGroupName: name, MST: mst, VATType: 'MULTI', Spec_Prd_Type: 'GOODS', TTType: 'TT78' }
+        }, true);
+        return;
+    }
+    const del = ev.target.closest('[data-itg-del]');
+    if (del) itgPost('/InvoiceTempGroup/WA_Invoice_TempGroup_Delete', { Invoice_TempGroup: { InvoiceTGroupCode: del.dataset.itgDel } }, true);
+});
+</script>
+}

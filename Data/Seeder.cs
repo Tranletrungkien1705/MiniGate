@@ -1289,6 +1289,138 @@ public static class Seeder
             db.RptSvSysAccesses.Add(new RptSvSysAccess { GroupCode = "RPT_ADMIN", ObjectCode = "RPT_SUMMARY_01", so_ObjectCode = "RPT_SUMMARY_01", so_ObjectName = "Báo cáo tổng hợp user", so_ServiceCode = "RPTSV", so_FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
         }
 
+        // --- Wave 5: ETemNN, Ecore, InBrandApp, InternalNews, InvoiceTempGroup, InvoiceTempInvoice ---
+        if (!await db.MstCTEs.AnyAsync())
+        {
+            db.MstCTEs.AddRange(
+                new MstCTE { CTECode = "CTE_PLANTING", NetworkID = netId, CTEDesc = "Gieo trồng & chăm sóc vùng nguyên liệu", TplNWType = "FARM", FlagActive = "1", ELTSCTEId = "elts-cte-planting", TableName = "Mst_CTE", LogLUDTime = nowUtc, LogLUBy = "SYSTEM" },
+                new MstCTE { CTECode = "CTE_HARVEST", NetworkID = netId, CTEDesc = "Thu hoạch & đóng gói lô sản phẩm", TplNWType = "FARM", FlagActive = "1", ELTSCTEId = "elts-cte-harvest", TableName = "Mst_CTE", LogLUDTime = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+        if (!await db.MstKDEs.AnyAsync())
+        {
+            db.MstKDEs.AddRange(
+                new MstKDE { KDECode = "KDE_LOT_NO", NetworkID = netId, KDEDesc = "Mã lô sản xuất", DataType = "TEXT", FlagList = "0", FlagQuery = "1", FlagActive = "1", ELTSKDEId = "elts-kde-lot", TableName = "Mst_KDE", LogLUDTime = nowUtc, LogLUBy = "SYSTEM" },
+                new MstKDE { KDECode = "KDE_FARM_CODE", NetworkID = netId, KDEDesc = "Mã nông trại / vùng trồng", DataType = "LIST", RefNoList = "FARM_HN01,FARM_DL02", FlagList = "1", FlagQuery = "1", FlagActive = "1", ELTSKDEId = "elts-kde-farm", TableName = "Mst_KDE", LogLUDTime = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+        if (!await db.CteKdes.AnyAsync())
+        {
+            db.CteKdes.AddRange(
+                new CteKde { CTECode = "CTE_PLANTING", KDECode = "KDE_LOT_NO", NetworkID = netId, TplNWType = "FARM", FlagOSOrgView = "1", FlagKey = "1", FlagActive = "1", ELTSCTEKDEId = "elts-ck-1", KDEDesc = "Mã lô sản xuất", mkde_DataType = "TEXT", LogLUDTime = nowUtc, LogLUBy = "SYSTEM" },
+                new CteKde { CTECode = "CTE_PLANTING", KDECode = "KDE_FARM_CODE", NetworkID = netId, TplNWType = "FARM", FlagOSOrgView = "1", FlagKey = "0", FlagActive = "1", ELTSCTEKDEId = "elts-ck-2", KDEDesc = "Mã nông trại / vùng trồng", mkde_DataType = "LIST", mkde_RefNoList = "FARM_HN01,FARM_DL02", mkde_FlagList = "1", LogLUDTime = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+        if (!await db.MstFarms.AnyAsync())
+        {
+            db.MstFarms.AddRange(
+                new MstFarm { FarmCode = "FARM_HN01", NetworkID = netId, FarmName = "Nông trại hữu cơ Ba Vì", FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "SYSTEM" },
+                new MstFarm { FarmCode = "FARM_DL02", NetworkID = netId, FarmName = "Vùng trồng VietGAP Đà Lạt", FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+        if (!await db.MstMasterDatas.AnyAsync())
+        {
+            db.MstMasterDatas.Add(new MstMasterData { MDCode = "MD_UNIT_KG", NetworkID = netId, TableName = "Mst_Unit", FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "SYSTEM" });
+        }
+        if (!await db.MstGLNs.AnyAsync())
+        {
+            db.MstGLNs.Add(new MstGLN { GLNCode = "8930000001001", GLNName = "Trung tâm đóng gói idocNet Hà Nội", GPSLat = "21.0285", GPSLong = "105.8542", FlagActive = "1", ELTSGLNId = "elts-gln-1001", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+        if (!await db.MstOrgIDMapGLNs.AnyAsync())
+        {
+            db.MstOrgIDMapGLNs.Add(new MstOrgIDMapGLN { OrgID = orgStr, GLNCode = "8930000001001", mg_GLNCode = "8930000001001", mg_GLNName = "Trung tâm đóng gói idocNet Hà Nội", mg_GPSLat = "21.0285", mg_GPSLong = "105.8542", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+        if (!await db.EventEvents.AnyAsync())
+        {
+            db.EventEvents.Add(new EventEvent
+            {
+                EventNo = "EVT20260001", NetworkID = netId, OrgID = orgStr, CTECode = "CTE_PLANTING",
+                GLNOrgCode = "8930000001001", GLNOrgName = "Trung tâm đóng gói idocNet Hà Nội", GPSLat = "21.0285", GPSLong = "105.8542",
+                EventStatus = "ACTIVE", ELTSEventId = "elts-evt-20260001", CTEDesc = "Gieo trồng & chăm sóc vùng nguyên liệu", OrgName = "Demo Gate", NetworkName = "DEMO",
+                BlockChainKeyEventIdCurr = "BC_KEY_20260001", CreateDTimeUTC = nowUtc, CreateBy = "kien", LUDTimeUTC = nowUtc, LUBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.EventEventSpecs.AddRange(
+                new EventEventSpec { EventNo = "EVT20260001", CTECode = "CTE_PLANTING", KDECode = "KDE_LOT_NO", NetworkID = netId, KDEValue = "LOT-2026-A01", KDEValueKeys = "LOT-2026-A01", EventStatusSpec = "ACTIVE", ELTSEventId = "elts-evt-20260001", ELTSEventSpecId = "elts-spec-1", KDEDesc = "Mã lô sản xuất", FlagOSOrgView = "1", FlagQuery = "1", ctekde_FlagKey = "1", BlockChainKeyEventIdCurr = "BC_KEY_20260001", LogLUDTimeUTC = nowUtc, LogLUBy = "kien" },
+                new EventEventSpec { EventNo = "EVT20260001", CTECode = "CTE_PLANTING", KDECode = "KDE_FARM_CODE", NetworkID = netId, KDEValue = "FARM_HN01", KDEValueKeys = "FARM_HN01", EventStatusSpec = "ACTIVE", ELTSEventId = "elts-evt-20260001", ELTSEventSpecId = "elts-spec-2", KDEDesc = "Mã nông trại / vùng trồng", FlagOSOrgView = "1", FlagQuery = "1", ctekde_FlagKey = "0", BlockChainKeyEventIdCurr = "BC_KEY_20260001", LogLUDTimeUTC = nowUtc, LogLUBy = "kien" }
+            );
+            db.BlEventLogs.Add(new BlEventLog { key = "BC_KEY_20260001", value = "{\"EventNo\":\"EVT20260001\",\"CTECode\":\"CTE_PLANTING\",\"Lot\":\"LOT-2026-A01\"}", EventNo = "EVT20260001", NetworkID = netId, LogLUDTimeUTC = nowUtc });
+        }
+
+        if (!await db.InosUserProfiles.AnyAsync())
+        {
+            db.InosUserProfiles.Add(new InosUserProfile
+            {
+                InosUserId = "INOS-1001", UserCode = "kien", Email = "kien@idocnet.com", Name = "Kien Nguyen", Phone = "0901234567",
+                Language = "vi", TimeZone = 7, Password = "123", VerificationCode = "123456", RefreshToken = "rt_demo_kien", AccessToken = "gk_demo_mobile",
+                OrgID = orgStr, NetworkID = netId, FlagActive = "1", FlagDeleted = "0", CreateDTimeUTC = nowUtc, LogLUDTimeUTC = nowUtc
+            });
+            db.InosFirebaseAccounts.Add(new InosFirebaseAccount { UserCode = "kien", SolutionCode = "INBRAND", FbKey = "fcm_demo_kien_001", FlagActive = "1", OrgID = orgStr, NetworkID = netId, LogLUDTimeUTC = nowUtc });
+        }
+        if (!await db.MstUserBlackLists.AnyAsync())
+        {
+            db.MstUserBlackLists.Add(new MstUserBlackList { UserCode = "spam_bot_01", NetworkID = netId, ProviderCode = "LOCAL", UserName = "Blocked Bot", PhoneNo = "0999000000", EMail = "blocked@example.com", UUID = "uuid-blk-01", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+
+        if (!await db.OrdOrderSOEndUsers.AnyAsync())
+        {
+            db.OrdOrderSOEndUsers.Add(new OrdOrderSOEndUser
+            {
+                OrderSOEUNoSys = "SOEU20260001", NetworkID = netId, OrgID = orgStr, UserCodeOwner = "kien",
+                OrderStatus = "PENDING", DeliverStatus = "PENDING", InvoiceStatus = "NONE",
+                Remark = "Đơn hàng EndUser InBrandApp demo", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
+        if (!await db.MstCategoryNewss.AnyAsync())
+        {
+            db.MstCategoryNewss.AddRange(
+                new MstCategoryNews { CategoryCode = "THONG_BAO", NetworkID = netId, OrgID = orgStr, CategoryName = "Thông báo nội bộ", CategoryDesc = "Các thông báo chung toàn công ty", FlagActive = "1", CreateDTimeUTC = nowUtc, CreateBy = "kien", LUDTimeUTC = nowUtc, LUBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien" },
+                new MstCategoryNews { CategoryCode = "SAN_PHAM", NetworkID = netId, OrgID = orgStr, CategoryName = "Tin sản phẩm mới", CategoryDesc = "Cập nhật tính năng MobileGate & Qinvoice", FlagActive = "1", CreateDTimeUTC = nowUtc, CreateBy = "kien", LUDTimeUTC = nowUtc, LUBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien" }
+            );
+            db.MstInternalNewss.Add(new MstInternalNews
+            {
+                InternalNewsCode = "NEWS20260001", NetworkID = netId, OrgID = orgStr, CategoryCode = "THONG_BAO",
+                NewsTitle = "Ra mắt cổng hóa đơn điện tử TT78 & Truy xuất nguồn gốc eTemNN", PublishDTime = nowUtc,
+                NewsDesc = "Triển khai đồng bộ MobileGate V10 trên toàn hệ thống", NewsContent = "<p>Hệ thống đã sẵn sàng phục vụ phát hành hóa đơn và sự kiện CTE/KDE.</p>",
+                NewsRecipientType = "ALL", NewsStatus = "PUBLISHED", ViewStatus = "PUBLIC", UserName = "Kien Nguyen", mcn_CategoryName = "Thông báo nội bộ",
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", LUDTimeUTC = nowUtc, LUBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.MapUserInNewss.Add(new MapUserInNews { InternalNewsCode = "NEWS20260001", UserID = "kien", NetworkID = netId, OrgID = orgStr, LogLUDTimeUTC = nowUtc, LogLUBy = "kien" });
+            db.NewsAttachFiles.Add(new NewsAttachFile { AttachFileCode = "ATT001", Idx = 1, NetworkID = netId, OrgID = orgStr, InternalNewsCode = "NEWS20260001", AttachFileName = "huong_dan_tt78.pdf", AttachFilePath = "/files/huong_dan_tt78.pdf", AttachFileType = "application/pdf", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "kien" });
+        }
+
+        if (!await db.InvoiceTempGroups.AnyAsync())
+        {
+            db.InvoiceTempGroups.Add(new InvoiceTempGroup
+            {
+                InvoiceTGroupCode = "TG_01GTKT_TT78", MST = "0101234567", VATType = "MULTI",
+                InvoiceTGroupName = "Nhóm mẫu Hóa đơn GTGT chuẩn TT78", Spec_Prd_Type = "GOODS", FlagActive = "1", TTType = "TT78"
+            });
+            db.InvoiceTempGroupFields.Add(new InvoiceTempGroupField
+            {
+                InvoiceTGroupCode = "TG_01GTKT_TT78", DBFieldName = "InvoiceCF1", NetworkID = netId, TCFType = "INVOICE",
+                FlagActive = "1", DBPhysicalType = "NVARCHAR", icf_InvoiceCustomFieldCode = "CF_ORDER_NO", icf_InvoiceCustomFieldName = "Số đơn hàng", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+        if (!await db.InvoiceTempInvoices.AnyAsync())
+        {
+            db.InvoiceTempInvoices.Add(new InvoiceTempInvoice
+            {
+                TInvoiceCode = "TPL_INV_2026_01", NetworkID = netId, MST = "0101234567", PaymentMethodCode = "TM/CK",
+                InvoiceType = "01GTKT", TInvoiceName = "Mẫu Hóa đơn GTGT C26TAA", FormNo = "1", Sign = "C26TAA",
+                EffDateStart = "2026-01-01", EffDateEnd = "2026-12-31", NNTName = "Công ty TNHH idocNet", NNTAddress = "Hà Nội",
+                InvoiceTGroupCode = "TG_01GTKT_TT78", StartInvoiceNo = 1, EndInvoiceNo = 1000, QtyUsed = 120, QtyCancel = 2,
+                TInvoiceStatus = "ISSUED", FlagActive = "1", mit_InvoiceType = "01GTKT", mit_InvoiceTypeName = "Hóa đơn giá trị gia tăng",
+                itg_InvoiceTGroupCode = "TG_01GTKT_TT78", itg_InvoiceTGroupName = "Nhóm mẫu Hóa đơn GTGT chuẩn TT78", itg_TTType = "TT78",
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", IssuedDTimeUTC = nowUtc, Issuedby = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.InvoiceTempCustomFields.Add(new InvoiceTempCustomField
+            {
+                TInvoiceCode = "TPL_INV_2026_01", DBFieldName = "InvoiceCF1", NetworkID = netId, TCFType = "INVOICE",
+                DisplayName = "Mã đơn đặt hàng", FlagActive = "1", DBPhysicalType = "NVARCHAR", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
         await db.SaveChangesAsync();
     }
 }

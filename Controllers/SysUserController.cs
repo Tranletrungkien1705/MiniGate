@@ -404,7 +404,7 @@ public class SysUserController : MgApiControllerBase
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.SysUserAccounts.IgnoreQueryFilters().AsNoTracking();
+            var q = Db.SysUserAccounts.AsNoTracking();
             var uCode = rq.Sys_User?.UserCode?.Trim() ?? rq.userCode?.Trim();
             if (!string.IsNullOrWhiteSpace(uCode))
                 q = q.Where(x => x.UserCode == uCode);

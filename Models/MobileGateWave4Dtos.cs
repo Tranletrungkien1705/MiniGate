@@ -132,6 +132,7 @@ public class MgRQ_Mst_DataType : MgWARQBase
 {
     public string? Rt_Cols_Mst_DataType { get; set; }
     public MstDataType? Mst_DataType { get; set; }
+    public string? DataType { get; set; }
 }
 
 public class MgRQ_Mst_ApprovalType : MgWARQBase

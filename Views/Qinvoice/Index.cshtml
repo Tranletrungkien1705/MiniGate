@@ -32,7 +32,7 @@
                 <option value="PENDING" selected="@(status == "PENDING" ? "selected" : null)">PENDING</option>
                 <option value="ALLOCATED" selected="@(status == "ALLOCATED" ? "selected" : null)">ALLOCATED</option>
                 <option value="ISSUED" selected="@(status == "ISSUED" ? "selected" : null)">ISSUED</option>
-                <option value="CANCEL" selected="@(status == "CANCEL" ? "selected" : null)">CANCEL</option>
+                <option value="CANCELED" selected="@(status == "CANCELED" ? "selected" : null)">CANCELED</option>
             </select>
         </div>
         <div class="col-md-2 d-flex gap-2">
@@ -95,7 +95,7 @@
                         <td class="small"><strong>@(string.IsNullOrEmpty(inv.InvoiceNo) ? "(Chưa cấp)" : inv.InvoiceNo)</strong> <span class="text-muted">@inv.FormNo / @inv.Sign</span></td>
                         <td class="small">@inv.CustomerNNTName <span class="text-muted">(@inv.CustomerMST)</span></td>
                         <td class="text-end">@inv.TotalValPmt.ToString("N0") @inv.CurrencyCode</td>
-                        <td><span class="badge @(inv.InvoiceStatus == "ISSUED" ? "text-bg-success" : inv.InvoiceStatus == "CANCEL" ? "text-bg-danger" : "text-bg-warning")">@inv.InvoiceStatus</span></td>
+                        <td><span class="badge @(inv.InvoiceStatus == "ISSUED" ? "text-bg-success" : (inv.InvoiceStatus == "CANCELED" || inv.InvoiceStatus == "CANCEL") ? "text-bg-danger" : "text-bg-warning")">@inv.InvoiceStatus</span></td>
                         <td class="text-end text-nowrap">
                             <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" data-qi-post="/Qinvoice/WA_MobileGate_Invoice_Invoice_AllocatedInv" data-qi-code="@inv.InvoiceCode">Cấp số</button>
                             <button type="button" class="btn btn-xs btn-success py-0 px-2" data-qi-post="/Qinvoice/WA_MobileGate_Invoice_Invoice_Issued" data-qi-code="@inv.InvoiceCode">Phát hành</button>

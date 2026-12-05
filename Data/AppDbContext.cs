@@ -199,6 +199,30 @@ public class AppDbContext : DbContext
     public DbSet<RptSvSysGroup> RptSvSysGroups => Set<RptSvSysGroup>();
     public DbSet<RptSvSysAccess> RptSvSysAccesses => Set<RptSvSysAccess>();
 
+    // Wave 5: ETemNN, Ecore, InBrandApp, InternalNews, InvoiceTempGroup, InvoiceTempInvoice (22 bảng)
+    public DbSet<EventEvent> EventEvents => Set<EventEvent>();
+    public DbSet<EventEventSpec> EventEventSpecs => Set<EventEventSpec>();
+    public DbSet<MstCTE> MstCTEs => Set<MstCTE>();
+    public DbSet<MstKDE> MstKDEs => Set<MstKDE>();
+    public DbSet<CteKde> CteKdes => Set<CteKde>();
+    public DbSet<MstFarm> MstFarms => Set<MstFarm>();
+    public DbSet<MstMasterData> MstMasterDatas => Set<MstMasterData>();
+    public DbSet<MstGLN> MstGLNs => Set<MstGLN>();
+    public DbSet<MstOrgIDMapGLN> MstOrgIDMapGLNs => Set<MstOrgIDMapGLN>();
+    public DbSet<BlEventLog> BlEventLogs => Set<BlEventLog>();
+    public DbSet<InosUserProfile> InosUserProfiles => Set<InosUserProfile>();
+    public DbSet<InosFirebaseAccount> InosFirebaseAccounts => Set<InosFirebaseAccount>();
+    public DbSet<MstUserBlackList> MstUserBlackLists => Set<MstUserBlackList>();
+    public DbSet<OrdOrderSOEndUser> OrdOrderSOEndUsers => Set<OrdOrderSOEndUser>();
+    public DbSet<MstCategoryNews> MstCategoryNewss => Set<MstCategoryNews>();
+    public DbSet<MstInternalNews> MstInternalNewss => Set<MstInternalNews>();
+    public DbSet<MapUserInNews> MapUserInNewss => Set<MapUserInNews>();
+    public DbSet<NewsAttachFile> NewsAttachFiles => Set<NewsAttachFile>();
+    public DbSet<InvoiceTempGroup> InvoiceTempGroups => Set<InvoiceTempGroup>();
+    public DbSet<InvoiceTempGroupField> InvoiceTempGroupFields => Set<InvoiceTempGroupField>();
+    public DbSet<InvoiceTempInvoice> InvoiceTempInvoices => Set<InvoiceTempInvoice>();
+    public DbSet<InvoiceTempCustomField> InvoiceTempCustomFields => Set<InvoiceTempCustomField>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minigate");
@@ -393,6 +417,30 @@ public class AppDbContext : DbContext
         b.Entity<RptSvSysUserInGroup>(e => { e.HasIndex(x => new { x.OrgId, x.GroupCode, x.UserCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<RptSvSysGroup>(e => { e.HasIndex(x => new { x.OrgId, x.GroupCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<RptSvSysAccess>(e => { e.HasIndex(x => new { x.OrgId, x.GroupCode, x.ObjectCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+
+        // Wave 5: ETemNN, Ecore, InBrandApp, InternalNews, InvoiceTempGroup, InvoiceTempInvoice
+        b.Entity<EventEvent>(e => { e.HasIndex(x => new { x.OrgId, x.EventNo }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<EventEventSpec>(e => { e.HasIndex(x => new { x.OrgId, x.EventNo, x.KDECode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstCTE>(e => { e.HasIndex(x => new { x.OrgId, x.CTECode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstKDE>(e => { e.HasIndex(x => new { x.OrgId, x.KDECode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<CteKde>(e => { e.HasIndex(x => new { x.OrgId, x.CTECode, x.KDECode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstFarm>(e => { e.HasIndex(x => new { x.OrgId, x.FarmCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstMasterData>(e => { e.HasIndex(x => new { x.OrgId, x.MDCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstGLN>(e => { e.HasIndex(x => new { x.OrgId, x.GLNCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstOrgIDMapGLN>(e => { e.HasIndex(x => new { x.OrgId, x.OrgID, x.GLNCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<BlEventLog>(e => { e.HasIndex(x => new { x.OrgId, x.key }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InosUserProfile>(e => { e.HasIndex(x => new { x.OrgId, x.UserCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InosFirebaseAccount>(e => { e.HasIndex(x => new { x.OrgId, x.UserCode, x.SolutionCode, x.FbKey }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstUserBlackList>(e => { e.HasIndex(x => new { x.OrgId, x.UserCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OrdOrderSOEndUser>(e => { e.HasIndex(x => new { x.OrgId, x.OrderSOEUNoSys }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstCategoryNews>(e => { e.HasIndex(x => new { x.OrgId, x.CategoryCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstInternalNews>(e => { e.HasIndex(x => new { x.OrgId, x.InternalNewsCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MapUserInNews>(e => { e.HasIndex(x => new { x.OrgId, x.InternalNewsCode, x.UserID }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<NewsAttachFile>(e => { e.HasIndex(x => new { x.OrgId, x.InternalNewsCode, x.AttachFileCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvoiceTempGroup>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceTGroupCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvoiceTempGroupField>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceTGroupCode, x.DBFieldName }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvoiceTempInvoice>(e => { e.HasIndex(x => new { x.OrgId, x.TInvoiceCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvoiceTempCustomField>(e => { e.HasIndex(x => new { x.OrgId, x.TInvoiceCode, x.DBFieldName }); e.HasQueryFilter(x => x.OrgId == _orgId); });
 
         // SQLite không phân biệt hoa/thường tên cột: tách cột DB cho thuộc tính OrgID (string MobileGate)
         // khỏi OrgId (Guid IOrgOwned) trong khi vẫn giữ nguyên tên property C#/JSON là "OrgID".

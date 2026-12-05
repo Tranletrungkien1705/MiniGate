@@ -1,0 +1,128 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "ETemNN Truy xuất nguồn gốc (30 API)";
+    var events = ViewBag.Events as List<EventEvent> ?? new();
+    var ctes = ViewBag.CTEs as List<MstCTE> ?? new();
+    var kdes = ViewBag.KDEs as List<MstKDE> ?? new();
+    var farms = ViewBag.Farms as List<MstFarm> ?? new();
+    var glns = ViewBag.GLNs as List<MstGLN> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+    var cte = (string)(ViewBag.CTE ?? "");
+}
+<!-- port 1:1 ETemNNController.cs — Event_Event / Event_EventSpec / Mst_CTE / Mst_KDE / Mst_Farm / Mst_GLN -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">ETemNN — Truy xuất nguồn gốc &amp; Sự kiện CTE/KDE <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle ms-2" style="font-size:11px">port 1:1 ETemNNController.cs — Event_Event / Event_EventSpec / Mst_CTE / Mst_KDE</span></h1>
+        <div class="text-muted small">30 action POST chuẩn ETemNNController (ELTS Search, Event_Event Get/Search/Save, Mst_CTE, Mst_KDE, CTE_KDE, Mst_Farm, Mst_GLN, Blockchain Log).</div>
+    </div>
+    <input id="etToken" type="text" class="form-control form-control-sm" style="width:210px" value="Bearer gk_demo_mobile" title="Authorization header" />
+</div>
+
+<div id="etActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/ETemNN" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold mb-1">Tìm EventNo / CTE / GLN</label>
+            <input type="text" name="q" value="@q" class="form-control form-control-sm" placeholder="EVT2026..., CTE_PLANTING..." />
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold mb-1">Loại sự kiện (CTECode)</label>
+            <select name="cte" class="form-select form-select-sm">
+                <option value="">-- Tất cả CTE (@ctes.Count) --</option>
+                @foreach (var c in ctes)
+                {
+                    <option value="@c.CTECode" selected="@(cte == c.CTECode ? "selected" : null)">@c.CTECode — @c.CTEDesc</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Lọc</button>
+            <a href="/ETemNN" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-plus-circle text-success me-1"></i>Ghi nhận Sự kiện mới (WA_Event_Event_Save)</div>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <select id="etCte" class="form-select form-select-sm">
+                @foreach (var c in ctes) { <option value="@c.CTECode">@c.CTECode</option> }
+            </select>
+        </div>
+        <div class="col-md-3"><input id="etLot" class="form-control form-control-sm" placeholder="KDE_LOT_NO (vd: LOT-2026-B01)" value="LOT-2026-B01" /></div>
+        <div class="col-md-3"><input id="etGln" class="form-control form-control-sm" placeholder="GLNOrgCode" value="8930000001001" /></div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-primary flex-grow-1" data-et-action="save">Lưu sự kiện</button>
+            <button type="button" class="btn btn-sm btn-outline-info" data-et-post="/ETemNN/WA_eTemNN_BlockChain_SearchLog">BL Log</button>
+        </div>
+    </div>
+    <div class="small text-muted mt-2">Danh mục: CTE (@ctes.Count) · KDE (@kdes.Count) · Nông trại (@farms.Count) · GLN (@glns.Count)</div>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-3"><i class="bi bi-diagram-3 me-1 text-success"></i>Danh sách Sự kiện truy xuất (@events.Count)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>EventNo</th><th>CTECode</th><th>Địa điểm GLN</th><th>Blockchain Key</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var ev in events)
+                {
+                    <tr>
+                        <td><code>@ev.EventNo</code></td>
+                        <td class="small"><strong>@ev.CTECode</strong> <span class="text-muted">@ev.CTEDesc</span></td>
+                        <td class="small">@ev.GLNOrgCode · @ev.GLNOrgName</td>
+                        <td><code class="small">@ev.BlockChainKeyEventIdCurr</code></td>
+                        <td><span class="badge text-bg-success">@ev.EventStatus</span></td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" data-et-get="@ev.EventNo">Chi tiết</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function etPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('etActionResult');
+    const token = document.getElementById('etToken').value.trim();
+    const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien' }, payload || {});
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': token },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+document.addEventListener('click', (ev) => {
+    const act = ev.target.closest('[data-et-action]');
+    if (act && act.dataset.etAction === 'save') {
+        const cte = document.getElementById('etCte').value;
+        const lot = document.getElementById('etLot').value.trim() || 'LOT-NEW';
+        const gln = document.getElementById('etGln').value.trim();
+        etPost('/ETemNN/WA_Event_Event_Save', {
+            Event_Event: { CTECode: cte, GLNOrgCode: gln, GLNOrgName: 'Trung tâm đóng gói', EventStatus: 'ACTIVE' },
+            Lst_Event_EventSpec: [{ CTECode: cte, KDECode: 'KDE_LOT_NO', KDEValue: lot }]
+        }, true);
+        return;
+    }
+    const g = ev.target.closest('[data-et-get]');
+    if (g) { etPost('/ETemNN/WA_Event_Event_Get', { eventNo: g.dataset.etGet }, false); return; }
+    const p = ev.target.closest('[data-et-post]');
+    if (p) etPost(p.dataset.etPost, {}, false);
+});
+</script>
+}

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
 namespace MiniGate.Models;
@@ -425,6 +426,7 @@ public class MstDataType : IOrgOwned
     public string DataTypeDesc { get; set; } = "";
     public string FlagActive { get; set; } = "1";
     public string LogLUDTimeUTC { get; set; } = "";
+    [NotMapped] public string LogLUDTime { get => LogLUDTimeUTC; set => LogLUDTimeUTC = value; }
     public string LogLUBy { get; set; } = "";
 }
 

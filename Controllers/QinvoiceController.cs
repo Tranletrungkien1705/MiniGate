@@ -94,19 +94,35 @@ public class QinvoiceController : MgApiControllerBase
             if (!string.IsNullOrWhiteSpace(rq.sign))
                 q = q.Where(x => EF.Functions.Like(x.Sign, $"%{rq.sign.Trim()}%"));
             if (!string.IsNullOrWhiteSpace(rq.invoiceType))
-                q = q.Where(x => x.iti_InvoiceType == rq.invoiceType.Trim());
+            {
+                var types = SplitStatusList(rq.invoiceType);
+                if (types.Count > 1) q = q.Where(x => types.Contains(x.iti_InvoiceType.ToUpper()));
+                else q = q.Where(x => x.iti_InvoiceType == rq.invoiceType.Trim());
+            }
             if (!string.IsNullOrWhiteSpace(rq.refNo))
                 q = q.Where(x => EF.Functions.Like(x.RefNo, $"%{rq.refNo.Trim()}%"));
             if (!string.IsNullOrWhiteSpace(rq.mST))
-                q = q.Where(x => x.MST == rq.mST.Trim());
+                q = q.Where(x => EF.Functions.Like(x.MST, $"%{rq.mST.Trim()}%"));
             if (!string.IsNullOrWhiteSpace(rq.customerNNTCode))
                 q = q.Where(x => x.CustomerNNTCode == rq.customerNNTCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.customerNNTName))
-                q = q.Where(x => EF.Functions.Like(x.CustomerNNTName, $"%{rq.customerNNTName.Trim()}%"));
+            {
+                var cname = $"%{rq.customerNNTName.Trim()}%";
+                q = q.Where(x => EF.Functions.Like(x.CustomerNNTName, cname) || EF.Functions.Like(x.CustomerNNTBuyerName, cname));
+            }
             if (!string.IsNullOrWhiteSpace(rq.customerMST))
                 q = q.Where(x => EF.Functions.Like(x.CustomerMST, $"%{rq.customerMST.Trim()}%"));
             if (!string.IsNullOrWhiteSpace(rq.sourceInvoiceCode))
-                q = q.Where(x => x.SourceInvoiceCode == rq.sourceInvoiceCode.Trim());
+            {
+                var srcs = rq.sourceInvoiceCode.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(s => s.Trim().Trim('\'', '"')).Where(s => s.Length > 0).ToList();
+                if (srcs.Count > 1) q = q.Where(x => srcs.Contains(x.SourceInvoiceCode));
+                else q = q.Where(x => x.SourceInvoiceCode == rq.sourceInvoiceCode.Trim());
+            }
+            if (!string.IsNullOrWhiteSpace(rq.createDTimeUTCForm))
+                q = q.Where(x => string.Compare(x.CreateDTimeUTC, rq.createDTimeUTCForm.Trim()) >= 0);
+            if (!string.IsNullOrWhiteSpace(rq.createDTimeUTCTo))
+                q = q.Where(x => string.Compare(x.CreateDTimeUTC, rq.createDTimeUTCTo.Trim()) <= 0);
             if (!string.IsNullOrWhiteSpace(rq.invoiceDateUTCForm))
                 q = q.Where(x => string.Compare(x.InvoiceDateUTC, rq.invoiceDateUTCForm.Trim()) >= 0);
             if (!string.IsNullOrWhiteSpace(rq.invoiceDateUTCTo))
@@ -155,10 +171,7 @@ public class QinvoiceController : MgApiControllerBase
 
             var inv = await Db.InvoiceInvoices.FirstOrDefaultAsync(x => x.InvoiceCode == code)
                 ?? throw new MgBizException(MgErr.Qinvoice_Invoice_NotFound, $"Không tìm thấy hóa đơn '{code}'.");
-            if (inv.InvoiceStatus is "CANCEL" or "DELETED")
-                throw new MgBizException(MgErr.Qinvoice_Invoice_Issued, $"Không thể phát hành hóa đơn trạng thái '{inv.InvoiceStatus}'.");
-
-            if (inv.InvoiceStatus == "CANCEL" || inv.InvoiceStatus == "DELETED")
+            if (inv.InvoiceStatus is "CANCELED" or "CANCEL" or "DELETED")
                 throw new MgBizException(MgErr.Qinvoice_Invoice_AllocatedInv_NotAllow, $"Không thể cấp số cho hóa đơn trạng thái '{inv.InvoiceStatus}'.");
 
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
@@ -211,12 +224,12 @@ public class QinvoiceController : MgApiControllerBase
 
             var inv = await Db.InvoiceInvoices.FirstOrDefaultAsync(x => x.InvoiceCode == code)
                 ?? throw new MgBizException(MgErr.Qinvoice_Invoice_NotFound, $"Không tìm thấy hóa đơn '{code}'.");
-            if (inv.InvoiceStatus is "CANCEL" or "DELETED")
-                throw new MgBizException(MgErr.Qinvoice_Invoice_Issued, $"Không thể phát hành hóa đơn trạng thái '{inv.InvoiceStatus}'.");
+            if (inv.InvoiceStatus is not ("PENDING" or "APPROVED"))
+                throw new MgBizException(MgErr.Qinvoice_Invoice_Cancel, $"Chỉ được hủy hóa đơn ở trạng thái PENDING hoặc APPROVED (hiện tại: '{inv.InvoiceStatus}').");
 
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
             var now = NowUtcStr();
-            inv.InvoiceStatus = "CANCEL";
+            inv.InvoiceStatus = "CANCELED";
             inv.CancelDTimeUTC = now;
             inv.CancelBy = actor;
             if (!string.IsNullOrWhiteSpace(rq.Invoice_Invoice?.DeleteReason))
@@ -264,7 +277,7 @@ public class QinvoiceController : MgApiControllerBase
             {
                 if (existing == null)
                     throw new MgBizException(MgErr.Qinvoice_Invoice_NotFound, $"Không tìm thấy hóa đơn '{code}'.");
-                if (existing.InvoiceStatus is "ISSUED" or "CANCEL" or "DELETED")
+                if (existing.InvoiceStatus is "ISSUED" or "CANCELED" or "CANCEL" or "DELETED")
                     throw new MgBizException(MgErr.Qinvoice_Invoice_Save, $"Hóa đơn '{code}' ở trạng thái '{existing.InvoiceStatus}', không thể xóa.");
                 existing.InvoiceStatus = "DELETED";
                 existing.DeleteDTimeUTC = now;
@@ -291,7 +304,7 @@ public class QinvoiceController : MgApiControllerBase
             }
             else
             {
-                if (existing.InvoiceStatus is "ISSUED" or "CANCEL" or "DELETED")
+                if (existing.InvoiceStatus is "ISSUED" or "CANCELED" or "CANCEL" or "DELETED")
                     throw new MgBizException(MgErr.Qinvoice_Invoice_Save, $"Hóa đơn '{code}' ở trạng thái '{existing.InvoiceStatus}', không thể chỉnh sửa.");
                 // Partial update anti-wipe: chỉ cập nhật trường có giá trị
                 if (!string.IsNullOrWhiteSpace(hdr.MST)) existing.MST = hdr.MST;
@@ -378,7 +391,7 @@ public class QinvoiceController : MgApiControllerBase
 
             var inv = await Db.InvoiceInvoices.FirstOrDefaultAsync(x => x.InvoiceCode == code)
                 ?? throw new MgBizException(MgErr.Qinvoice_Invoice_NotFound, $"Không tìm thấy hóa đơn '{code}'.");
-            if (inv.InvoiceStatus is "CANCEL" or "DELETED")
+            if (inv.InvoiceStatus is "CANCELED" or "CANCEL" or "DELETED")
                 throw new MgBizException(MgErr.Qinvoice_Invoice_Issued, $"Không thể phát hành hóa đơn trạng thái '{inv.InvoiceStatus}'.");
 
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? user : rq.WAUserCode.Trim();
@@ -510,7 +523,7 @@ public class QinvoiceController : MgApiControllerBase
             {
                 var lic = licenses.FirstOrDefault(l => l.MST == g.Key);
                 var issued = g.Count(i => i.InvoiceStatus == "ISSUED");
-                var cancel = g.Count(i => i.InvoiceStatus == "CANCEL");
+                var cancel = g.Count(i => i.InvoiceStatus == "CANCELED" || i.InvoiceStatus == "CANCEL");
                 return new MgRpt_InvoiceForDashboard
                 {
                     MST = g.Key,
