@@ -284,6 +284,14 @@ public class AppDbContext : DbContext
     public DbSet<MstVATRate> MstVATRates => Set<MstVATRate>();
     public DbSet<MstInvoiceNNTType> MstInvoiceNNTTypes => Set<MstInvoiceNNTType>();
 
+    // Wave 10: RptSvSysObject, SysUserLicense, SysUserLicenseModule, SysOrgLicenseModule, MstInvInType, MQMstNetwork (6 bảng mới)
+    public DbSet<RptSvSysObject> RptSvSysObjects => Set<RptSvSysObject>();
+    public DbSet<SysUserLicense> SysUserLicenses => Set<SysUserLicense>();
+    public DbSet<SysUserLicenseModule> SysUserLicenseModules => Set<SysUserLicenseModule>();
+    public DbSet<SysOrgLicenseModule> SysOrgLicenseModules => Set<SysOrgLicenseModule>();
+    public DbSet<MstInvInType> MstInvInTypes => Set<MstInvInType>();
+    public DbSet<MQMstNetwork> MQMstNetworks => Set<MQMstNetwork>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minigate");
@@ -563,6 +571,14 @@ public class AppDbContext : DbContext
         b.Entity<MstPaymentMethods>(e => { e.HasIndex(x => new { x.OrgId, x.PaymentMethodCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<MstVATRate>(e => { e.HasIndex(x => new { x.OrgId, x.VATRateCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<MstInvoiceNNTType>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceNNTTypeCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+
+        // Wave 10: RptSvSysObject, SysUserLicense, SysUserLicenseModule, SysOrgLicenseModule, MstInvInType, MQMstNetwork
+        b.Entity<RptSvSysObject>(e => { e.HasIndex(x => new { x.OrgId, x.ObjectCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<SysUserLicense>(e => { e.HasIndex(x => new { x.OrgId, x.UserCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<SysUserLicenseModule>(e => { e.HasIndex(x => new { x.OrgId, x.UserCode, x.ModuleCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<SysOrgLicenseModule>(e => { e.HasIndex(x => new { x.OrgId, x.OrgID, x.ModuleCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstInvInType>(e => { e.HasIndex(x => new { x.OrgId, x.InvInType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MQMstNetwork>(e => { e.HasIndex(x => new { x.OrgId, x.MST }); e.HasQueryFilter(x => x.OrgId == _orgId); });
 
         // SQLite không phân biệt hoa/thường tên cột: tách cột DB cho thuộc tính OrgID (string MobileGate)
         // khỏi OrgId (Guid IOrgOwned) trong khi vẫn giữ nguyên tên property C#/JSON là "OrgID".

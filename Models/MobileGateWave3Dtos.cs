@@ -492,9 +492,11 @@ public class MgRQ_Sys_Access : MgWARQBase
 {
     public string? Rt_Cols_Sys_Access { get; set; }
     public SysGroup? Sys_Group { get; set; }
+    public SysAccess? Sys_Access { get; set; }
     public List<SysAccess>? Lst_Sys_Access { get; set; }
     public string? sysGroup { get; set; }
     public string? sysAccess { get; set; }
+    public string? keyword { get; set; }
 }
 
 public class MgRQ_Contract_UserInContract : MgWARQBase

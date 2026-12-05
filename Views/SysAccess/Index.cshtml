@@ -1,0 +1,125 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "SysAccess Phân quyền Nhóm (2 API)";
+    var items = ViewBag.Items as List<SysAccess> ?? new();
+    var groups = ViewBag.Groups as List<SysGroup> ?? new();
+    var objects = ViewBag.Objects as List<SysObject> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+    var groupCode = (string)(ViewBag.GroupCode ?? "");
+    int page = ViewBag.Page is int p ? p : 1;
+    int totalPages = ViewBag.TotalPages is int tp ? tp : 1;
+    int totalCount = ViewBag.TotalCount is int tc ? tc : items.Count;
+}
+<!-- port 1:1 SysAccessController.cs — Sys_Access -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">SysAccess — Phân quyền truy cập nhóm <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle ms-2" style="font-size:11px">port 1:1 SysAccessController.cs — Sys_Access</span></h1>
+        <div class="text-muted small">2 action POST chuẩn SysAccessController (WA_Sys_Access_Get, WA_Sys_Access_Save).</div>
+    </div>
+</div>
+
+<div id="saActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/SysAccess" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small fw-semibold mb-1">Từ khóa Nhóm / Đối tượng</label><input type="text" name="q" value="@q" class="form-control form-control-sm" /></div>
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold mb-1">GroupCode</label>
+            <select name="groupCode" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var g in groups)
+                {
+                    <option value="@g.GroupCode" selected="@(groupCode == g.GroupCode ? "selected" : null)">@g.GroupCode (@g.GroupName)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Lọc</button>
+            <a href="/SysAccess" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-key text-primary me-1"></i>Cập nhật quyền truy cập nhóm (WA_Sys_Access_Save)</div>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Nhóm</label>
+            <select id="saGroup" class="form-select form-select-sm">
+                @foreach (var g in groups)
+                {
+                    <option value="@g.GroupCode">@g.GroupCode — @g.GroupName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small mb-1">ObjectCode được phép (phân cách dấu phẩy)</label>
+            <input id="saObjects" class="form-control form-control-sm" value="@string.Join(",", objects.Select(o => o.ObjectCode))" />
+        </div>
+        <div class="col-md-2"><button type="button" class="btn btn-sm btn-primary w-100" data-sa-action="save">Lưu quyền</button></div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-lock me-1 text-primary"></i>Danh sách quyền truy cập (@totalCount)</h6>
+        @if (totalPages > 1)
+        {
+            <nav><ul class="pagination pagination-sm mb-0">
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(i == page ? "active" : "")"><a class="page-link" href="/SysAccess?q=@Uri.EscapeDataString(q)&amp;groupCode=@Uri.EscapeDataString(groupCode)&amp;page=@i">@i</a></li>
+                }
+            </ul></nav>
+        }
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>GroupCode</th><th>ObjectCode</th><th>Tên đối tượng</th><th>Dịch vụ</th><th>Cập nhật UTC</th></tr></thead>
+            <tbody>
+                @foreach (var x in items)
+                {
+                    <tr>
+                        <td><code>@x.GroupCode</code></td>
+                        <td><code>@x.ObjectCode</code></td>
+                        <td class="small">@x.so_ObjectName</td>
+                        <td class="small text-muted">@x.so_ServiceCode</td>
+                        <td class="small text-muted">@x.LogLUDTimeUTC</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('[data-sa-action="save"]');
+    if (!btn) return;
+    const gcode = document.getElementById('saGroup').value.trim();
+    const raw = document.getElementById('saObjects').value;
+    const list = raw.split(',').map(s => s.trim()).filter(Boolean).map(c => ({ GroupCode: gcode, ObjectCode: c }));
+    const box = document.getElementById('saActionResult');
+    try {
+        const res = await fetch('/SysAccess/WA_Sys_Access_Save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer gk_demo_mobile' },
+            body: JSON.stringify({
+                GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien',
+                Sys_Group: { GroupCode: gcode },
+                Lst_Sys_Access: list
+            })
+        });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+});
+</script>
+}

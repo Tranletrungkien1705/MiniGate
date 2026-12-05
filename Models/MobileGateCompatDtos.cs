@@ -536,6 +536,42 @@ public static class MgErr
     public const string Sys_Group_InvalidCode = "ErridNTVAN.Sys_Group_Create_InvalidGroupCode";
     public const string Sys_Group_InvalidName_Create = "ErridNTVAN.Sys_Group_Create_InvalidGroupName";
     public const string Sys_Group_InvalidName_Update = "ErridNTVAN.Sys_Group_Update_InvalidGroupName";
+
+    // Wave 10: SysObject, SysObjectInModules, SysSolution, SysAccess, SysUserInGroup, SysUserLicense, Mst_InvInType, MstSvMstNetwork
+    public const string Sys_Object_Get = "ErridNTVAN.WAS_Sys_Object_Get";
+    public const string RptSv_Sys_Object_Get = "ErridNTVAN.WAS_RptSv_Sys_Object_Get";
+    public const string Sys_Object_NotFound = "ErridNTVAN.Sys_Object_CheckDB_ObjectCodeNotFound";
+    public const string Sys_Object_FlagActiveNotMatched = "ErridNTVAN.Sys_Object_CheckDB_FlagActiveNotMatched";
+    public const string RptSv_Sys_Object_NotFound = "ErridNTVAN.RptSv_Sys_Object_CheckDB_ObjectCodeNotFound";
+    public const string RptSv_Sys_Object_FlagActiveNotMatched = "ErridNTVAN.RptSv_Sys_Object_CheckDB_FlagActiveNotMatched";
+
+    public const string Sys_ObjectInModules_Get = "ErridNTVAN.WAS_Sys_ObjectInModules_Get";
+    public const string Sys_ObjectInModules_Save = "ErridNTVAN.WAS_Sys_UserInGroup_Save";
+    public const string Sys_ObjectInModules_InputTblDtlNotFound = "ErridNTVAN.Sys_ObjectInModules_Save_InputTblDtlNotFound";
+    public const string RptSv_Sys_ObjectInModules_Get = "ErridNTVAN.WAS_RptSv_Sys_ObjectInModules_Get";
+    public const string RptSv_Sys_ObjectInModules_Save = "ErridNTVAN.WAS_RptSv_Sys_ObjectInModules_Save";
+    public const string Sys_Modules_NotFound = "ErridNTVAN.Sys_Modules_CheckDB_ModulesNotFound";
+
+    public const string Sys_Solution_Get = "ErridNTVAN.WAS_Sys_Solution_Get";
+    public const string RptSv_Sys_Solution_Get = "ErridNTVAN.WAS_RptSv_Sys_Solution_Get";
+
+    public const string Sys_Access_Get = "ErridNTVAN.WAS_Sys_Access_Get";
+    public const string Sys_Access_Save = "ErridNTVAN.WAS_Sys_Access_Save";
+    public const string Sys_Access_InputTblDtlNotFound = "ErridNTVAN.Sys_Access_Save_InputTblDtlNotFound";
+
+    public const string Sys_UserInGroup_Save = "ErridNTVAN.WAS_Sys_UserInGroup_Save";
+    public const string Sys_UserInGroup_InputTblDtlNotFound = "ErridNTVAN.Sys_UserInGroup_Save_InputTblDtlNotFound";
+
+    public const string Sys_UserLicense_Save = "ErridNTVAN.WAS_Sys_UserLicense_Save";
+
+    public const string Mst_InvInType_Get = "ErroriNOSInBrand.WAS_Mst_InvInType_Get";
+
+    public const string MstSv_Mst_Network_GetByMST = "ErridNTVAN.WAS_MstSv_Mst_Network_GetByMST";
+    public const string MstSv_Mst_Network_GetByMST_NotFound = "ErridNTVAN.MstSv_Mst_Network_GetByMST_NetworkNotFound";
+    public const string MstSv_Mst_Network_Gen = "ErridNTVAN.WAS_MstSv_Mst_Network_Gen";
+    public const string MstSv_Mst_Network_Gen_InvalidUser = "ErridNTVAN.MstSv_Mst_Network_Gen_Invalid_MstSv_Inos_User";
+    public const string MstSv_Mst_Network_Gen_InvalidOrg = "ErridNTVAN.MstSv_Mst_Network_Gen_Invalid_MstSv_Inos_Org";
+    public const string MstSv_Mst_Network_Gen_InitFail = "ErridNTVAN.MstSv_Mst_Network_Gen_InitFail";
 }
 
 /// <summary>Port 1:1 ServiceResult&lt;T&gt; từ ApiControllerBase.cs (SysUser/SysModules/RptSvSysUser/Seq).</summary>

@@ -1814,6 +1814,59 @@ public static class Seeder
             );
         }
 
+        // Wave 10 seeds (idempotent)
+        if (!await db.RptSvSysObjects.AnyAsync())
+        {
+            db.RptSvSysObjects.AddRange(
+                new RptSvSysObject { ObjectCode = "RPT_SUMMARY_01", NetworkID = netId, ObjectName = "Báo cáo tổng hợp người dùng", ServiceCode = "RPTSV", ObjectType = "REPORT", FlagExecModal = "0", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new RptSvSysObject { ObjectCode = "RPT_INVOICE_01", NetworkID = netId, ObjectName = "Báo cáo bảng kê hóa đơn", ServiceCode = "RPTSV", ObjectType = "REPORT", FlagExecModal = "0", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.SysUserLicenses.AnyAsync())
+        {
+            db.SysUserLicenses.Add(new SysUserLicense
+            {
+                UserCode = "kien", NetworkID = netId, UserPasswordEncode = "", UserPasswordHash = "",
+                LastAccessDTimeUTC = nowUtc, LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.SysUserLicenseModules.AnyAsync())
+        {
+            db.SysUserLicenseModules.Add(new SysUserLicenseModule
+            {
+                UserCode = "kien", ModuleCode = "MOD_INV_CORE", NetworkID = netId, LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.SysOrgLicenseModules.AnyAsync())
+        {
+            db.SysOrgLicenseModules.Add(new SysOrgLicenseModule
+            {
+                OrgID = orgStr, ModuleCode = "MOD_INV_CORE", NetworkID = netId, Qty = 10, LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.MstInvInTypes.AnyAsync())
+        {
+            db.MstInvInTypes.AddRange(
+                new MstInvInType { OrgID = orgStr, InvInType = "IN_BUY", NetworkID = netId, InvInTypeName = "Nhập mua hàng", FlagActive = "1", FlagStatistic = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstInvInType { OrgID = orgStr, InvInType = "IN_PROD", NetworkID = netId, InvInTypeName = "Nhập thành phẩm sản xuất", FlagActive = "1", FlagStatistic = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstInvInType { OrgID = orgStr, InvInType = "IN_RETURN", NetworkID = netId, InvInTypeName = "Nhập hàng trả lại", FlagActive = "1", FlagStatistic = "0", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.MQMstNetworks.AnyAsync())
+        {
+            db.MQMstNetworks.Add(new MQMstNetwork
+            {
+                NetworkID = netId, MST = "0101234567", NetworkName = "Mạng Demo MobileGate",
+                WSUrlAddr = "https://miniwms.onrender.com", DBUrlAddr = "sqlite://minigate",
+                FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
         await db.SaveChangesAsync();
     }
 }

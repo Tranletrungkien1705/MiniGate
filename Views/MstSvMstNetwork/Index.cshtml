@@ -1,0 +1,125 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "MstSvMstNetwork Quản trị Network (2 API)";
+    var items = ViewBag.Items as List<MstSvNetwork> ?? new();
+    var queueItems = ViewBag.QueueItems as List<MQMstNetwork> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+    var flagActive = (string)(ViewBag.FlagActive ?? "");
+    int page = ViewBag.Page is int p ? p : 1;
+    int totalPages = ViewBag.TotalPages is int tp ? tp : 1;
+    int totalCount = ViewBag.TotalCount is int tc ? tc : items.Count;
+}
+<!-- port 1:1 MstSvMstNetworkController.cs — MstSv_Mst_Network -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">MstSvMstNetwork — Network MasterServer <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle ms-2" style="font-size:11px">port 1:1 MstSvMstNetworkController.cs — MstSv_Mst_Network</span></h1>
+        <div class="text-muted small">2 action POST chuẩn MstSvMstNetworkController (WA_MstSv_Mst_Network_GetByMST, WA_MstSv_Mst_Network_Gen).</div>
+    </div>
+</div>
+
+<div id="msnActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/MstSvMstNetwork" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-7"><label class="form-label small fw-semibold mb-1">NetworkID / NetworkName / MST</label><input type="text" name="q" value="@q" class="form-control form-control-sm" /></div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Trạng thái</label>
+            <select name="flagActive" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="1" selected="@(flagActive == "1" ? "selected" : null)">ACTIVE (1)</option>
+                <option value="0" selected="@(flagActive == "0" ? "selected" : null)">OFF (0)</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Lọc</button>
+            <a href="/MstSvMstNetwork" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-hdd-network text-primary me-1"></i>Tra cứu &amp; Khởi tạo Network theo MST</div>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6"><label class="form-label small mb-1">Mã số thuế (MST)</label><input id="msnMst" class="form-control form-control-sm" value="0101234567" /></div>
+        <div class="col-md-3"><button type="button" class="btn btn-sm btn-outline-primary w-100" data-msn-action="getByMst">Tra cứu (GetByMST)</button></div>
+        <div class="col-md-3"><button type="button" class="btn btn-sm btn-primary w-100" data-msn-action="gen">Khởi tạo (Gen)</button></div>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-diagram-3 me-1 text-primary"></i>Danh sách MstSv_Mst_Network (@totalCount)</h6>
+        @if (totalPages > 1)
+        {
+            <nav><ul class="pagination pagination-sm mb-0">
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(i == page ? "active" : "")"><a class="page-link" href="/MstSvMstNetwork?q=@Uri.EscapeDataString(q)&amp;flagActive=@Uri.EscapeDataString(flagActive)&amp;page=@i">@i</a></li>
+                }
+            </ul></nav>
+        }
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>NetworkID</th><th>NetworkName</th><th>MST</th><th>WSUrlAddr</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
+            <tbody>
+                @foreach (var x in items)
+                {
+                    <tr>
+                        <td><code>@x.NetworkID</code></td>
+                        <td class="small fw-semibold">@x.NetworkName</td>
+                        <td class="small">@x.MST</td>
+                        <td class="small text-muted">@x.WSUrlAddr</td>
+                        <td><span class="badge @(x.FlagActive == "1" ? "text-bg-success" : "text-bg-secondary")">@(x.FlagActive == "1" ? "ACTIVE" : "OFF")</span></td>
+                        <td class="small text-muted">@x.LogLUDTimeUTC</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-2">Hàng đợi MQ_Mst_Network (@queueItems.Count)</h6>
+    <table class="table table-sm mb-0">
+        <thead><tr><th>NetworkID</th><th>MST</th><th>WSUrlAddr</th><th>FlagActive</th></tr></thead>
+        <tbody>
+            @foreach (var qx in queueItems)
+            {
+                <tr><td><code>@qx.NetworkID</code></td><td>@qx.MST</td><td class="small text-muted">@qx.WSUrlAddr</td><td>@qx.FlagActive</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+<script>
+async function msnPost(url, mst) {
+    const box = document.getElementById('msnActionResult');
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer gk_demo_mobile' },
+            body: JSON.stringify({
+                GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien',
+                MstSv_Mst_Network: { MST: mst }
+            })
+        });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+document.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-msn-action]');
+    if (!btn) return;
+    const mst = document.getElementById('msnMst').value.trim();
+    if (btn.dataset.msnAction === 'getByMst') msnPost('/MstSvMstNetwork/WA_MstSv_Mst_Network_GetByMST', mst);
+    else if (btn.dataset.msnAction === 'gen') msnPost('/MstSvMstNetwork/WA_MstSv_Mst_Network_Gen', mst);
+});
+</script>
+}
