@@ -1,0 +1,92 @@
+@* port 1:1 RptSvRptInvoiceSummary01Controller.cs — RptSv_Rpt_InvoiceSummary_01 *@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "Tổng hợp sử dụng hóa đơn ReportServer";
+    var items = ViewBag.Items as List<RptSvRptInvoiceSummary01> ?? new();
+    string q = ViewBag.Q ?? "";
+    string month = ViewBag.Month ?? "";
+    int page = (int)(ViewBag.Page ?? 1);
+    int totalPages = (int)(ViewBag.TotalPages ?? 1);
+    int totalCount = (int)(ViewBag.TotalCount ?? 0);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">
+            Tổng hợp sử dụng hóa đơn ReportServer (01)
+            <span class="badge bg-info text-dark ms-2">port 1:1 RptSvRptInvoiceSummary01Controller.cs — RptSv_Rpt_InvoiceSummary_01</span>
+        </h1>
+        <div class="text-muted small">2 POST actions: <code>WA_RptSv_Rpt_InvoiceSummary_01_Add</code>, <code>WA_RptSv_Rpt_InvoiceSummary_01_Get</code> · Tổng: <strong>@totalCount</strong></div>
+    </div>
+</div>
+
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small mb-1">Từ khóa (MST, Tên NNT, Mẫu số, Ký hiệu)</label>
+            <input name="q" value="@q" class="form-control form-control-sm" placeholder="Nhập MST hoặc tên NNT..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Tháng (yyyy-MM)</label>
+            <input name="month" value="@month" class="form-control form-control-sm" placeholder="2026-03" />
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
+            <a href="/RptSvRptInvoiceSummary01" class="btn btn-outline-secondary btn-sm">Xóa lọc</a>
+        </div>
+    </div>
+</form>
+
+<div class="card mb-3">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Tháng</th>
+                    <th>MST</th>
+                    <th>Tên NNT</th>
+                    <th>Loại / Mẫu / Ký hiệu</th>
+                    <th class="text-end">Phát hành (Từ-Đến)</th>
+                    <th class="text-end">Tổng HĐ</th>
+                    <th class="text-end">Đã dùng</th>
+                    <th class="text-end">Đã xóa</th>
+                    <th>Số xóa</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (items.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-3">Chưa có dữ liệu tổng hợp.</td></tr>
+                }
+                @foreach (var it in items)
+                {
+                    <tr>
+                        <td><code>@it.Month</code></td>
+                        <td>@it.MST</td>
+                        <td>@it.NNTFullName<div class="small text-muted">@it.NNTAddress</div></td>
+                        <td>@it.InvoiceType / @it.FormNo / <strong>@it.Sign</strong></td>
+                        <td class="text-end">@it.StartInvoiceNo - @it.EndInvoiceNo (@it.TotalIssued)</td>
+                        <td class="text-end">@it.InvoiceTotal (@it.InvoiceNoFrom - @it.InvoiceNoTo)</td>
+                        <td class="text-end text-success fw-semibold">@it.TotalUsed</td>
+                        <td class="text-end text-danger">@it.TotalDel</td>
+                        <td class="small">@it.ListInvoiceNoDel</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (totalPages > 1)
+{
+    <nav>
+        <ul class="pagination pagination-sm">
+            @for (int i = 1; i <= totalPages; i++)
+            {
+                <li class="page-item @(i == page ? "active" : "")">
+                    <a class="page-link" href="@Url.Action("Index", new { q, month, page = i })">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

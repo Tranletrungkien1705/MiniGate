@@ -296,6 +296,22 @@ public class AppDbContext : DbContext
     public DbSet<InosMstBizSize> InosMstBizSizes => Set<InosMstBizSize>();
     public DbSet<InosMstBizType> InosMstBizTypes => Set<InosMstBizType>();
 
+    // Wave 12 FINAL: RptSvRptInvoiceSummary01, RptSvInosLicOrderCommission, OSInos*, OSInvoiceInvoiceTemp* (14 bảng mới)
+    public DbSet<RptSvRptInvoiceSummary01> RptSvRptInvoiceSummary01s => Set<RptSvRptInvoiceSummary01>();
+    public DbSet<RptSvInosLicOrderCommission> RptSvInosLicOrderCommissions => Set<RptSvInosLicOrderCommission>();
+    public DbSet<OSInosPackage> OSInosPackages => Set<OSInosPackage>();
+    public DbSet<OSInosOrg> OSInosOrgs => Set<OSInosOrg>();
+    public DbSet<OSInosOrgLicense> OSInosOrgLicenses => Set<OSInosOrgLicense>();
+    public DbSet<OSInosOrgSolution> OSInosOrgSolutions => Set<OSInosOrgSolution>();
+    public DbSet<OSInosModule> OSInosModules => Set<OSInosModule>();
+    public DbSet<OSInosUser> OSInosUsers => Set<OSInosUser>();
+    public DbSet<OSInosDiscountCode> OSInosDiscountCodes => Set<OSInosDiscountCode>();
+    public DbSet<OSInosLicOrder> OSInosLicOrders => Set<OSInosLicOrder>();
+    public DbSet<OSInosLicOrderDetail> OSInosLicOrderDetails => Set<OSInosLicOrderDetail>();
+    public DbSet<OSVerificationEmail> OSVerificationEmails => Set<OSVerificationEmail>();
+    public DbSet<OSInvoiceInvoiceTemp> OSInvoiceInvoiceTemps => Set<OSInvoiceInvoiceTemp>();
+    public DbSet<OSInvoiceInvoiceTempDtl> OSInvoiceInvoiceTempDtls => Set<OSInvoiceInvoiceTempDtl>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minigate");
@@ -587,6 +603,22 @@ public class AppDbContext : DbContext
         // Wave 11: InosMstBizSize, InosMstBizType
         b.Entity<InosMstBizSize>(e => { e.HasIndex(x => new { x.OrgId, x.BizSizeCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<InosMstBizType>(e => { e.HasIndex(x => new { x.OrgId, x.BizType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+
+        // Wave 12 FINAL: 14 bảng mới với HasQueryFilter(OrgId)
+        b.Entity<RptSvRptInvoiceSummary01>(e => { e.HasIndex(x => new { x.OrgId, x.Month, x.MST, x.FormNo, x.Sign }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptSvInosLicOrderCommission>(e => { e.HasIndex(x => new { x.OrgId, x.OrderId }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OSInosPackage>(e => { e.HasIndex(x => new { x.OrgId, x.Name }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OSInosOrg>(e => { e.HasIndex(x => new { x.OrgId, x.Name }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OSInosOrgLicense>(e => { e.HasIndex(x => new { x.OrgId, x.OrgID, x.PackageId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OSInosOrgSolution>(e => { e.HasIndex(x => new { x.OrgId, x.OrgID, x.SolutionCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OSInosModule>(e => { e.HasIndex(x => new { x.OrgId, x.OrgID, x.ModulesCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OSInosUser>(e => { e.HasIndex(x => new { x.OrgId, x.Email }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OSInosDiscountCode>(e => { e.HasIndex(x => new { x.OrgId, x.Code }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OSInosLicOrder>(e => { e.HasIndex(x => new { x.OrgId, x.InosOrgId, x.Status }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OSInosLicOrderDetail>(e => { e.HasIndex(x => new { x.OrgId, x.OrderId, x.PackageId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OSVerificationEmail>(e => { e.HasIndex(x => new { x.OrgId, x.email }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OSInvoiceInvoiceTemp>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OSInvoiceInvoiceTempDtl>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceCode, x.Idx }); e.HasQueryFilter(x => x.OrgId == _orgId); });
 
         // SQLite không phân biệt hoa/thường tên cột: tách cột DB cho thuộc tính OrgID (string MobileGate)
         // khỏi OrgId (Guid IOrgOwned) trong khi vẫn giữ nguyên tên property C#/JSON là "OrgID".

@@ -1901,6 +1901,237 @@ public static class Seeder
             );
         }
 
+        // Wave 12 FINAL seeds (idempotent — 14 bảng mới)
+        if (!await db.RptSvRptInvoiceSummary01s.AnyAsync())
+        {
+            db.RptSvRptInvoiceSummary01s.Add(new RptSvRptInvoiceSummary01
+            {
+                Month = DateTime.UtcNow.ToString("yyyy-MM"),
+                MST = "0101234567",
+                FormNo = "1/001",
+                Sign = "AA/26E",
+                InvoiceType = "01GTKT",
+                NNTFullName = "Công ty TNHH Giải pháp Demo",
+                NNTAddress = "Số 1 Đại Cồ Việt, Hà Nội",
+                StartInvoiceNo = 1,
+                EndInvoiceNo = 1000,
+                TotalIssued = 1000,
+                InvoiceNoFrom = "0000001",
+                InvoiceNoTo = "0000015",
+                InvoiceTotal = 15,
+                TotalUsed = 14,
+                TotalDel = 1,
+                ListInvoiceNoDel = "0000009",
+                LogLUDTimeUTC = nowUtc,
+                LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.RptSvInosLicOrderCommissions.AnyAsync())
+        {
+            db.RptSvInosLicOrderCommissions.AddRange(
+                new RptSvInosLicOrderCommission
+                {
+                    OrderId = "ORD_CMS_001",
+                    DLCode = "DL_HN_01",
+                    MST = "0101234567",
+                    InosLicOrderId = "10001",
+                    InosLicOrderOrgId = "1001",
+                    InosLicOrderOrgName = "Công ty TNHH Giải pháp Demo",
+                    InosLicOrderDiscountCode = "SALE10",
+                    InosLicOrderDiscountVal = 100000,
+                    InosLicOrderTotalCost = 900000,
+                    InosLicOrderPrice = 1000000,
+                    InosLicOrderPaymentCode = "PAY_001",
+                    InosLicOrderPaymentStatusDesc = "Đã thanh toán",
+                    InosLicOrderStatus = "10",
+                    InosLicPaymentStatuses = "PAID",
+                    InosLicOrderCreateDTime = nowUtc,
+                    InosLicOrderApproveDTime = nowUtc,
+                    InosLicOrderCreateUserId = "kien",
+                    InosLicOrderRemark = "Đơn hàng bản quyền năm 2026",
+                    InosOrgId = "1001",
+                    InosNetworkId = netId,
+                    Presenter1 = "REF_01",
+                    Presenter2 = "REF_02",
+                    Telesale = "TEL_01",
+                    Consultants = "CON_01",
+                    Implementer = "IMP_01",
+                    CommissionPresenter1 = 90000,
+                    CommissionPresenter2 = 45000,
+                    CommissionTelesale = 50000,
+                    CommissionConsultants = 60000,
+                    CommissionImplementer = 80000,
+                    CreateDTimeUTC = nowUtc,
+                    CreateBy = "SYSTEM",
+                    ApprDTimeUTC = nowUtc,
+                    ApprBy = "SYSTEM",
+                    LUDTimeUTC = nowUtc,
+                    LUBy = "SYSTEM",
+                    CommissionStatus = "APPROVE",
+                    Remark = "Đã duyệt hoa hồng mẫu",
+                    LogLUDTimeUTC = nowUtc,
+                    LogLUBy = "SYSTEM"
+                },
+                new RptSvInosLicOrderCommission
+                {
+                    OrderId = "ORD_CMS_002",
+                    DLCode = "DL_HN_01",
+                    MST = "0101234567",
+                    InosLicOrderId = "10002",
+                    InosLicOrderOrgId = "1001",
+                    InosLicOrderOrgName = "Công ty TNHH Thương mại Minh Anh",
+                    InosLicOrderPrice = 500000,
+                    InosLicOrderTotalCost = 500000,
+                    InosLicOrderStatus = "1",
+                    InosLicPaymentStatuses = "PENDING",
+                    InosOrgId = "1001",
+                    InosNetworkId = netId,
+                    Presenter1 = "REF_01",
+                    Telesale = "TEL_01",
+                    CommissionPresenter1 = 50000,
+                    CommissionTelesale = 25000,
+                    CreateDTimeUTC = nowUtc,
+                    CreateBy = "SYSTEM",
+                    LUDTimeUTC = nowUtc,
+                    LUBy = "SYSTEM",
+                    CommissionStatus = "PENDING",
+                    Remark = "Chờ duyệt hoa hồng",
+                    LogLUDTimeUTC = nowUtc,
+                    LogLUBy = "SYSTEM"
+                }
+            );
+        }
+
+        if (!await db.OSInosPackages.AnyAsync())
+        {
+            db.OSInosPackages.AddRange(
+                new OSInosPackage
+                {
+                    OrgID = orgStr, Name = "Gói HĐĐT Cơ bản 500", LicenseType = "1", Subscription = "2",
+                    Price = 500000, Description = "Gói 500 hóa đơn điện tử/năm", Detail = "Bao gồm ký số và truyền nhận TCT",
+                    FlagActive = "1", IsDiscountable = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                },
+                new OSInosPackage
+                {
+                    OrgID = orgStr, Name = "Gói HĐĐT Chuyên nghiệp 2000", LicenseType = "1", Subscription = "2",
+                    Price = 1500000, Description = "Gói 2000 hóa đơn điện tử/năm", Detail = "Hỗ trợ đa chi nhánh & tích hợp ERP",
+                    FlagActive = "1", IsDiscountable = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.OSInosOrgs.AnyAsync())
+        {
+            db.OSInosOrgs.Add(new OSInosOrg
+            {
+                ParentId = "0", Name = "Công ty TNHH Giải pháp Demo", BizType = "TNHH", BizField = "CNTT", OrgSize = "MEDIUM",
+                ContactName = "Nguyễn Văn Kiên", Email = "kien@idocnet.com", PhoneNo = "0901234567",
+                Description = "Tổ chức gốc Inos Demo", Enable = "1", CurrentUserRole = "OWNER",
+                FlagActive = "1", FlagNetworkExist = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.OSInosOrgLicenses.AnyAsync())
+        {
+            var pkgId = (await db.OSInosPackages.Select(x => x.Id).FirstOrDefaultAsync()).ToString();
+            db.OSInosOrgLicenses.Add(new OSInosOrgLicense
+            {
+                OrgID = orgStr, PackageId = string.IsNullOrEmpty(pkgId) || pkgId == "0" ? "1" : pkgId,
+                StartDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+                EndDate = DateTime.UtcNow.AddYears(1).ToString("yyyy-MM-dd"),
+                LicStatus = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.OSInosOrgSolutions.AnyAsync())
+        {
+            db.OSInosOrgSolutions.Add(new OSInosOrgSolution
+            {
+                LicId = "1", PackageId = "1", OrgID = orgStr, SolutionCode = "QINVOICE",
+                Name = "Qinvoice — Hóa đơn điện tử", Domain = "qinvoicelite.onrender.com",
+                Price = 500000, Description = "Giải pháp hóa đơn điện tử chuẩn TT78",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.OSInosModules.AnyAsync())
+        {
+            db.OSInosModules.Add(new OSInosModule
+            {
+                LicId = "1", PackageId = "1", OrgID = orgStr, ModulesCode = "MOD_INV_CORE",
+                ModulesCount = 500, Name = "Module Hóa đơn cốt lõi", Price = 500000,
+                Description = "Cấp phép 500 hóa đơn", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.OSInosUsers.AnyAsync())
+        {
+            db.OSInosUsers.Add(new OSInosUser
+            {
+                Name = "Kien Admin", Email = "kien@idocnet.com", Language = "vi", TimeZone = 7,
+                Password = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("123456")),
+                VerificationCode = "888888", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.OSInosDiscountCodes.AnyAsync())
+        {
+            db.OSInosDiscountCodes.Add(new OSInosDiscountCode
+            {
+                Code = "SALE10", RemainQty = 100, DiscountType = "Percent", DiscountAmount = 10,
+                Description = "Giảm 10% gói bản quyền Inos", Enabled = true,
+                EffectDateFrom = DateTime.UtcNow.AddDays(-30).ToString("yyyy-MM-ddTHH:mm:ss"),
+                EffectDateTo = DateTime.UtcNow.AddYears(1).ToString("yyyy-MM-ddTHH:mm:ss")
+            });
+        }
+
+        if (!await db.OSInosLicOrders.AnyAsync())
+        {
+            var ord = new OSInosLicOrder
+            {
+                InosOrgId = orgStr, DiscountCode = "SALE10", TotalCost = 450000,
+                PaymentCode = "PAY_SEED_01", PaymentStatusDesc = "Đã thanh toán",
+                Status = "Approved", CreateDTime = nowUtc, ApproveDTime = nowUtc,
+                CreateUserId = "kien", Remark = "Đơn hàng bản quyền mẫu"
+            };
+            db.OSInosLicOrders.Add(ord);
+            await db.SaveChangesAsync();
+
+            var pkgId = (await db.OSInosPackages.Select(x => x.Id).FirstOrDefaultAsync()).ToString();
+            db.OSInosLicOrderDetails.Add(new OSInosLicOrderDetail
+            {
+                OrderId = ord.Id, LicId = "1",
+                PackageId = string.IsNullOrEmpty(pkgId) || pkgId == "0" ? "1" : pkgId,
+                OrderType = "RegisterLic"
+            });
+        }
+
+        if (!await db.OSInvoiceInvoiceTemps.AnyAsync())
+        {
+            db.OSInvoiceInvoiceTemps.Add(new OSInvoiceInvoiceTemp
+            {
+                InvoiceCode = "OSTMP_001", MST = "0101234567", NetworkID = netId, RefNo = "REF_3A_001",
+                FormNo = "1/001", Sign = "AA/26E", PaymentMethodCode = "TM/CK", InvoiceType2 = "3A",
+                InvoiceDateUTC = nowUtc, CustomerNNTCode = "CUSTNNT_001",
+                CustomerNNTName = "Công ty TNHH Thương mại Minh Anh", CustomerMST = "0109876543",
+                CustomerNNTBuyerName = "Lê Thị Lan", CustomerNNTEmail = "ketoan@minhanh.vn",
+                TInvoiceCode = "TPL_001", InvoiceNo = "0000001",
+                TotalValInvoice = 1000000, TotalValVAT = 100000, TotalValPmt = 1100000,
+                CurrencyCode = "VND", CurrencyRate = 1, InvoiceStatus = "PENDING", SignStatus = "PENDING",
+                CreateDTimeUTC = nowUtc, CreateBy = "SYSTEM", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+            db.OSInvoiceInvoiceTempDtls.Add(new OSInvoiceInvoiceTempDtl
+            {
+                InvoiceCode = "OSTMP_001", Idx = 1, NetworkID = netId, SpecCode = "SP001", SpecName = "Dịch vụ phần mềm",
+                VATRateCode = "10", VATRate = 10, UnitCode = "GOI", UnitName = "Gói",
+                UnitPrice = 1000000, Qty = 1, ValInvoice = 1000000, ValTax = 100000,
+                InvoiceDtlStatus = "ACTIVE", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
         await db.SaveChangesAsync();
     }
 }
