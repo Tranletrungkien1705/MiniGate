@@ -1,0 +1,145 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "MstGovTaxID Cơ quan thuế (8 API)";
+    var items = ViewBag.Items as List<MstGovTaxID> ?? new();
+    var provinces = ViewBag.Provinces as List<MstProvince> ?? new();
+    var districts = ViewBag.Districts as List<MstDistrict> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+    var provinceCode = (string)(ViewBag.ProvinceCode ?? "");
+    var flagActive = (string)(ViewBag.FlagActive ?? "");
+    int page = ViewBag.Page is int p ? p : 1;
+    int totalPages = ViewBag.TotalPages is int tp ? tp : 1;
+    int totalCount = ViewBag.TotalCount is int tc ? tc : items.Count;
+}
+<!-- port 1:1 MstGovTaxIDController.cs — Mst_GovTaxID -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">MstGovTaxID — Danh mục Cơ quan thuế <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle ms-2" style="font-size:11px">port 1:1 MstGovTaxIDController.cs — Mst_GovTaxID</span></h1>
+        <div class="text-muted small">8 action POST chuẩn MstGovTaxIDController (Core + RptSv: Get, Create, Update, Delete).</div>
+    </div>
+</div>
+
+<div id="mgtActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/MstGovTaxID" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small fw-semibold mb-1">Mã / Tên / Địa chỉ CQT</label><input type="text" name="q" value="@q" class="form-control form-control-sm" /></div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Tỉnh/TP</label>
+            <select name="provinceCode" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var pr in provinces) { <option value="@pr.ProvinceCode" selected="@(provinceCode == pr.ProvinceCode ? "selected" : null)">@pr.ProvinceCode - @pr.ProvinceName</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Trạng thái</label>
+            <select name="flagActive" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="1" selected="@(flagActive == "1" ? "selected" : null)">ACTIVE (1)</option>
+                <option value="0" selected="@(flagActive == "0" ? "selected" : null)">INACTIVE (0)</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Lọc</button>
+            <a href="/MstGovTaxID" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-bank text-primary me-1"></i>Thêm cơ quan thuế mới (WA_Mst_GovTaxID_Create)</div>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2"><input id="mgtCode" class="form-control form-control-sm" placeholder="GovTaxID" /></div>
+        <div class="col-md-3"><input id="mgtName" class="form-control form-control-sm" placeholder="GovTaxName" /></div>
+        <div class="col-md-2">
+            <select id="mgtProv" class="form-select form-select-sm">
+                <option value="">-- Tỉnh/TP --</option>
+                @foreach (var pr in provinces) { <option value="@pr.ProvinceCode">@pr.ProvinceCode - @pr.ProvinceName</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select id="mgtDist" class="form-select form-select-sm">
+                <option value="">-- Quận/Huyện --</option>
+                @foreach (var d in districts) { <option value="@d.DistrictCode">@d.DistrictCode - @d.DistrictName</option> }
+            </select>
+        </div>
+        <div class="col-md-1">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="mgtActive" name="FlagActive" value="true" checked="checked" />
+                <input type="hidden" name="FlagActive" value="false" />
+                <label class="form-check-label small" for="mgtActive">Bật</label>
+            </div>
+        </div>
+        <div class="col-md-2"><button type="button" class="btn btn-sm btn-primary w-100" data-mgt-action="create">Tạo mới</button></div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-building-check me-1 text-primary"></i>Danh sách cơ quan thuế (@totalCount)</h6>
+        @if (totalPages > 1)
+        {
+            <nav><ul class="pagination pagination-sm mb-0">
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(i == page ? "active" : "")"><a class="page-link" href="/MstGovTaxID?q=@Uri.EscapeDataString(q)&amp;provinceCode=@Uri.EscapeDataString(provinceCode)&amp;flagActive=@Uri.EscapeDataString(flagActive)&amp;page=@i">@i</a></li>
+                }
+            </ul></nav>
+        }
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>GovTaxID</th><th>Tên cơ quan thuế</th><th>Tỉnh / Huyện</th><th>BUCode / Cấp</th><th>Địa chỉ</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var x in items)
+                {
+                    <tr>
+                        <td><code>@x.GovTaxID</code></td>
+                        <td class="small fw-semibold">@x.GovTaxName</td>
+                        <td class="small text-muted">@x.ProvinceCode / @x.DistrictCode</td>
+                        <td class="small text-muted">@x.GovTaxIDBUCode (L@x.GovTaxIDLevel)</td>
+                        <td class="small text-muted">@x.Address</td>
+                        <td><span class="badge @(x.FlagActive == "1" ? "text-bg-success" : "text-bg-secondary")">@(x.FlagActive == "1" ? "ACTIVE" : "OFF")</span></td>
+                        <td class="text-end"><button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-mgt-del="@x.GovTaxID">Xóa</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function mgtPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('mgtActionResult');
+    const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien' }, payload || {});
+    try {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer gk_demo_mobile' }, body: JSON.stringify(body) });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+document.addEventListener('click', (ev) => {
+    const act = ev.target.closest('[data-mgt-action]');
+    if (act && act.dataset.mgtAction === 'create') {
+        const code = document.getElementById('mgtCode').value.trim();
+        const name = document.getElementById('mgtName').value.trim() || code;
+        const prov = document.getElementById('mgtProv').value.trim();
+        const dist = document.getElementById('mgtDist').value.trim();
+        const flagActive = document.getElementById('mgtActive').checked ? '1' : '0';
+        mgtPost('/MstGovTaxID/WA_Mst_GovTaxID_Create', {
+            Mst_GovTaxID: { GovTaxID: code, GovTaxName: name, ProvinceCode: prov, DistrictCode: dist, FlagActive: flagActive }
+        }, true);
+        return;
+    }
+    const del = ev.target.closest('[data-mgt-del]');
+    if (del) mgtPost('/MstGovTaxID/WA_Mst_GovTaxID_Delete', { Mst_GovTaxID: { GovTaxID: del.dataset.mgtDel } }, true);
+});
+</script>
+}

@@ -272,6 +272,13 @@ public class AppDbContext : DbContext
     public DbSet<MsgMessage> MsgMessages => Set<MsgMessage>();
     public DbSet<MsgAttachment> MsgAttachments => Set<MsgAttachment>();
 
+    // Wave 8: MstDepartment, MstDealer, MstNNTType, MstCustomerNNT, MstCustomerNNTType (5 bảng mới; MstProvince/MstDistrict/MstGovTaxID dùng chung từ Wave 6)
+    public DbSet<MstDepartment> MstDepartments => Set<MstDepartment>();
+    public DbSet<MstDealer> MstDealers => Set<MstDealer>();
+    public DbSet<MstNNTType> MstNNTTypes => Set<MstNNTType>();
+    public DbSet<MstCustomerNNT> MstCustomerNNTs => Set<MstCustomerNNT>();
+    public DbSet<MstCustomerNNTType> MstCustomerNNTTypes => Set<MstCustomerNNTType>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minigate");
@@ -539,6 +546,13 @@ public class AppDbContext : DbContext
         b.Entity<MsgSession>(e => { e.HasIndex(x => new { x.OrgId, x.SessionId }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<MsgMessage>(e => { e.HasIndex(x => new { x.OrgId, x.SessionId, x.Idx }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<MsgAttachment>(e => { e.HasIndex(x => new { x.OrgId, x.AttachmentId }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+
+        // Wave 8: MstDepartment, MstDealer, MstNNTType, MstCustomerNNT, MstCustomerNNTType
+        b.Entity<MstDepartment>(e => { e.HasIndex(x => new { x.OrgId, x.DepartmentCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstDealer>(e => { e.HasIndex(x => new { x.OrgId, x.DLCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstNNTType>(e => { e.HasIndex(x => new { x.OrgId, x.NNTType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstCustomerNNTType>(e => { e.HasIndex(x => new { x.OrgId, x.CustomerNNTType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstCustomerNNT>(e => { e.HasIndex(x => new { x.OrgId, x.CustomerNNTCode, x.MST }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
 
         // SQLite không phân biệt hoa/thường tên cột: tách cột DB cho thuộc tính OrgID (string MobileGate)
         // khỏi OrgId (Guid IOrgOwned) trong khi vẫn giữ nguyên tên property C#/JSON là "OrgID".

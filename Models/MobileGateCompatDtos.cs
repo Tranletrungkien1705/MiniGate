@@ -400,6 +400,102 @@ public static class MgErr
     public const string Inos_LicService_GetCurrentUserSolutions = "ErridNTVAN.Inos_LicService_GetCurrentUserSolutions";
     public const string Inos_UpdateNotificationStatus = "ErroriNOS.WAS_Inos_UpdateNotificationStatus";
     public const string Inos_GetOrg = "ErridNTVAN.WAS_Inos_GetOrg";
+
+    // Wave 8: MstDepartment, MstDealer, MstProvince, MstDistrict, MstGovTaxID, MstNNTType, MstCustomerNNT, MstCustomerNNTType (Error.idN.TVAN.cs & Error.DMS.Chain.cs)
+    public const string Mst_Department_Get = "ErridNTVAN.WAS_Mst_Department_Get";
+    public const string Mst_Department_Create = "ErridNTVAN.WAS_Mst_Department_Create";
+    public const string Mst_Department_Update = "ErridNTVAN.WAS_Mst_Department_Update";
+    public const string Mst_Department_Delete = "ErridNTVAN.WAS_Mst_Department_Delete";
+    public const string Mst_Department_NotFound = "ErridNTVAN.Mst_Department_CheckDB_DepartmentNotFound";
+    public const string Mst_Department_Exist = "ErridNTVAN.Mst_Department_CheckDB_DepartmentExist";
+    public const string Mst_Department_InvalidCode = "ErridNTVAN.Mst_Department_Create_InvalidDepartmentCode";
+    public const string Mst_Department_InvalidName_Create = "ErridNTVAN.Mst_Department_Create_InvalidDepartmentName";
+    public const string Mst_Department_InvalidName_Update = "ErridNTVAN.Mst_Department_UpdateX_InvalidDepartmentName";
+
+    public const string Mst_Dealer_Get = "ErridNTVAN.WAS_Mst_Dealer_Get";
+    public const string Mst_Dealer_Create = "ErridNTVAN.WAS_Mst_Dealer_Create";
+    public const string Mst_Dealer_Update = "ErridNTVAN.WAS_Mst_Dealer_Update";
+    public const string Mst_Dealer_Delete = "ErridNTVAN.WAS_Mst_Dealer_Delete";
+    public const string Mst_Dealer_NotFound = "ErridNTVAN.Mst_Dealer_CheckDB_DLCodeNotFound";
+    public const string Mst_Dealer_Exist = "ErridNTVAN.Mst_Dealer_CheckDB_DLCodeExist";
+    public const string Mst_Dealer_InvalidCode = "ErridNTVAN.Mst_Dealer_Create_InvalidDLCode";
+    public const string Mst_Dealer_InvalidName_Create = "ErridNTVAN.Mst_Dealer_Create_InvalidDLName";
+    public const string Mst_Dealer_InvalidName_Update = "ErridNTVAN.Mst_Dealer_Update_InvalidDLName";
+
+    public const string Mst_Province_Get = "ErridNTVAN.WAS_Mst_Province_Get";
+    public const string RptSv_Mst_Province_Get = "ErridNTVAN.WAS_RptSv_Mst_Province_Get";
+    public const string Mst_Province_Create = "ErridNTVAN.WAS_Mst_Province_Create";
+    public const string RptSv_Mst_Province_Create = "ErridNTVAN.WAS_RptSv_Mst_Province_Create";
+    public const string Mst_Province_Update = "ErridNTVAN.WAS_Mst_Province_Update";
+    public const string RptSv_Mst_Province_Update = "ErridNTVAN.WAS_RptSv_Mst_Province_Update";
+    public const string Mst_Province_Delete = "ErridNTVAN.WAS_Mst_Province_Delete";
+    public const string RptSv_Mst_Province_Delete = "ErridNTVAN.WAS_RptSv_Mst_Province_Delete";
+    public const string Mst_Province_NotFound = "ErridNTVAN.Mst_Province_CheckDB_ProvinceNotFound";
+    public const string Mst_Province_Exist = "ErridNTVAN.Mst_Province_CheckDB_ProvinceExist";
+    public const string Mst_Province_InvalidCode = "ErridNTVAN.Mst_Province_Create_InvalidProvinceCode";
+    public const string Mst_Province_InvalidName_Create = "ErridNTVAN.Mst_Province_Create_InvalidProvinceName";
+    public const string Mst_Province_InvalidName_Update = "ErridNTVAN.Mst_Province_Update_InvalidProvinceName";
+
+    public const string Mst_District_Get = "ErridNTVAN.WAS_Mst_District_Get";
+    public const string RptSv_Mst_District_Get = "ErridNTVAN.WAS_RptSv_Mst_District_Get";
+    public const string Mst_District_Create = "ErridNTVAN.WAS_Mst_District_Create";
+    public const string RptSv_Mst_District_Create = "ErridNTVAN.WAS_RptSv_Mst_District_Create";
+    public const string Mst_District_Update = "ErridNTVAN.WAS_Mst_District_Update";
+    public const string RptSv_Mst_District_Update = "ErridNTVAN.WAS_RptSv_Mst_District_Update";
+    public const string Mst_District_Delete = "ErridNTVAN.WAS_Mst_District_Delete";
+    public const string RptSv_Mst_District_Delete = "ErridNTVAN.WAS_RptSv_Mst_District_Delete";
+    public const string Mst_District_NotFound = "ErridNTVAN.Mst_District_CheckDB_DistrictNotFound";
+    public const string Mst_District_Exist = "ErridNTVAN.Mst_District_CheckDB_DistrictExist";
+    public const string Mst_District_InvalidCode = "ErridNTVAN.Mst_District_Create_InvalidDistrictCode";
+    public const string Mst_District_InvalidName_Create = "ErridNTVAN.Mst_District_Create_InvalidDistrictName";
+    public const string Mst_District_InvalidName_Update = "ErridNTVAN.Mst_District_Update_InvalidDistrictName";
+
+    public const string Mst_GovTaxID_Get = "ErridNTVAN.WAS_Mst_GovTaxID_Get";
+    public const string RptSv_Mst_GovTaxID_Get = "ErridNTVAN.WAS_RptSv_Mst_GovTaxID_Get";
+    public const string Mst_GovTaxID_Create = "ErridNTVAN.WAS_Mst_GovTaxID_Create";
+    public const string RptSv_Mst_GovTaxID_Create = "ErridNTVAN.WAS_RptSv_Mst_GovTaxID_Create";
+    public const string Mst_GovTaxID_Update = "ErridNTVAN.WAS_Mst_GovTaxID_Update";
+    public const string RptSv_Mst_GovTaxID_Update = "ErridNTVAN.WAS_RptSv_Mst_GovTaxID_Update";
+    public const string Mst_GovTaxID_Delete = "ErridNTVAN.WAS_Mst_GovTaxID_Delete";
+    public const string RptSv_Mst_GovTaxID_Delete = "ErridNTVAN.WAS_RptSv_Mst_GovTaxID_Delete";
+    public const string Mst_GovTaxID_NotFound = "ErridNTVAN.Mst_GovTaxID_CheckDB_GovTaxIDNotFound";
+    public const string Mst_GovTaxID_Exist = "ErridNTVAN.Mst_GovTaxID_CheckDB_GovTaxIDExist";
+    public const string Mst_GovTaxID_InvalidCode = "ErridNTVAN.Mst_GovTaxID_Create_InvalidGovTaxID";
+    public const string Mst_GovTaxID_InvalidName_Create = "ErridNTVAN.Mst_GovTaxID_Create_InvalidGovTaxName";
+    public const string Mst_GovTaxID_InvalidName_Update = "ErridNTVAN.Mst_GovTaxID_Update_InvalidGovTaxName";
+
+    public const string Mst_NNTType_Get = "ErridNTVAN.WAS_Mst_NNTType_Get";
+    public const string RptSv_Mst_NNTType_Get = "ErridNTVAN.WAS_RptSv_Mst_NNTType_Get";
+    public const string Mst_NNTType_Create = "ErridNTVAN.WAS_Mst_NNTType_Create";
+    public const string Mst_NNTType_Update = "ErridNTVAN.WAS_Mst_NNTType_Update";
+    public const string Mst_NNTType_Delete = "ErridNTVAN.WAS_Mst_NNTType_Delete";
+    public const string Mst_NNTType_NotFound = "ErridNTVAN.Mst_NNTType_CheckDB_NNTTypeNotFound";
+    public const string Mst_NNTType_Exist = "ErridNTVAN.Mst_NNTType_CheckDB_NNTTypeExist";
+    public const string Mst_NNTType_InvalidCode = "ErridNTVAN.Mst_NNTType_Create_InvalidNNTType";
+    public const string Mst_NNTType_InvalidName_Create = "ErridNTVAN.Mst_NNTType_Create_InvalidNNTTypeName";
+    public const string Mst_NNTType_InvalidName_Update = "ErridNTVAN.Mst_NNTType_Update_InvalidNNTTypeName";
+
+    public const string Mst_CustomerNNTType_Get = "ErridNTVAN.WAS_Mst_CustomerNNTType_Get";
+    public const string Mst_CustomerNNTType_Create = "ErridNTVAN.WAS_Mst_CustomerNNTType_Create";
+    public const string Mst_CustomerNNTType_Update = "ErridNTVAN.WAS_Mst_CustomerNNTType_Update";
+    public const string Mst_CustomerNNTType_Delete = "ErridNTVAN.WAS_Mst_CustomerNNTType_Delete";
+    public const string Mst_CustomerNNTType_NotFound = "ErridNTVAN.Mst_CustomerNNTType_CheckDB_CustomerNNTTypeNotFound";
+    public const string Mst_CustomerNNTType_Exist = "ErridNTVAN.Mst_CustomerNNTType_CheckDB_CustomerNNTTypeExist";
+    public const string Mst_CustomerNNTType_InvalidCode = "ErridNTVAN.Mst_CustomerNNTType_Create_InvalidCustomerNNTType";
+    public const string Mst_CustomerNNTType_InvalidName_Create = "ErridNTVAN.Mst_CustomerNNTType_Create_InvalidCustomerNNTTypeName";
+    public const string Mst_CustomerNNTType_InvalidName_Update = "ErridNTVAN.Mst_CustomerNNTType_Update_InvalidCustomerNNTTypeName";
+
+    public const string Mst_CustomerNNT_Get = "ErridNTVAN.WAS_Mst_CustomerNNT_Get";
+    public const string Mst_CustomerNNT_Create = "ErridNTVAN.WAS_Mst_CustomerNNT_Create";
+    public const string Mst_CustomerNNT_Update = "ErridNTVAN.WAS_Mst_CustomerNNT_Update";
+    public const string Mst_CustomerNNT_Delete = "ErridNTVAN.WAS_Mst_CustomerNNT_Delete";
+    public const string Mst_CustomerNNT_NotFound = "ErridNTVAN.Mst_CustomerNNT_CheckDB_CustomerNNTNotFound";
+    public const string Mst_CustomerNNT_Exist = "ErridNTVAN.Mst_CustomerNNT_CheckDB_CustomerNNTExist";
+    public const string Mst_CustomerNNT_InvalidCode = "ErridNTVAN.Mst_CustomerNNT_Create_InvalidCustomerNNTCode";
+    public const string Mst_CustomerNNT_InvalidMST = "ErridNTVAN.Mst_CustomerNNT_Create_InvalidMST";
+    public const string Mst_CustomerNNT_InvalidType_Create = "ErridNTVAN.Mst_CustomerNNT_Create_InvalidCustomerNNTType";
+    public const string Mst_CustomerNNT_InvalidEmail_Create = "ErridNTVAN.Mst_CustomerNNT_Create_InvalidContactEmail";
+    public const string Mst_CustomerNNT_InvalidEmail_Update = "ErridNTVAN.Mst_CustomerNNT_Update_InvalidContactEmail";
 }
 
 /// <summary>Port 1:1 ServiceResult&lt;T&gt; từ ApiControllerBase.cs (SysUser/SysModules/RptSvSysUser/Seq).</summary>

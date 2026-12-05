@@ -1714,6 +1714,77 @@ public static class Seeder
             });
         }
 
+        // Wave 8 seeds (idempotent)
+        if (!await db.MstDepartments.AnyAsync())
+        {
+            db.MstDepartments.AddRange(
+                new MstDepartment
+                {
+                    DepartmentCode = "DEPT_ROOT", NetworkID = netId, DepartmentCodeParent = "", DepartmentBUCode = "DEPT_ROOT",
+                    DepartmentBUPattern = "DEPT_ROOT%", DepartmentLevel = "1", MST = "0101234567",
+                    DepartmentName = "Ban Giám đốc", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                },
+                new MstDepartment
+                {
+                    DepartmentCode = "DEPT_IT", NetworkID = netId, DepartmentCodeParent = "DEPT_ROOT", DepartmentBUCode = "DEPT_ROOT.DEPT_IT",
+                    DepartmentBUPattern = "DEPT_ROOT.DEPT_IT%", DepartmentLevel = "2", MST = "0101234567",
+                    DepartmentName = "Phòng Công nghệ thông tin", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                }
+            );
+        }
+
+        if (!await db.MstDealers.AnyAsync())
+        {
+            db.MstDealers.AddRange(
+                new MstDealer
+                {
+                    DLCode = "VN", DLCodeParent = "", NetworkID = netId, DLBUCode = "VN", DLBUPattern = "VN%", DLLevel = "1",
+                    ProvinceCode = "01", DLName = "Đại lý Tổng Việt Nam", DLType = "ROOT", DLAddress = "Hà Nội",
+                    DLPresentBy = "Nguyễn Văn An", DLGovIDNumber = "001090001234", DLEmail = "root@dealer.vn", DLPhoneNo = "0901000001",
+                    FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM", count_MST = 12, mp_ProvinceCode = "01", mp_ProvinceName = "Thành phố Hà Nội"
+                },
+                new MstDealer
+                {
+                    DLCode = "DL_HN_01", DLCodeParent = "VN", NetworkID = netId, DLBUCode = "VN.DL_HN_01", DLBUPattern = "VN.DL_HN_01%", DLLevel = "2",
+                    ProvinceCode = "01", DLName = "Đại lý Khu vực Hà Nội 01", DLType = "BRANCH", DLAddress = "123 Giải Phóng, Hà Nội",
+                    DLPresentBy = "Trần Minh Phát", DLGovIDNumber = "001090005678", DLEmail = "hn01@dealer.vn", DLPhoneNo = "0901234567",
+                    FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM", count_MST = 5, mp_ProvinceCode = "01", mp_ProvinceName = "Thành phố Hà Nội"
+                }
+            );
+        }
+
+        if (!await db.MstNNTTypes.AnyAsync())
+        {
+            db.MstNNTTypes.AddRange(
+                new MstNNTType { NNTType = "DN", NNTTypeName = "Doanh nghiệp", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstNNTType { NNTType = "HKD", NNTTypeName = "Hộ kinh doanh cá thể", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.MstCustomerNNTTypes.AnyAsync())
+        {
+            db.MstCustomerNNTTypes.AddRange(
+                new MstCustomerNNTType { CustomerNNTType = "B2B", NetworkID = netId, CustomerNNTTypeName = "Khách hàng Doanh nghiệp", Remark = "Xuất hóa đơn VAT B2B", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstCustomerNNTType { CustomerNNTType = "B2C", NetworkID = netId, CustomerNNTTypeName = "Khách hàng Cá nhân", Remark = "Bán lẻ", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.MstCustomerNNTs.AnyAsync())
+        {
+            db.MstCustomerNNTs.Add(new MstCustomerNNT
+            {
+                CustomerNNTCode = "CUSTNNT_001", MST = "0101234567", NetworkID = netId, AccCenterCode = "ACC_001",
+                CustomerNNTName = "Công ty TNHH Thương mại Minh Anh", CustomerNNTType = "B2B",
+                CustomerNNTAddress = "Số 10 Nguyễn Chí Thanh, Ba Đình, Hà Nội",
+                CustomerNNTEmail = "ketoan@minhanh.vn", CustomerNNTPhone = "02438889999", CustomerNNTFax = "02438889998",
+                ContactName = "Lê Thị Lan", ContactPhone = "0912345678", ContactEmail = "lan@minhanh.vn",
+                CustomerNNTDOB = "1990-05-15", CustomerMST = "0109876543", ProvinceCode = "01", DistrictCode = "001",
+                AccNo = "19020012345678", BankName = "Techcombank", GovIDType = "CCCD", GovID = "001190001122",
+                Remark = "Khách hàng VIP HĐĐT", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM",
+                mp_ProvinceCode = "01", mp_ProvinceName = "Thành phố Hà Nội", md_DistrictCode = "001", md_DistrictName = "Quận Ba Đình"
+            });
+        }
+
         await db.SaveChangesAsync();
     }
 }
