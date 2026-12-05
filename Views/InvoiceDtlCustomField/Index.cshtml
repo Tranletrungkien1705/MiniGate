@@ -1,0 +1,114 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "InvoiceDtlCustomField Trường chi tiết HĐ (4 API)";
+    var items = ViewBag.Items as List<InvoiceDtlCustomField> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+    var flagActive = (string)(ViewBag.FlagActive ?? "");
+}
+<!-- port 1:1 InvoiceDtlCustomFieldController.cs — Invoice_DtlCustomField -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">InvoiceDtlCustomField — Trường tùy biến chi tiết hóa đơn <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-2" style="font-size:11px">port 1:1 InvoiceDtlCustomFieldController.cs — Invoice_DtlCustomField</span></h1>
+        <div class="text-muted small">4 action POST chuẩn InvoiceDtlCustomFieldController (Get, Create, Update, Delete).</div>
+    </div>
+</div>
+
+<div id="idcfActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/InvoiceDtlCustomField" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-7"><label class="form-label small fw-semibold mb-1">Mã / Tên trường chi tiết</label><input type="text" name="q" value="@q" class="form-control form-control-sm" /></div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Trạng thái</label>
+            <select name="flagActive" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="1" selected="@(flagActive == "1" ? "selected" : null)">ACTIVE (1)</option>
+                <option value="0" selected="@(flagActive == "0" ? "selected" : null)">INACTIVE (0)</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Lọc</button>
+            <a href="/InvoiceDtlCustomField" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-plus-square text-info me-1"></i>Thêm trường tùy biến chi tiết (WA_Invoice_DtlCustomField_Create)</div>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><input id="idcfCode" class="form-control form-control-sm" placeholder="Mã trường (vd: InvoiceDCF3)" /></div>
+        <div class="col-md-4"><input id="idcfName" class="form-control form-control-sm" placeholder="Tên hiển thị" /></div>
+        <div class="col-md-2">
+            <select id="idcfType" class="form-select form-select-sm">
+                <option value="NVARCHAR">NVARCHAR</option>
+                <option value="DECIMAL">DECIMAL</option>
+                <option value="DATETIME">DATETIME</option>
+            </select>
+        </div>
+        <div class="col-md-1">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="idcfActive" name="FlagActive" value="true" checked="checked" />
+                <input type="hidden" name="FlagActive" value="false" />
+                <label class="form-check-label small" for="idcfActive">Bật</label>
+            </div>
+        </div>
+        <div class="col-md-2"><button type="button" class="btn btn-sm btn-primary w-100" data-idcf-action="create">Tạo mới</button></div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-3"><i class="bi bi-list-ul me-1 text-info"></i>Danh sách trường chi tiết (@items.Count)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>InvoiceDtlCustomFieldCode</th><th>Tên trường</th><th>Kiểu DB</th><th>OrgID</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var x in items)
+                {
+                    <tr>
+                        <td><code>@x.InvoiceDtlCustomFieldCode</code></td>
+                        <td class="small fw-semibold">@x.InvoiceDtlCustomFieldName</td>
+                        <td class="small">@x.DBPhysicalType</td>
+                        <td class="small">@x.OrgID</td>
+                        <td><span class="badge @(x.FlagActive == "1" ? "text-bg-success" : "text-bg-secondary")">@(x.FlagActive == "1" ? "ACTIVE" : "OFF")</span></td>
+                        <td class="text-end"><button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-idcf-del="@x.InvoiceDtlCustomFieldCode">Xóa</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function idcfPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('idcfActionResult');
+    const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien' }, payload || {});
+    try {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+document.addEventListener('click', (ev) => {
+    const act = ev.target.closest('[data-idcf-action]');
+    if (act && act.dataset.idcfAction === 'create') {
+        const code = document.getElementById('idcfCode').value.trim();
+        const name = document.getElementById('idcfName').value.trim() || code;
+        const dbType = document.getElementById('idcfType').value;
+        const flagActive = document.getElementById('idcfActive').checked ? '1' : '0';
+        idcfPost('/InvoiceDtlCustomField/WA_Invoice_DtlCustomField_Create', {
+            Invoice_DtlCustomField: { InvoiceDtlCustomFieldCode: code, InvoiceDtlCustomFieldName: name, DBPhysicalType: dbType, FlagActive: flagActive }
+        }, true);
+        return;
+    }
+    const del = ev.target.closest('[data-idcf-del]');
+    if (del) idcfPost('/InvoiceDtlCustomField/WA_Invoice_DtlCustomField_Delete', { Invoice_DtlCustomField: { InvoiceDtlCustomFieldCode: del.dataset.idcfDel } }, true);
+});
+</script>
+}

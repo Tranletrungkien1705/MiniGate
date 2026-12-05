@@ -84,7 +84,7 @@ async function ecPost(url, payload, reloadOnOk = true) {
     const box = document.getElementById('ecActionResult');
     const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien' }, payload || {});
     try {
-        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer gk_demo_mobile' }, body: JSON.stringify(body) });
         const data = await res.json();
         const ok = data && data.Success === true;
         box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');

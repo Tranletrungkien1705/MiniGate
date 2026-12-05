@@ -25,7 +25,7 @@
                 <option value="PENDING" selected="@(status == "PENDING" ? "selected" : null)">PENDING</option>
                 <option value="ISSUED" selected="@(status == "ISSUED" ? "selected" : null)">ISSUED</option>
                 <option value="INACTIVE" selected="@(status == "INACTIVE" ? "selected" : null)">INACTIVE</option>
-                <option value="CANCELED" selected="@(status == "CANCELED" ? "selected" : null)">CANCELED</option>
+                <option value="CANCEL" selected="@(status == "CANCEL" ? "selected" : null)">CANCEL</option>
             </select>
         </div>
         <div class="col-md-2 d-flex gap-2">
@@ -59,7 +59,7 @@
                         <td class="small fw-semibold">@t.TInvoiceName</td>
                         <td class="small">@t.FormNo / @t.Sign</td>
                         <td class="small">@t.StartInvoiceNo - @t.EndInvoiceNo (Đã dùng: @t.QtyUsed)</td>
-                        <td><span class="badge @(t.TInvoiceStatus == "ISSUED" ? "text-bg-success" : (t.TInvoiceStatus == "CANCELED" || t.TInvoiceStatus == "INACTIVE") ? "text-bg-danger" : "text-bg-warning")">@t.TInvoiceStatus</span></td>
+                        <td><span class="badge @(t.TInvoiceStatus == "ISSUED" && t.FlagActive == "1" ? "text-bg-success" : (t.TInvoiceStatus == "CANCEL" || t.TInvoiceStatus == "INACTIVE" || t.FlagActive == "0") ? "text-bg-danger" : "text-bg-warning")">@t.TInvoiceStatus</span></td>
                         <td class="text-end text-nowrap">
                             <button type="button" class="btn btn-xs btn-success py-0 px-2" data-iti-post="/InvoiceTempInvoice/WA_Invoice_TempInvoice_Issued" data-iti-code="@t.TInvoiceCode">Phát hành</button>
                             <button type="button" class="btn btn-xs btn-outline-warning py-0 px-2" data-iti-post="/InvoiceTempInvoice/WA_Invoice_TempInvoice_InActive" data-iti-code="@t.TInvoiceCode">Ngưng</button>

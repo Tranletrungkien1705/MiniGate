@@ -351,6 +351,8 @@ public class InvoiceInvoiceController : MgApiControllerBase
         {
             if (inv.InvoiceStatus is "CANCELED" or "CANCEL" or "DELETED")
                 throw new MgBizException(MgErr.Invoice_Invoice_StatusNotMatched, $"Không thể phát hành hóa đơn ở trạng thái '{inv.InvoiceStatus}'.");
+            if (!alsoApprove && inv.InvoiceStatus != "APPROVED")
+                throw new MgBizException(MgErr.Invoice_Invoice_StatusNotMatched, $"Chỉ được phát hành hóa đơn đã APPROVED (hiện tại: '{inv.InvoiceStatus}').");
             if (string.IsNullOrWhiteSpace(inv.InvoiceNo))
             {
                 var seq = await NextSeqAsync("INVOICENO", "");
@@ -376,8 +378,8 @@ public class InvoiceInvoiceController : MgApiControllerBase
     private Task<IActionResult> CancelCoreAsync(MgRQ_Qinvoice_Invoice? rq, string actionName)
         => TransitionAsync(rq, actionName, MgErr.Invoice_Invoice_Cancel, (inv, actor, now) =>
         {
-            if (inv.InvoiceStatus is "CANCELED" or "CANCEL" or "DELETED")
-                throw new MgBizException(MgErr.Invoice_Invoice_Cancel, $"Hóa đơn đã ở trạng thái '{inv.InvoiceStatus}'.");
+            if (inv.InvoiceStatus is not ("PENDING" or "APPROVED"))
+                throw new MgBizException(MgErr.Invoice_Invoice_Cancel, $"Chỉ được hủy hóa đơn ở trạng thái PENDING hoặc APPROVED (hiện tại: '{inv.InvoiceStatus}').");
             inv.CancelDTimeUTC = now; inv.CancelBy = actor;
             inv.InvoiceStatus = "CANCELED";
             return Task.CompletedTask;
@@ -394,8 +396,8 @@ public class InvoiceInvoiceController : MgApiControllerBase
     private Task<IActionResult> DeleteCoreAsync(MgRQ_Qinvoice_Invoice? rq, string actionName)
         => TransitionAsync(rq, actionName, MgErr.Invoice_Invoice_Deleted, (inv, actor, now) =>
         {
-            if (inv.InvoiceStatus == "ISSUED")
-                throw new MgBizException(MgErr.Invoice_Invoice_Deleted, "Không thể xóa hóa đơn đã phát hành (ISSUED).");
+            if (inv.InvoiceStatus != "ISSUED")
+                throw new MgBizException(MgErr.Invoice_Invoice_Deleted, $"Chỉ được xóa bỏ hóa đơn đã phát hành ISSUED (hiện tại: '{inv.InvoiceStatus}').");
             inv.DeleteDTimeUTC = now; inv.DeleteBy = actor;
             inv.InvoiceStatus = "DELETED";
             return Task.CompletedTask;

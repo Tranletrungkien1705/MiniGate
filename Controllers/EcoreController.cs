@@ -76,13 +76,16 @@ public class EcoreController : MgApiControllerBase
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var code = !string.IsNullOrWhiteSpace(rq.WAUserCode) ? rq.WAUserCode.Trim()
-                     : !string.IsNullOrWhiteSpace(rq.UserCode) ? rq.UserCode.Trim()
-                     : authUser;
-            var u = await Db.InosUserProfiles.AsNoTracking()
-                .FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.UserCode == code || x.Email == code || x.AccessToken == token))
-                ?? await Db.InosUserProfiles.AsNoTracking().FirstOrDefaultAsync(x => x.FlagDeleted != "1")
-                ?? throw new MgBizException(MgErr.Ecore_Inos_GetCurrentUser, "Không tìm thấy người dùng hiện tại.");
+            var explicitCode = !string.IsNullOrWhiteSpace(rq.WAUserCode) ? rq.WAUserCode.Trim()
+                             : !string.IsNullOrWhiteSpace(rq.UserCode) ? rq.UserCode.Trim()
+                             : null;
+            var u = explicitCode != null
+                ? await Db.InosUserProfiles.AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.UserCode == explicitCode || x.Email == explicitCode))
+                : await Db.InosUserProfiles.AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.AccessToken == token || x.UserCode == authUser || x.Email == authUser));
+            if (u == null)
+                throw new MgBizException(MgErr.Ecore_Inos_GetCurrentUser, "Không tìm thấy người dùng hiện tại.");
             return PascalJson(BuildOkEntry(new { InosUser = ToDto(u) }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(Inos_GetCurrentUser), tid)); }
@@ -98,6 +101,7 @@ public class EcoreController : MgApiControllerBase
         var tid = GetNextTId();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var code = rq.UserCode?.Trim() ?? "";
             var pwd = rq.Password ?? "";
             if (string.IsNullOrWhiteSpace(code) || string.IsNullOrEmpty(pwd))
@@ -141,6 +145,7 @@ public class EcoreController : MgApiControllerBase
         var tid = GetNextTId();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var rt = rq.Refresh_token?.Trim() ?? "";
             if (string.IsNullOrWhiteSpace(rt))
                 throw new MgBizException(MgErr.Ecore_Inos_InitToken, "Thiếu Refresh_token.");
@@ -176,6 +181,7 @@ public class EcoreController : MgApiControllerBase
         var tid = GetNextTId();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var key = rq.Email?.Trim() ?? rq.UserCode?.Trim() ?? rq.Id?.Trim() ?? "";
             if (string.IsNullOrWhiteSpace(key))
                 throw new MgBizException(MgErr.Ecore_Inos_GetUser, "Thiếu Email/UserCode/Id.");
@@ -194,6 +200,7 @@ public class EcoreController : MgApiControllerBase
         var tid = GetNextTId();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var key = rq.Email?.Trim() ?? rq.UserCode?.Trim() ?? rq.Id?.Trim() ?? "";
             if (string.IsNullOrWhiteSpace(key))
                 throw new MgBizException(MgErr.Ecore_Inos_CheckUserExist_Invalid, "Mã người dùng không hợp lệ.");
@@ -217,6 +224,7 @@ public class EcoreController : MgApiControllerBase
         if (!ok) return AuthorizeFailedJson();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var key = rq.Email?.Trim() ?? rq.UserCode?.Trim() ?? rq.Id?.Trim() ?? authUser;
             var u = await Db.InosUserProfiles.AsNoTracking()
                 .FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.Email == key || x.UserCode == key || x.InosUserId == key))
@@ -237,6 +245,7 @@ public class EcoreController : MgApiControllerBase
         var tid = GetNextTId();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var code = rq.UserCode?.Trim() ?? "";
             var pwd = rq.Password ?? "";
             if (string.IsNullOrWhiteSpace(code) || string.IsNullOrEmpty(pwd))
@@ -288,6 +297,7 @@ public class EcoreController : MgApiControllerBase
         var tid = GetNextTId();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var key = rq.Email?.Trim() ?? rq.UserCode?.Trim() ?? "";
             var code = rq.Code?.Trim() ?? "";
             if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(code))
@@ -316,6 +326,7 @@ public class EcoreController : MgApiControllerBase
         var tid = GetNextTId();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var email = rq.Email?.Trim() ?? "";
             if (string.IsNullOrWhiteSpace(email))
                 throw new MgBizException(MgErr.Ecore_Inos_SendForgotPasswordEmail_NotExist, "Thiếu Email.");
@@ -336,6 +347,7 @@ public class EcoreController : MgApiControllerBase
         var tid = GetNextTId();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var key = rq.UserCode?.Trim() ?? rq.Email?.Trim() ?? "";
             if (string.IsNullOrWhiteSpace(key))
                 throw new MgBizException(MgErr.Ecore_Inos_SendForgotPassword_NotExist, "Thiếu UserCode.");
@@ -356,6 +368,7 @@ public class EcoreController : MgApiControllerBase
         var tid = GetNextTId();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var key = rq.Email?.Trim() ?? rq.UserCode?.Trim() ?? "";
             var code = rq.Code?.Trim() ?? "";
             var newPwd = rq.Password ?? "";
@@ -410,6 +423,7 @@ public class EcoreController : MgApiControllerBase
         if (!ok) return AuthorizeFailedJson();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var key = rq.Email?.Trim() ?? rq.UserCode?.Trim() ?? authUser;
             var u = await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.Email == key || x.UserCode == key))
                 ?? throw new MgBizException(MgErr.Ecore_Inos_GetUser, $"Không tìm thấy tài khoản '{key}'.");
@@ -435,6 +449,7 @@ public class EcoreController : MgApiControllerBase
         if (!ok) return AuthorizeFailedJson();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var code = !string.IsNullOrWhiteSpace(rq.UserCode) ? rq.UserCode.Trim()
                      : !string.IsNullOrWhiteSpace(rq.WAUserCode) ? rq.WAUserCode.Trim()
                      : authUser;
@@ -472,15 +487,31 @@ public class EcoreController : MgApiControllerBase
         var tid = GetNextTId();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var provider = rq.provider?.Trim() ?? "";
             var identity = rq.identity?.Trim() ?? "";
+            var exPwd = rq.exPassword ?? "";
             if (string.IsNullOrWhiteSpace(provider) || (string.IsNullOrWhiteSpace(rq.authCode) && string.IsNullOrWhiteSpace(identity)))
-                throw new MgBizException(MgErr.Ecore_Inos_GetUser, "Thiếu thông tin xác thực ngoài (provider/authCode/identity).");
+                throw new MgBizException(MgErr.Ecore_Inos_RequestToken, "Thiếu thông tin xác thực ngoài (provider/authCode/identity).");
 
             var key = !string.IsNullOrWhiteSpace(identity) ? identity : $"{provider}_{rq.authCode!.Trim()}";
+            var blocked = await Db.MstUserBlackLists.AsNoTracking().AnyAsync(x => x.UserCode == key && x.FlagActive == "1");
+            if (blocked)
+                throw new MgBizException(MgErr.Ecore_Inos_RequestToken, $"Tài khoản '{key}' nằm trong danh sách đen.");
+
             var u = await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.UserCode == key || x.Email == key));
-            if (u == null)
+            if (u != null)
             {
+                if (u.FlagActive != "1")
+                    throw new MgBizException(MgErr.Ecore_Inos_RequestToken, $"Tài khoản '{key}' chưa kích hoạt.");
+                if (string.IsNullOrEmpty(u.Password) || !string.Equals(u.Password, exPwd, StringComparison.Ordinal))
+                    throw new MgBizException(MgErr.Ecore_Inos_RequestToken, "Xác thực ngoài không hợp lệ (sai hoặc thiếu exPassword).");
+            }
+            else
+            {
+                if (actionName == nameof(Inos_RequestTokenExternalByUserCode) || string.IsNullOrWhiteSpace(rq.authCode) || string.IsNullOrEmpty(exPwd))
+                    throw new MgBizException(MgErr.Ecore_Inos_RequestToken, "Không tìm thấy tài khoản hoặc thiếu thông tin xác thực ngoài.");
+
                 var now = NowUtcStr();
                 u = new InosUserProfile
                 {
@@ -488,6 +519,7 @@ public class EcoreController : MgApiControllerBase
                     UserCode = key,
                     Email = key.Contains('@') ? key : $"{key}@external.local",
                     Name = key,
+                    Password = exPwd,
                     Provider = provider,
                     OrgID = orgId,
                     NetworkID = netId,
@@ -524,10 +556,13 @@ public class EcoreController : MgApiControllerBase
     public async Task<IActionResult> Inos_RegisterFirebaseAccount(MgRQ_Inos_Notification? objRQ_Inos_Notification)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_Inos_Notification);
-        var (_, netId, orgId, _) = ExtractHeaders();
+        var (token, netId, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
+        var (ok, _) = await CheckAuthorizeAsync(token, orgId);
+        if (!ok) return AuthorizeFailedJson();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var sol = rq.SolutionCode?.Trim() ?? "INBRAND";
             var fbKey = rq.FbKey?.Trim() ?? "";
             var userCode = rq.WAUserCode?.Trim() ?? "kien";
@@ -559,9 +594,13 @@ public class EcoreController : MgApiControllerBase
     public async Task<IActionResult> Inos_RemoveFirebaseAccount(MgRQ_Inos_Notification? objRQ_Inos_Notification)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_Inos_Notification);
+        var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
+        var (ok, _) = await CheckAuthorizeAsync(token, orgId);
+        if (!ok) return AuthorizeFailedJson();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var sol = rq.SolutionCode?.Trim() ?? "INBRAND";
             var fbKey = rq.FbKey?.Trim() ?? "";
             if (string.IsNullOrWhiteSpace(fbKey))
@@ -588,10 +627,13 @@ public class EcoreController : MgApiControllerBase
         var rq = await ReadRequestOrBoundAsync(objRQ_Mst_UserBlackList);
         if (!string.IsNullOrWhiteSpace(strRQ_Mst_UserBlackList))
             rq = DeserializePreservingOuter(strRQ_Mst_UserBlackList, rq);
-        var (_, netId, _, _) = ExtractHeaders();
+        var (token, netId, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
+        var (ok, _) = await CheckAuthorizeAsync(token, orgId);
+        if (!ok) return AuthorizeFailedJson();
         try
         {
+            CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var item = rq.Mst_UserBlackList
                 ?? throw new MgBizException(MgErr.Ecore_Mst_UserBlackList_Save, "Thiếu Mst_UserBlackList.");
             var code = item.UserCode?.Trim();

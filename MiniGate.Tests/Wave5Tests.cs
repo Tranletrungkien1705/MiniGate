@@ -232,13 +232,14 @@ public class Wave5Tests
         var ec = AttachAuth(new EcoreController(db, cfg));
 
         // 1. Negative: empty password rejected
-        var emptyLogin = ParseResult(await ec.Inos_RequestToken(new MgRQ_Inos_Sys_User { UserCode = "kien", Password = "" }));
+        var emptyLogin = ParseResult(await ec.Inos_RequestToken(new MgRQ_Inos_Sys_User { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = "kien", Password = "" }));
         Assert.False(emptyLogin.GetProperty("Success").GetBoolean());
         Assert.Equal(MgErr.Ecore_Inos_RequestToken, emptyLogin.GetProperty("ErrorData").GetProperty("ErrorCode").GetString());
 
         // 2. Negative: blacklisted user blocked
         var blk = ParseResult(await ec.WA_Mst_UserBlackList_Save(new MgRQ_Mst_UserBlackList
         {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
             Mst_UserBlackList = new MstUserBlackList { UserCode = "baduser", UserName = "Bad", UserPassword = "secret", FlagActive = "1" }
         }, null));
         Assert.True(blk.GetProperty("Success").GetBoolean());
@@ -246,21 +247,21 @@ public class Wave5Tests
 
         db.InosUserProfiles.Add(new InosUserProfile { InosUserId = "INOS-BAD", UserCode = "baduser", Password = "123", FlagActive = "1", OrgID = "1001" });
         await db.SaveChangesAsync();
-        Assert.False(ParseResult(await ec.Inos_RequestToken(new MgRQ_Inos_Sys_User { UserCode = "baduser", Password = "123" })).GetProperty("Success").GetBoolean());
+        Assert.False(ParseResult(await ec.Inos_RequestToken(new MgRQ_Inos_Sys_User { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = "baduser", Password = "123" })).GetProperty("Success").GetBoolean());
 
         // 3. Positive: Register -> Activate -> RequestToken -> InitToken -> EditProfile -> Firebase
-        var reg = ParseResult(await ec.Inos_RegisterMobile(new MgRQ_InosCreateUserModel { UserCode = "mob01", Name = "Mobile 01", Password = "p123", VerificationCode = "654321" }));
+        var reg = ParseResult(await ec.Inos_RegisterMobile(new MgRQ_InosCreateUserModel { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = "mob01", Name = "Mobile 01", Password = "p123", VerificationCode = "654321" }));
         Assert.True(reg.GetProperty("Success").GetBoolean());
-        Assert.True(ParseResult(await ec.Inos_ActivateMobile(new MgRQ_InosUser { UserCode = "mob01", Code = "654321" })).GetProperty("Success").GetBoolean());
+        Assert.True(ParseResult(await ec.Inos_ActivateMobile(new MgRQ_InosUser { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = "mob01", Code = "654321" })).GetProperty("Success").GetBoolean());
 
-        var tok = ParseResult(await ec.Inos_RequestToken(new MgRQ_Inos_Sys_User { UserCode = "mob01", Password = "p123" }));
+        var tok = ParseResult(await ec.Inos_RequestToken(new MgRQ_Inos_Sys_User { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = "mob01", Password = "p123" }));
         Assert.True(tok.GetProperty("Success").GetBoolean());
         var rt = tok.GetProperty("Data").GetProperty("RefreshToken").GetString()!;
 
-        var refreshed = ParseResult(await ec.Inos_InitToken(new MgRQ_Inos_Sys_User { Refresh_token = rt }));
+        var refreshed = ParseResult(await ec.Inos_InitToken(new MgRQ_Inos_Sys_User { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", Refresh_token = rt }));
         Assert.True(refreshed.GetProperty("Success").GetBoolean());
 
-        var fbAdd = ParseResult(await ec.Inos_RegisterFirebaseAccount(new MgRQ_Inos_Notification { SolutionCode = "INBRAND", FbKey = "fcm_w5_01" }));
+        var fbAdd = ParseResult(await ec.Inos_RegisterFirebaseAccount(new MgRQ_Inos_Notification { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", SolutionCode = "INBRAND", FbKey = "fcm_w5_01" }));
         Assert.Equal(1, fbAdd.GetProperty("Data").GetProperty("Inos_Return").GetInt32());
     }
 
@@ -318,11 +319,18 @@ public class Wave5Tests
 
         Assert.True(ParseResult(await ii.WA_Invoice_Invoice_AllocatedInv(new MgRQ_Qinvoice_Invoice { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", invoiceCode = invCode })).GetProperty("Success").GetBoolean());
         Assert.True(ParseResult(await ii.WA_Invoice_Invoice_Approved(new MgRQ_Qinvoice_Invoice { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", invoiceCode = invCode })).GetProperty("Success").GetBoolean());
+
+        // Negative: cannot delete APPROVED (only ISSUED can be deleted)
+        var delApproved = ParseResult(await ii.WA_Invoice_Invoice_Deleted(new MgRQ_Qinvoice_Invoice { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", invoiceCode = invCode }));
+        Assert.False(delApproved.GetProperty("Success").GetBoolean());
+
         Assert.True(ParseResult(await ii.WA_Invoice_Invoice_Issued(new MgRQ_Qinvoice_Invoice { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", invoiceCode = invCode })).GetProperty("Success").GetBoolean());
 
-        // Negative: cannot delete ISSUED
+        // Negative: cannot cancel ISSUED; Positive: can delete ISSUED
+        var cancelIssued = ParseResult(await ii.WA_Invoice_Invoice_Cancel(new MgRQ_Qinvoice_Invoice { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", invoiceCode = invCode }));
+        Assert.False(cancelIssued.GetProperty("Success").GetBoolean());
         var delIssued = ParseResult(await ii.WA_Invoice_Invoice_Deleted(new MgRQ_Qinvoice_Invoice { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", invoiceCode = invCode }));
-        Assert.False(delIssued.GetProperty("Success").GetBoolean());
+        Assert.True(delIssued.GetProperty("Success").GetBoolean());
 
         // 2. InvoiceInvoiceInputController
         var iii = AttachAuth(new InvoiceInvoiceInputController(db, cfg));
@@ -381,6 +389,6 @@ public class Wave5Tests
         Assert.True(ParseResult(await iti.WA_Invoice_TempInvoice_Issued(new MgRQ_Invoice_TempInvoice { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", tInvoiceCode = "TPL_W5" })).GetProperty("Success").GetBoolean());
         var okCancel = ParseResult(await iti.WA_Invoice_TempInvoice_Cancel(new MgRQ_Invoice_TempInvoice { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", tInvoiceCode = "TPL_W5" }));
         Assert.True(okCancel.GetProperty("Success").GetBoolean());
-        Assert.Equal("CANCELED", okCancel.GetProperty("Data").GetProperty("Lst_Invoice_TempInvoice")[0].GetProperty("TInvoiceStatus").GetString());
+        Assert.Equal("CANCEL", okCancel.GetProperty("Data").GetProperty("Lst_Invoice_TempInvoice")[0].GetProperty("TInvoiceStatus").GetString());
     }
 }

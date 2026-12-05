@@ -217,8 +217,10 @@ public class InvoiceTempInvoiceController : MgApiControllerBase
 
             var existing = await Db.InvoiceTempInvoices.FirstOrDefaultAsync(x => x.TInvoiceCode == code)
                 ?? throw new MgBizException(MgErr.Invoice_TempInvoice_NotFound, $"Không tìm thấy mẫu '{code}'.");
-            if (existing.TInvoiceStatus is "CANCELED" or "CANCEL" or "INACTIVE")
-                throw new MgBizException(MgErr.Invoice_TempInvoice_StatusNotMatched, $"Không thể phát hành mẫu ở trạng thái '{existing.TInvoiceStatus}'.");
+            if (existing.TInvoiceStatus != "PENDING" || existing.FlagActive != "1")
+                throw new MgBizException(MgErr.Invoice_TempInvoice_StatusNotMatched, $"Chỉ được phát hành mẫu khi đang PENDING & Active (hiện tại: '{existing.TInvoiceStatus}').");
+            if (existing.StartInvoiceNo <= 0 || existing.EndInvoiceNo < existing.StartInvoiceNo)
+                throw new MgBizException(MgErr.Invoice_TempInvoice_Issued_InvalidRange, "Dải số hóa đơn StartInvoiceNo/EndInvoiceNo không hợp lệ.");
 
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? "SYSTEM" : rq.WAUserCode.Trim();
             var now = NowUtcStr();
@@ -248,10 +250,11 @@ public class InvoiceTempInvoiceController : MgApiControllerBase
 
             var existing = await Db.InvoiceTempInvoices.FirstOrDefaultAsync(x => x.TInvoiceCode == code)
                 ?? throw new MgBizException(MgErr.Invoice_TempInvoice_NotFound, $"Không tìm thấy mẫu '{code}'.");
+            if (existing.TInvoiceStatus != "ISSUED" || existing.FlagActive != "1")
+                throw new MgBizException(MgErr.Invoice_TempInvoice_StatusNotMatched, $"Chỉ được ngưng sử dụng mẫu khi đang ISSUED & Active (hiện tại: '{existing.TInvoiceStatus}').");
 
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? "SYSTEM" : rq.WAUserCode.Trim();
             var now = NowUtcStr();
-            existing.TInvoiceStatus = "INACTIVE";
             existing.FlagActive = "0";
             existing.InActiveDTimeUTC = now; existing.InActiveBy = actor;
             existing.LogLUDTimeUTC = now; existing.LogLUBy = actor;
@@ -281,9 +284,10 @@ public class InvoiceTempInvoiceController : MgApiControllerBase
 
             var actor = string.IsNullOrWhiteSpace(rq.WAUserCode) ? "SYSTEM" : rq.WAUserCode.Trim();
             var now = NowUtcStr();
-            existing.TInvoiceStatus = "CANCELED";
+            existing.TInvoiceStatus = "CANCEL";
+            existing.QtyCancel = Math.Max(0, existing.EndInvoiceNo - existing.QtyUsed);
             existing.FlagActive = "0";
-            existing.InActiveDTimeUTC = now; existing.InActiveBy = actor;
+            existing.LUDTimeUTC = now; existing.LUBy = actor;
             if (!string.IsNullOrWhiteSpace(rq.Invoice_TempInvoice?.Remark)) existing.Remark = rq.Invoice_TempInvoice.Remark;
             existing.LogLUDTimeUTC = now; existing.LogLUBy = actor;
             await Db.SaveChangesAsync();

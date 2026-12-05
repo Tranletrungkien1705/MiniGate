@@ -223,6 +223,43 @@ public class AppDbContext : DbContext
     public DbSet<InvoiceTempInvoice> InvoiceTempInvoices => Set<InvoiceTempInvoice>();
     public DbSet<InvoiceTempCustomField> InvoiceTempCustomFields => Set<InvoiceTempCustomField>();
 
+    // Wave 6: Invoicelicense, InvoiceCustomField, InvoiceDtlCustomField, MapDealerDiscount, MasterServer, MGProductCenter, LQDMS (35 bảng)
+    public DbSet<InvoiceLicenseCreHist> InvoiceLicenseCreHists => Set<InvoiceLicenseCreHist>();
+    public DbSet<InvoiceCustomField> InvoiceCustomFields => Set<InvoiceCustomField>();
+    public DbSet<InvoiceDtlCustomField> InvoiceDtlCustomFields => Set<InvoiceDtlCustomField>();
+    public DbSet<MapDealerDiscount> MapDealerDiscounts => Set<MapDealerDiscount>();
+    public DbSet<MstSvInosUser> MstSvInosUsers => Set<MstSvInosUser>();
+    public DbSet<MstSvInosOrg> MstSvInosOrgs => Set<MstSvInosOrg>();
+    public DbSet<MstSvOrgInNetwork> MstSvOrgInNetworks => Set<MstSvOrgInNetwork>();
+    public DbSet<MapNetworkSysOutSide> MapNetworkSysOutSides => Set<MapNetworkSysOutSide>();
+    public DbSet<PrdBOM> PrdBOMs => Set<PrdBOM>();
+    public DbSet<PrdAttribute> PrdAttributes => Set<PrdAttribute>();
+    public DbSet<MstProductImage> MstProductImages => Set<MstProductImage>();
+    public DbSet<MstProductFile> MstProductFiles => Set<MstProductFile>();
+    public DbSet<MstArea> MstAreas => Set<MstArea>();
+    public DbSet<MstProvince> MstProvinces => Set<MstProvince>();
+    public DbSet<MstDistrict> MstDistricts => Set<MstDistrict>();
+    public DbSet<MstWard> MstWards => Set<MstWard>();
+    public DbSet<MstCustomerType> MstCustomerTypes => Set<MstCustomerType>();
+    public DbSet<MstCustomerGroup> MstCustomerGroups => Set<MstCustomerGroup>();
+    public DbSet<MstCustomerSource> MstCustomerSources => Set<MstCustomerSource>();
+    public DbSet<MstGovIDType> MstGovIDTypes => Set<MstGovIDType>();
+    public DbSet<MstPartner> MstPartners => Set<MstPartner>();
+    public DbSet<MstCommissionPolicy> MstCommissionPolicies => Set<MstCommissionPolicy>();
+    public DbSet<MstCommissionPolicyDtl> MstCommissionPolicyDtls => Set<MstCommissionPolicyDtl>();
+    public DbSet<OrdOrderPD> OrdOrderPDs => Set<OrdOrderPD>();
+    public DbSet<OrdOrderPDDtl> OrdOrderPDDtls => Set<OrdOrderPDDtl>();
+    public DbSet<CmsCommissionPmt> CmsCommissionPmts => Set<CmsCommissionPmt>();
+    public DbSet<CmsCommissionPmtDtl> CmsCommissionPmtDtls => Set<CmsCommissionPmtDtl>();
+    public DbSet<CmsDebtPmt> CmsDebtPmts => Set<CmsDebtPmt>();
+    public DbSet<CmsDebtPmtDtl> CmsDebtPmtDtls => Set<CmsDebtPmtDtl>();
+    public DbSet<RptDebtSumOfPartner> RptDebtSumOfPartners => Set<RptDebtSumOfPartner>();
+    public DbSet<RptDebtSumOfLQ> RptDebtSumOfLQs => Set<RptDebtSumOfLQ>();
+    public DbSet<MstGovTaxID> MstGovTaxIDs => Set<MstGovTaxID>();
+    public DbSet<InosMstBizField> InosMstBizFields => Set<InosMstBizField>();
+    public DbSet<MstCustomerPotential> MstCustomerPotentials => Set<MstCustomerPotential>();
+    public DbSet<MstCustomerPotentialDtl> MstCustomerPotentialDtls => Set<MstCustomerPotentialDtl>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minigate");
@@ -441,6 +478,43 @@ public class AppDbContext : DbContext
         b.Entity<InvoiceTempGroupField>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceTGroupCode, x.DBFieldName }); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<InvoiceTempInvoice>(e => { e.HasIndex(x => new { x.OrgId, x.TInvoiceCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<InvoiceTempCustomField>(e => { e.HasIndex(x => new { x.OrgId, x.TInvoiceCode, x.DBFieldName }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+
+        // Wave 6: Invoicelicense, InvoiceCustomField, InvoiceDtlCustomField, MapDealerDiscount, MasterServer, MGProductCenter, LQDMS
+        b.Entity<InvoiceLicenseCreHist>(e => { e.HasIndex(x => new { x.OrgId, x.OrgID, x.PackageId }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvoiceCustomField>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceCustomFieldCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InvoiceDtlCustomField>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceDtlCustomFieldCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MapDealerDiscount>(e => { e.HasIndex(x => new { x.OrgId, x.DLCode, x.DiscountCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstSvInosUser>(e => { e.HasIndex(x => new { x.OrgId, x.Email }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstSvInosOrg>(e => { e.HasIndex(x => new { x.OrgId, x.InosOrgId }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstSvOrgInNetwork>(e => { e.HasIndex(x => new { x.OrgId, x.OrgIDSln, x.NetworkID }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MapNetworkSysOutSide>(e => { e.HasIndex(x => new { x.OrgId, x.NetworkID, x.SysOSCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<PrdBOM>(e => { e.HasIndex(x => new { x.OrgId, x.ProductCodeParent, x.ProductCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<PrdAttribute>(e => { e.HasIndex(x => new { x.OrgId, x.ProductCode, x.AttributeCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstProductImage>(e => { e.HasIndex(x => new { x.OrgId, x.ProductCode, x.Idx }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstProductFile>(e => { e.HasIndex(x => new { x.OrgId, x.ProductCode, x.Idx }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstArea>(e => { e.HasIndex(x => new { x.OrgId, x.AreaCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstProvince>(e => { e.HasIndex(x => new { x.OrgId, x.ProvinceCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstDistrict>(e => { e.HasIndex(x => new { x.OrgId, x.DistrictCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstWard>(e => { e.HasIndex(x => new { x.OrgId, x.WardCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstCustomerType>(e => { e.HasIndex(x => new { x.OrgId, x.CustomerType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstCustomerGroup>(e => { e.HasIndex(x => new { x.OrgId, x.CustomerGrpCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstCustomerSource>(e => { e.HasIndex(x => new { x.OrgId, x.CustomerSourceCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstGovIDType>(e => { e.HasIndex(x => new { x.OrgId, x.GovIDType }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstPartner>(e => { e.HasIndex(x => new { x.OrgId, x.CustomerCodeSys }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstCommissionPolicy>(e => { e.HasIndex(x => new { x.OrgId, x.CmsPolicyCodeSys }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstCommissionPolicyDtl>(e => { e.HasIndex(x => new { x.OrgId, x.CmsPolicyCodeSys, x.ProductCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OrdOrderPD>(e => { e.HasIndex(x => new { x.OrgId, x.OrderPDNoSys }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<OrdOrderPDDtl>(e => { e.HasIndex(x => new { x.OrgId, x.OrderPDNoSys, x.ProductCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<CmsCommissionPmt>(e => { e.HasIndex(x => new { x.OrgId, x.CmsPmtNoSys }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<CmsCommissionPmtDtl>(e => { e.HasIndex(x => new { x.OrgId, x.CmsPmtNoSys, x.CustomerCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<CmsDebtPmt>(e => { e.HasIndex(x => new { x.OrgId, x.DebtPmtNoSys }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<CmsDebtPmtDtl>(e => { e.HasIndex(x => new { x.OrgId, x.DebtPmtNoSys, x.CustomerCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptDebtSumOfPartner>(e => { e.HasIndex(x => new { x.OrgId, x.CustomerCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RptDebtSumOfLQ>(e => { e.HasIndex(x => new { x.OrgId, x.CustomerCodeSys }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstGovTaxID>(e => { e.HasIndex(x => new { x.OrgId, x.GovTaxID }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<InosMstBizField>(e => { e.HasIndex(x => new { x.OrgId, x.BizFieldCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstCustomerPotential>(e => { e.HasIndex(x => new { x.OrgId, x.DealCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstCustomerPotentialDtl>(e => { e.HasIndex(x => new { x.OrgId, x.DealCode, x.Idx }); e.HasQueryFilter(x => x.OrgId == _orgId); });
 
         // SQLite không phân biệt hoa/thường tên cột: tách cột DB cho thuộc tính OrgID (string MobileGate)
         // khỏi OrgId (Guid IOrgOwned) trong khi vẫn giữ nguyên tên property C#/JSON là "OrgID".

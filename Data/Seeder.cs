@@ -1421,6 +1421,204 @@ public static class Seeder
             });
         }
 
+        // Wave 6 seeds (idempotent)
+        if (!await db.InvoiceLicenseCreHists.AnyAsync())
+        {
+            db.InvoiceLicenseCreHists.Add(new InvoiceLicenseCreHist
+            {
+                OrgID = orgStr, PackageId = "PKG_QINV_1000", LicStatus = "ACTIVE",
+                StartDate = "2026-01-01", EndDate = "2027-01-01", osip_PackageId = "PKG_QINV_1000",
+                osip_PackageName = "Gói 1.000 Hóa đơn Qinvoice", osip_Price = 1500000,
+                osip_Subscription = "YEARLY", ModuleQtyInvoice = 1000
+            });
+        }
+
+        if (!await db.InvoiceCustomFields.AnyAsync())
+        {
+            db.InvoiceCustomFields.AddRange(
+                new InvoiceCustomField { InvoiceCustomFieldCode = "InvoiceCF1", OrgID = orgStr, NetworkID = netId, InvoiceCustomFieldName = "Số đơn đặt hàng", DBPhysicalType = "NVARCHAR", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new InvoiceCustomField { InvoiceCustomFieldCode = "InvoiceCF2", OrgID = orgStr, NetworkID = netId, InvoiceCustomFieldName = "Mã hợp đồng", DBPhysicalType = "NVARCHAR", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.InvoiceDtlCustomFields.AnyAsync())
+        {
+            db.InvoiceDtlCustomFields.AddRange(
+                new InvoiceDtlCustomField { InvoiceDtlCustomFieldCode = "InvoiceDCF1", OrgID = orgStr, NetworkID = netId, InvoiceDtlCustomFieldName = "Số lô sản xuất", DBPhysicalType = "NVARCHAR", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new InvoiceDtlCustomField { InvoiceDtlCustomFieldCode = "InvoiceDCF2", OrgID = orgStr, NetworkID = netId, InvoiceDtlCustomFieldName = "Hạn sử dụng", DBPhysicalType = "NVARCHAR", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+        }
+
+        if (!await db.MapDealerDiscounts.AnyAsync())
+        {
+            db.MapDealerDiscounts.Add(new MapDealerDiscount { DLCode = "DL_HN_01", DiscountCode = "KM_DEALER_10", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+
+        if (!await db.MstSvInosUsers.AnyAsync())
+        {
+            db.MstSvInosUsers.Add(new MstSvInosUser
+            {
+                MST = "0101234567", Email = "kien@idocnet.com", Name = "Kien Nguyen", Password = "hashed_demo_secret",
+                Language = "vi", TimeZone = "7", UUID = "uuid-inos-kien-01", InosUserId = "INOS_U_001",
+                FlagEmailActivate = "1", FlagAdmin = "1", FlagEmailSend = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.MstSvInosOrgs.AnyAsync())
+        {
+            db.MstSvInosOrgs.Add(new MstSvInosOrg
+            {
+                MST = "0101234567", InosOrgId = orgStr, ParentId = "0", Name = "Công ty TNHH idocNet",
+                BizType = "DOANH_NGHIEP", BizField = "CNTT", OrgSize = "MEDIUM", ContactName = "Kien Nguyen",
+                Email = "contact@idocnet.com", PhoneNo = "02437778888", Description = "Tổ chức gốc MobileGate",
+                Enable = "1", CurrentUserRole = "OWNER", FlagActive = "1", OrderId = "ORD_INOS_001",
+                imbt_BizType = "DOANH_NGHIEP", imbt_BizTypeName = "Doanh nghiệp tư nhân",
+                imbf_BizFieldCode = "CNTT", imbf_BizFieldName = "Công nghệ thông tin",
+                imbs_BizSizeCode = "MEDIUM", imbs_BizSizeName = "Vừa (50-200 NV)", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.MstSvOrgInNetworks.AnyAsync())
+        {
+            db.MstSvOrgInNetworks.Add(new MstSvOrgInNetwork { NetworkID = netId, OrgID = orgStr, MST = "0101234567", OrgIDSln = "SLN_" + orgStr, OrgParent = "0" });
+        }
+
+        if (!await db.MapNetworkSysOutSides.AnyAsync())
+        {
+            db.MapNetworkSysOutSides.AddRange(
+                new MapNetworkSysOutSide { NetworkID = netId, SysOSCode = "LQDMS" },
+                new MapNetworkSysOutSide { NetworkID = netId, SysOSCode = "QINVOICE" }
+            );
+        }
+
+        if (!await db.PrdBOMs.AnyAsync())
+        {
+            db.PrdBOMs.Add(new PrdBOM
+            {
+                OrgID = orgStr, ProductCode = "SP_001", NetworkID = netId, OrgIDParent = orgStr, ProductCodeParent = "COMBO_001",
+                Qty = 2, FlagActive = "1", mp_ProductCode = "SP_001", mp_ProductName = "Sản phẩm Demo 01",
+                mp_UPBuy = 80000, mp_UPSell = 120000, mp_UnitCode = "CAI", mp_ProductCodeUser = "SP001", mp_ProductCodeBase = "SP_001", mp_ValConvert = 1,
+                LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+            db.PrdAttributes.Add(new PrdAttribute { OrgID = orgStr, ProductCode = "SP_001", AttributeCode = "COLOR", NetworkID = netId, AttributeValue = "Xanh lục", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.MstProductImages.Add(new MstProductImage { AutoID = 1, Idx = 1, OrgID = orgStr, ProductCode = "SP_001", NetworkID = netId, ProductImagePath = "/images/sp001.png", ProductImageName = "sp001.png", FlagPrimaryImage = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.MstProductFiles.Add(new MstProductFile { AutoID = 1, Idx = 1, OrgID = orgStr, ProductCode = "SP_001", NetworkID = netId, ProductFilePath = "/files/sp001_spec.pdf", ProductFileName = "sp001_spec.pdf", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+
+        if (!await db.MstAreas.AnyAsync())
+        {
+            db.MstAreas.Add(new MstArea { OrgID = orgStr, AreaCode = "MB", NetworkID = netId, AreaLevel = "1", AreaName = "Miền Bắc", AreaDesc = "Khu vực phía Bắc", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.MstProvinces.Add(new MstProvince { ProvinceCode = "01", ProvinceName = "Thành phố Hà Nội", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.MstDistricts.Add(new MstDistrict { DistrictCode = "001", ProvinceCode = "01", DistrictName = "Quận Ba Đình", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.MstWards.Add(new MstWard { WardCode = "00001", NetworkID = netId, ProvinceCode = "01", DistrictCode = "001", WardName = "Phường Phúc Xá", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.MstCustomerTypes.Add(new MstCustomerType { CustomerType = "DOANH_NGHIEP", NetworkID = netId, CustomerTypeName = "Doanh nghiệp", FlagActive = "1", SolutionCode = "LQDMS", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.MstCustomerGroups.Add(new MstCustomerGroup { OrgID = orgStr, CustomerGrpCode = "VIP", NetworkID = netId, CustomerGrpLevel = "1", CustomerGrpName = "Khách hàng VIP", FlagActive = "1", SolutionCode = "LQDMS", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.MstCustomerSources.Add(new MstCustomerSource { OrgID = orgStr, CustomerSourceCode = "DIRECT", NetworkID = netId, CustomerSourceLevel = "1", CustomerSourceName = "Kênh trực tiếp", FlagActive = "1", SolutionCode = "LQDMS", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.MstGovIDTypes.Add(new MstGovIDType { GovIDType = "CCCD", NetworkID = netId, GovIDTypeName = "Căn cước công dân", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.MstGovTaxIDs.Add(new MstGovTaxID { GovTaxID = "10100", NetworkID = netId, ProvinceCode = "01", DistrictCode = "001", GovTaxIDLevel = "1", GovTaxName = "Chi cục Thuế Ba Đình", Level = "1", Address = "Hà Nội", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.InosMstBizFields.Add(new InosMstBizField { BizFieldCode = "CNTT", NetworkID = netId, BizFieldName = "Công nghệ thông tin", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+        }
+
+        if (!await db.MstPartners.AnyAsync())
+        {
+            db.MstPartners.Add(new MstPartner
+            {
+                OrgID = orgStr, CustomerCodeSys = "PTN_001", NetworkID = netId, CustomerCode = "DL_HN_01",
+                CustomerName = "Đại lý Hà Nội 01", AreaCode = "MB", CustomerMobilePhone = "0901234567",
+                ContactEmail = "partner01@idocnet.com", CustomerAddress = "Hà Nội", MST = "0109998887",
+                PartnerLevel = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+            });
+        }
+
+        if (!await db.MstCommissionPolicies.AnyAsync())
+        {
+            db.MstCommissionPolicies.Add(new MstCommissionPolicy
+            {
+                CmsPolicyCodeSys = "CMS_POL_001", NetworkID = netId, OrgID = orgStr, CustomerCodeSys = "PTN_001",
+                CmsPolicyType = "PERCENT", CmsPolicyName = "Hoa hồng đại lý cấp 1 (10%)", EffDTimeStart = "2026-01-01", EffDTimeEnd = "2026-12-31",
+                CmsPolicyStatus = "APPROVE", cpot_OrderType = "SR", cpt_CmsPolicyTypeName = "Theo tỷ lệ %",
+                ct_CustomerCode = "DL_HN_01", ct_CustomerName = "Đại lý Hà Nội 01", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.MstCommissionPolicyDtls.Add(new MstCommissionPolicyDtl
+            {
+                CmsPolicyCodeSys = "CMS_POL_001", OrgID = orgStr, ProductCode = "SP_001", CommissionRate = 10,
+                FlagActive = "1", prd_ProductCodeUser = "SP001", prd_ProductName = "Sản phẩm Demo 01", cmot_OrderType = "SR", mot_OrderTypeName = "Đơn bán lẻ",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
+        if (!await db.OrdOrderPDs.AnyAsync())
+        {
+            db.OrdOrderPDs.Add(new OrdOrderPD
+            {
+                OrderPDNoSys = "PD20260001", NetworkID = netId, OrgID = orgStr, OrderType = "PD", OrderPDNo = "PD-001",
+                CustomerCodeSys = "PTN_001", CustomerCode = "DL_HN_01", CustomerName = "Đại lý Hà Nội 01",
+                OrderStatus = "APPROVE", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.OrdOrderPDDtls.Add(new OrdOrderPDDtl
+            {
+                OrderPDNoSys = "PD20260001", OrgID = orgStr, ProductCode = "SP_001", CustomerCodeSys = "PTN_001",
+                NetworkID = netId, PlanQty = 1000, PrintedQty = 600, PlanRemainQty = 400, PGInvInQty = 500, PGInvInRemainQty = 500,
+                pd_ProductName = "Sản phẩm Demo 01", pd_ProductCodeUser = "SP001", mc_CustomerCode = "DL_HN_01", mc_CustomerName = "Đại lý Hà Nội 01",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
+        if (!await db.CmsCommissionPmts.AnyAsync())
+        {
+            db.CmsCommissionPmts.Add(new CmsCommissionPmt
+            {
+                CmsPmtNoSys = "CMSPMT20260001", NetworkID = netId, OrgID = orgStr, CmsPmtNo = "CP-001",
+                CmsPmtName = "Chi trả hoa hồng tháng 01", CmsPolicyType = "PERCENT", TotalValPmt = 5000000,
+                CurrencyCode = "VND", ExchangeRate = 1, CmsPmtStatus = "APPROVE", cmspt_CmsPolicyTypeName = "Theo tỷ lệ %",
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.CmsCommissionPmtDtls.Add(new CmsCommissionPmtDtl
+            {
+                CmsPmtNoSys = "CMSPMT20260001", OrgID = orgStr, CustomerCodeSys = "PTN_001", ValPmt = 5000000,
+                CurrencyCode = "VND", ExchangeRate = 1, FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
+        if (!await db.CmsDebtPmts.AnyAsync())
+        {
+            db.CmsDebtPmts.Add(new CmsDebtPmt
+            {
+                DebtPmtNoSys = "DEBTPMT20260001", NetworkID = netId, OrgID = orgStr, DebtPmtNo = "DP-001",
+                DebtPmtName = "Thanh toán công nợ đợt 1", CmsPolicyType = "PERCENT", TotalValPmt = 12000000,
+                CurrencyCode = "VND", ExchangeRate = 1, DebtPmtStatus = "PAID", cmspt_CmsPolicyTypeName = "Công nợ đối tác",
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.CmsDebtPmtDtls.Add(new CmsDebtPmtDtl
+            {
+                DebtPmtNoSys = "DEBTPMT20260001", OrgID = orgStr, CustomerCodeSys = "PTN_001", ValPmt = 12000000,
+                CurrencyCode = "VND", ExchangeRate = 1, FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
+        if (!await db.RptDebtSumOfPartners.AnyAsync())
+        {
+            db.RptDebtSumOfPartners.Add(new RptDebtSumOfPartner { CustomerCodeSys = "PTN_001", CustomerCode = "DL_HN_01", CustomerName = "Đại lý Hà Nội 01", OrgID = orgStr, ValOpeningStock = 20000000, ValIncurred = 15000000, Paymented = 12000000, ValClosingStock = 23000000 });
+            db.RptDebtSumOfLQs.Add(new RptDebtSumOfLQ { CustomerCodeSys = "PTN_001", CustomerCode = "DL_HN_01", CustomerName = "Đại lý Hà Nội 01", OrgID = orgStr, ValOpeningStock = 10000000, ValIncurred = 8000000, Paymented = 5000000, ValClosingStock = 13000000 });
+        }
+
+        if (!await db.MstCustomerPotentials.AnyAsync())
+        {
+            db.MstCustomerPotentials.Add(new MstCustomerPotential
+            {
+                DealCode = "DEAL20260001", OrgID = orgStr, UserCodeOwner = "kien", CustomerCodeSys = "CUST_001",
+                ValContractExpect = 50000000, DealStatus = "PENDING", Remark = "Cơ hội triển khai Qinvoice 2026",
+                mc_CustomerName = "Khách hàng Demo 01", mc_CustomerCode = "KH001", su_UserName = "Kien Nguyen",
+                PartnerName = "Đại lý Hà Nội 01", su_CustomerCodeSys = "PTN_001", su_OrgID = orgStr, mc_MST = "0101234567",
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.MstCustomerPotentialDtls.Add(new MstCustomerPotentialDtl
+            {
+                DealCode = "DEAL20260001", Idx = 1, OrgID = orgStr, ProductCode = "SP_001", ProductName = "Sản phẩm Demo 01",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
         await db.SaveChangesAsync();
     }
 }

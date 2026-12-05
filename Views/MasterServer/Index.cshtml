@@ -1,0 +1,123 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "MasterServer Quản trị lõi (8 API)";
+    var sysUsers = ViewBag.SysUsers as List<MstSvSysUser> ?? new();
+    var inosUsers = ViewBag.InosUsers as List<MstSvInosUser> ?? new();
+    var inosOrgs = ViewBag.InosOrgs as List<MstSvInosOrg> ?? new();
+    var orgNets = ViewBag.OrgInNetworks as List<MstSvOrgInNetwork> ?? new();
+    var sysOss = ViewBag.SysOutSides as List<MapNetworkSysOutSide> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+}
+<!-- port 1:1 MasterServerController.cs — MstSv_Sys_User / MstSv_Inos_User / MstSv_Inos_Org / MstSv_OrgInNetwork / Map_Network_SysOutSide -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">MasterServer — Tài khoản, Tổ chức Inos &amp; Network <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle ms-2" style="font-size:11px">port 1:1 MasterServerController.cs — MstSv_Inos_Org / MstSv_Inos_User</span></h1>
+        <div class="text-muted small">8 action POST chuẩn MasterServerController (Sys_User_Login/GetAccessToken, Seq_Common_Get, Inos_User_Activate, Inos_Org_BuildAndCreate, OrgInNetwork, SysOutSide).</div>
+    </div>
+</div>
+
+<div id="msActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/MasterServer" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-10"><label class="form-label small fw-semibold mb-1">Tìm theo UserCode / Email / MST / Tên tổ chức</label><input type="text" name="q" value="@q" class="form-control form-control-sm" /></div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Lọc</button>
+            <a href="/MasterServer" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-building-add text-primary me-1"></i>Tạo / Cập nhật Tổ chức Inos (WA_MstSv_Inos_Org_BuildAndCreate)</div>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2"><input id="msOrgId" class="form-control form-control-sm" placeholder="InosOrgId (auto)" /></div>
+        <div class="col-md-3"><input id="msOrgName" class="form-control form-control-sm" placeholder="Tên tổ chức" /></div>
+        <div class="col-md-2"><input id="msMst" class="form-control form-control-sm" placeholder="MST" value="0101234567" /></div>
+        <div class="col-md-3"><input id="msEmail" class="form-control form-control-sm" placeholder="Email liên hệ" value="org@idocnet.com" /></div>
+        <div class="col-md-2"><button type="button" class="btn btn-sm btn-primary w-100" data-ms-action="create-org">Tạo Tổ chức</button></div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-3"><i class="bi bi-buildings me-1 text-primary"></i>Tổ chức Inos (@inosOrgs.Count)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>InosOrgId</th><th>Tên</th><th>MST</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                        @foreach (var o in inosOrgs)
+                        {
+                            <tr><td><code>@o.InosOrgId</code></td><td class="small fw-semibold">@o.Name</td><td class="small">@o.MST</td><td><span class="badge @(o.FlagActive == "1" ? "text-bg-success" : "text-bg-secondary")">@(o.FlagActive == "1" ? "ACTIVE" : "OFF")</span></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-3"><i class="bi bi-person-badge me-1 text-info"></i>Tài khoản MasterServer &amp; Inos (@(sysUsers.Count + inosUsers.Count))</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>Tài khoản</th><th>Tên</th><th>Email</th><th>Kích hoạt</th></tr></thead>
+                    <tbody>
+                        @foreach (var u in sysUsers)
+                        {
+                            <tr><td><code>@u.UserCode</code></td><td class="small">@u.UserName</td><td class="small">@u.UserEmail</td><td><span class="badge text-bg-primary">SYS</span></td></tr>
+                        }
+                        @foreach (var u in inosUsers)
+                        {
+                            <tr><td><code>@u.InosUserId</code></td><td class="small">@u.Name</td><td class="small">@u.Email</td><td><span class="badge @(u.FlagEmailActivate == "1" ? "text-bg-success" : "text-bg-warning")">@(u.FlagEmailActivate == "1" ? "ACTIVATED" : "PENDING")</span></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">OrgInNetwork (@orgNets.Count)</h6>
+            <div class="small text-muted">@string.Join(", ", orgNets.Select(x => $"{x.NetworkID}/{x.OrgID}->{x.OrgIDSln}"))</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Map_Network_SysOutSide (@sysOss.Count)</h6>
+            <div class="small text-muted">@string.Join(", ", sysOss.Select(x => $"{x.NetworkID}:{x.SysOSCode}"))</div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('[data-ms-action="create-org"]');
+    if (!btn) return;
+    const box = document.getElementById('msActionResult');
+    const orgId = document.getElementById('msOrgId').value.trim();
+    const name = document.getElementById('msOrgName').value.trim();
+    const mst = document.getElementById('msMst').value.trim();
+    const email = document.getElementById('msEmail').value.trim();
+    try {
+        const res = await fetch('/MasterServer/WA_MstSv_Inos_Org_BuildAndCreate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD',
+                MstSv_Inos_Org: { InosOrgId: orgId, Name: name, MST: mst, Email: email, FlagActive: '1' }
+            })
+        });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+});
+</script>
+}

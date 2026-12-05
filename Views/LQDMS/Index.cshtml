@@ -1,0 +1,137 @@
+@using MiniGate.Models
+@{
+    ViewData["Title"] = "LQDMS Phân phối & Hoa hồng (74 API)";
+    var orders = ViewBag.OrderSRs as List<OrdOrderSR> ?? new();
+    var potentials = ViewBag.Potentials as List<MstCustomerPotential> ?? new();
+    var partners = ViewBag.Partners as List<MstPartner> ?? new();
+    var policies = ViewBag.Policies as List<MstCommissionPolicy> ?? new();
+    var debts = ViewBag.DebtPartner as List<RptDebtSumOfPartner> ?? new();
+    var q = (string)(ViewBag.Q ?? "");
+    var status = (string)(ViewBag.Status ?? "");
+}
+<!-- port 1:1 LQDMSController.cs — Ord_OrderSR / Mst_Customer_Potential / Mst_Partner / Mst_CommissionPolicy / Rpt_DebtSum_OfPartner -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">LQDMS — Phân phối, Hoa hồng, Công nợ &amp; Cơ hội <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle ms-2" style="font-size:11px">port 1:1 LQDMSController.cs — Ord_OrderSR / Mst_Customer_Potential</span></h1>
+        <div class="text-muted small">74 action POST chuẩn LQDMSController (Sản phẩm, Khách hàng, Địa bàn, Đối tác, Hoa hồng, Đặt in, Công nợ, Đơn SR, Cơ hội Deal).</div>
+    </div>
+</div>
+
+<div id="lqActionResult" class="alert d-none mb-3 py-2 small"></div>
+
+<form method="get" action="/LQDMS" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6"><label class="form-label small fw-semibold mb-1">Mã đơn SR / Deal / Tên khách hàng</label><input type="text" name="q" value="@q" class="form-control form-control-sm" /></div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Trạng thái</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="PENDING" selected="@(status == "PENDING" ? "selected" : null)">PENDING</option>
+                <option value="APPROVE" selected="@(status == "APPROVE" ? "selected" : null)">APPROVE</option>
+                <option value="CONFIRMED" selected="@(status == "CONFIRMED" ? "selected" : null)">CONFIRMED</option>
+                <option value="REJECTED" selected="@(status == "REJECTED" ? "selected" : null)">REJECTED</option>
+                <option value="CLOSED" selected="@(status == "CLOSED" ? "selected" : null)">CLOSED</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Lọc</button>
+            <a href="/LQDMS" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3 mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-briefcase text-success me-1"></i>Tạo nhanh Cơ hội Khách hàng tiềm năng (WA_Mst_Customer_Potential_Save)</div>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><input id="lqToken" class="form-control form-control-sm" value="Bearer gk_demo_mobile" placeholder="Authorization Bearer" /></div>
+        <div class="col-md-3"><input id="lqCustName" class="form-control form-control-sm" placeholder="Tên khách hàng" /></div>
+        <div class="col-md-2"><input id="lqVal" type="number" class="form-control form-control-sm" value="25000000" placeholder="Giá trị dự kiến" /></div>
+        <div class="col-md-2"><input id="lqRemark" class="form-control form-control-sm" placeholder="Ghi chú" /></div>
+        <div class="col-md-2"><button type="button" class="btn btn-sm btn-primary w-100" data-lq-action="save-deal">Tạo Deal</button></div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-3"><i class="bi bi-funnel me-1 text-success"></i>Khách hàng tiềm năng / Deal (@potentials.Count)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>DealCode</th><th>Khách hàng</th><th class="text-end">Dự kiến</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in potentials)
+                        {
+                            <tr>
+                                <td><code>@d.DealCode</code></td>
+                                <td class="small fw-semibold">@d.mc_CustomerName</td>
+                                <td class="text-end small">@d.ValContractExpect.ToString("N0")</td>
+                                <td><span class="badge @(d.DealStatus == "CONFIRMED" ? "text-bg-success" : d.DealStatus == "REJECTED" ? "text-bg-danger" : "text-bg-warning")">@d.DealStatus</span></td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-xs btn-success py-0 px-2" data-lq-deal-post="/LQDMS/WA_Mst_Customer_Potential_Confirmed" data-lq-deal="@d.DealCode">Duyệt</button>
+                                    <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" data-lq-deal-post="/LQDMS/WA_Mst_Customer_Potential_Rejected" data-lq-deal="@d.DealCode">Từ chối</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-3"><i class="bi bi-cart me-1 text-primary"></i>Đơn bán lẻ SR (@orders.Count) · Đối tác (@partners.Count) · Chính sách (@policies.Count)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>OrderSRNoSys</th><th>Khách hàng</th><th class="text-end">Tổng tiền</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                        @foreach (var o in orders)
+                        {
+                            <tr><td><code>@o.OrderSRNoSys</code></td><td class="small fw-semibold">@o.CustomerName</td><td class="text-end small">@o.TotalValReceivables.ToString("N0")</td><td><span class="badge text-bg-info">@o.OrderStatus</span></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-12">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Công nợ Đối tác (@debts.Count)</h6>
+            <div class="small text-muted">@string.Join(" | ", debts.Select(x => $"{x.CustomerCode} ({x.CustomerName}): Cuối kỳ {x.ValClosingStock:N0}"))</div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function lqPost(url, payload, reloadOnOk = true) {
+    const box = document.getElementById('lqActionResult');
+    const tok = document.getElementById('lqToken').value.trim();
+    const body = Object.assign({ GwUserCode: 'GW_USER', GwPassword: 'GW_PASSWORD', NetworkID: 'DEMO', OrgID: '1001', WAUserCode: 'kien' }, payload || {});
+    try {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': tok }, body: JSON.stringify(body) });
+        const data = await res.json();
+        const ok = data && data.Success === true;
+        box.className = 'alert mb-3 py-2 small ' + (ok ? 'alert-success' : 'alert-danger');
+        box.textContent = (ok ? 'Thành công: ' : 'Lỗi: ') + JSON.stringify(data).slice(0, 600);
+        if (ok && reloadOnOk) setTimeout(() => location.reload(), 650);
+    } catch (err) {
+        box.className = 'alert alert-danger mb-3 py-2 small';
+        box.textContent = 'Lỗi kết nối: ' + err.message;
+    }
+}
+document.addEventListener('click', (ev) => {
+    const act = ev.target.closest('[data-lq-action="save-deal"]');
+    if (act) {
+        const cname = document.getElementById('lqCustName').value.trim() || 'Khách tiềm năng UI';
+        const val = Number(document.getElementById('lqVal').value || 0);
+        const remark = document.getElementById('lqRemark').value.trim();
+        lqPost('/LQDMS/WA_Mst_Customer_Potential_Save', {
+            Mst_Customer_Potential: { mc_CustomerName: cname, ValContractExpect: val, Remark: remark, UserCodeOwner: 'kien' }
+        }, true);
+        return;
+    }
+    const dealBtn = ev.target.closest('[data-lq-deal-post]');
+    if (dealBtn) lqPost(dealBtn.dataset.lqDealPost, { Mst_Customer_Potential: { DealCode: dealBtn.dataset.lqDeal } }, true);
+});
+</script>
+}

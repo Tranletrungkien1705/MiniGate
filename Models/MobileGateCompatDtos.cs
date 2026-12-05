@@ -186,7 +186,7 @@ public static class MgErr
     public const string ETemNN_ELTS_Mst_NNT_GetByOrgID = "ErridNTVAN.WAS_ELTS_Mst_NNT_GetByOrgID";
     public const string ETemNN_Event_Event_Get = "ErridNTVAN.WAS_Event_Event_Get";
     public const string ETemNN_Event_Event_Save = "ErridNTVAN.WAS_Event_Event_Save";
-    public const string ETemNN_Mst_CTE_Get = "ErridNTVAN.WAS_Mst_CTE_Get";
+    public const string ETemNN_Mst_CTE_Get = "ErridNTVAN.Mst_CTE_Get";
     public const string ETemNN_Mst_KDE_Get = "ErridNTVAN.WAS_Mst_KDE_Get";
     public const string ETemNN_CTE_KDE_Get = "ErridNTVAN.WAS_CTE_KDE_Get";
     public const string ETemNN_Mst_DataType_Get = "ErridNTVAN.WAS_Mst_DataType_Get";
@@ -275,6 +275,89 @@ public static class MgErr
     public const string Invoice_TempInvoice_InActive = "ErridNTVAN.WAS_Invoice_TempInvoice_InActive";
     public const string Invoice_TempInvoice_NotFound = "ErridNTVAN.Invoice_TempInvoice_CheckDB_TempInvoiceNotFound";
     public const string Invoice_TempInvoice_StatusNotMatched = "ErridNTVAN.Invoice_TempInvoice_CheckDB_StatusNotMatched";
+    public const string Invoice_TempInvoice_Issued_InvalidRange = "ErridNTVAN.Invoice_TempInvoice_IssuedX_InvalidEndInvoiceNoAndStatrInvoiceNo";
+
+    // Wave 6: InvoicelicenseController errors (Error.idN.TVAN.cs)
+    public const string Invoice_license_Get = "ErridNTVAN.WAS_Invoice_license_Get";
+    public const string Invoice_license_IncreaseQty = "ErridNTVAN.WAS_Invoice_license_IncreaseQty";
+    public const string Invoice_license_InvalidQty = "ErridNTVAN.Invoice_license_IncreaseQtyX_InvalidQty";
+    public const string Invoice_licenseCreHist_Get = "ErridNTVAN.WAS_Invoice_licenseCreHist_Get";
+    public const string Invoice_licenseCreHist_GetAndSave = "ErridNTVAN.WAS_Invoice_licenseCreHist_GetAndSave";
+
+    // Wave 6: InvoiceCustomFieldController errors (Error.idN.TVAN.cs)
+    public const string Invoice_CustomField_Get = "ErridNTVAN.WAS_Invoice_CustomField_Get";
+    public const string Invoice_CustomField_Create = "ErridNTVAN.WAS_Invoice_CustomField_Create";
+    public const string Invoice_CustomField_Update = "ErridNTVAN.WAS_Invoice_CustomField_Update";
+    public const string Invoice_CustomField_Delete = "ErridNTVAN.WAS_Invoice_CustomField_Delete";
+    public const string Invoice_CustomField_NotFound = "ErridNTVAN.Invoice_CustomField_CheckDB_CustomFieldNotFound";
+    public const string Invoice_CustomField_Exist = "ErridNTVAN.Invoice_CustomField_CheckDB_CustomFieldExist";
+    public const string Invoice_CustomField_InvalidCode = "ErridNTVAN.Invoice_CustomField_Create_InvalidInvoiceCustomFieldCode";
+
+    // Wave 6: InvoiceDtlCustomFieldController errors (Error.idN.TVAN.cs)
+    public const string Invoice_DtlCustomField_Get = "ErridNTVAN.WAS_Invoice_DtlCustomField_Get";
+    public const string Invoice_DtlCustomField_Create = "ErridNTVAN.WAS_Invoice_DtlCustomField_Create";
+    public const string Invoice_DtlCustomField_Update = "ErridNTVAN.WAS_Invoice_DtlCustomField_Update";
+    public const string Invoice_DtlCustomField_Delete = "ErridNTVAN.WAS_Invoice_DtlCustomField_Delete";
+    public const string Invoice_DtlCustomField_NotFound = "ErridNTVAN.Invoice_DtlCustomField_CheckDB_CustomFieldNotFound";
+    public const string Invoice_DtlCustomField_Exist = "ErridNTVAN.Invoice_DtlCustomField_CheckDB_CustomFieldExist";
+    public const string Invoice_DtlCustomField_InvalidCode = "ErridNTVAN.Invoice_DtlCustomField_Create_InvalidInvoiceDtlCustomFieldCode";
+
+    // Wave 6: InvoiceTempCustomFieldController errors (Error.idN.TVAN.cs / Error.idN.TVAN.VN.cs)
+    public const string Invoice_TempCustomField_Get = "ErridNTVAN.WAS_Invoice_TempCustomField_Get";
+    public const string Invoice_TempCustomField_Create = "ErridNTVAN.WAS_Invoice_TempCustomField_Create";
+    public const string Invoice_TempCustomField_Update = "ErridNTVAN.WAS_Invoice_TempCustomField_Update";
+    public const string Invoice_TempCustomField_Delete = "ErridNTVAN.WAS_Invoice_TempCustomField_Delete";
+    public const string Invoice_TempCustomField_NotFound = "ErridNTVAN.Invoice_TempCustomField_CheckDB_CustomFieldNotFound";
+    public const string Invoice_TempCustomField_Exist = "ErridNTVAN.Invoice_TempCustomField_CheckDB_CustomFieldExist";
+
+    // Wave 6: MapDealerDiscountController errors (Error.DMS.Chain.cs)
+    public const string Map_DealerDiscount_Get = "ErridNTVAN.WAS_Map_DealerDiscount_Get";
+
+    // Wave 6: MasterServerController errors (Error.idN.TVANMasterServer.cs & Error.idN.OS.MstSvTVAN.cs)
+    public const string MstSv_Sys_User_Login = "ErridNTVAN.WAS_MstSv_Sys_User_Login";
+    public const string MstSv_Sys_User_Login_InvalidPassword = "ErridNTVAN.MstSv_Sys_User_Login_InvalidPassword";
+    public const string MstSv_Sys_User_NotFound = "ErridNTVAN.MstSv_Sys_User_CheckDB_UserNotFound";
+    public const string MstSv_Sys_User_GetAccessToken = "ErridNTVAN.WAS_MstSv_Sys_User_GetAccessToken";
+    public const string MstSv_Seq_Common_Get = "ErridNTVAN.WAS_OS_MstSvTVAN20_MstSv_Seq_Common_Get";
+    public const string MstSv_Inos_User_Activate = "ErridNTVAN.WAS_MstSv_Inos_User_Activate";
+    public const string MstSv_Inos_User_NotFound = "ErridNTVAN.MstSv_Inos_User_CheckDB_UserNotFound";
+    public const string MstSv_Inos_Org_BuildAndCreate = "ErridNTVAN.WAS_MstSv_Inos_Org_BuildAndCreate";
+    public const string MstSv_OrgInNetwork_GetOrgIDSln = "ErridNTVAN.WAS_MstSv_OrgInNetwork_GetOrgIDSln";
+    public const string MstSv_OrgInNetwork_GetByOrgIDSln = "ErridNTVAN.WAS_MstSv_OrgInNetwork_GetByOrgIDSln";
+    public const string MstSv_OrgInNetwork_NotFound = "ErridNTVAN.MstSv_OrgInNetwork_CheckDB_OrgInNetworkNotFound";
+    public const string Map_Network_SysOutSide_GetBySysOS = "ErridNTVAN.WAS_Map_Network_SysOutSide_GetBySysOS";
+
+    // Wave 6: LQDMSController & MGProductCenterController errors (Error.idN.InBrand.cs & Error.idN.TVAN.cs)
+    public const string LQDMS_Mst_Customer_Create = "ErridNTVAN.WAS_OS_MstSvPrdCenter_Mst_Customer_Create";
+    public const string LQDMS_Mst_Customer_Update = "ErridNTVAN.WAS_OS_MstSvPrdCenter_Mst_Customer_Update";
+    public const string LQDMS_Mst_Customer_Delete = "ErridNTVAN.WAS_OS_MstSvPrdCenter_Mst_Customer_Delete";
+    public const string LQDMS_Mst_Customer_SaveForCustomer = "ErroriNOSInBrand.WAS_LQ_DMS_Mst_Customer_SaveForCustomer";
+    public const string LQDMS_Ord_OrderSR_Get = "ErroriNOSInBrand.WAS_LQ_DMSOrd_OrderSR_Get";
+    public const string LQDMS_Ord_OrderSR_Save = "ErroriNOSInBrand.WAS_LQ_DMSOrd_OrderSR_Save";
+    public const string LQDMS_Ord_OrderSR_Approve = "ErroriNOSInBrand.WAS_LQ_DMSOrd_OrderSR_Approve";
+    public const string LQDMS_Ord_OrderSR_Cancel = "ErroriNOSInBrand.WAS_LQ_DMSOrd_OrderSR_Cancel";
+    public const string LQDMS_Ord_OrderSR_ApprPmt = "ErroriNOSInBrand.WAS_LQ_DMSOrd_OrderSR_ApprPmt";
+    public const string LQDMS_Ord_OrderSR_Generate = "ErroriNOSInBrand.WAS_LQ_DMSOrd_OrderSR_Generate";
+    public const string LQDMS_Mst_CommissionPolicy_Get = "ErroriNOSDMS.WAS_Mst_CommissionPolicy_Get";
+    public const string LQDMS_Mst_CommissionPolicy_GetForOrder = "ErroriNOSDMS.WAS_Mst_CommissionPolicy_GetForOrder";
+    public const string LQDMS_Ord_OrderPD_Get = "ErroriNOSDMS.WAS_LQ_DMSOrd_OrderPD_Get";
+    public const string LQDMS_Cms_CommissionPmt_Get = "ErroriNOSDMS.WAS_Cms_CommissionPmt_Get";
+    public const string LQDMS_Cms_DebtPmt_Get = "ErroriNOSDMS.WAS_Cms_DebtPmt_Get";
+    public const string LQDMS_Rpt_DebtSum_OfPartner = "ErroriNOSDMS.WAS_Rpt_DebtSum_OfPartner";
+    public const string LQDMS_Rpt_DebtSum_OfLQ = "ErroriNOSDMS.WAS_Rpt_DebtSum_OfLQ";
+    public const string LQDMS_Mst_Customer_Potential_Get = "ErroriNOSDMS.WAS_Mst_Customer_Potential_Get";
+    public const string LQDMS_Mst_Customer_Potential_Save = "ErroriNOSInBrand.WAS_LQ_DMSMst_Customer_Potential_Save";
+    public const string LQDMS_Mst_Customer_Potential_Confirmed = "ErroriNOSInBrand.WAS_LQ_DMSMst_Customer_Potential_Confirmed";
+    public const string LQDMS_Mst_Customer_Potential_Rejected = "ErroriNOSInBrand.WAS_LQ_DMSMst_Customer_Potential_Rejected";
+    public const string LQDMS_Mst_Customer_Potential_Closed = "ErroriNOSInBrand.WAS_LQ_DMSMst_Customer_Potential_Closed";
+    public const string LQDMS_Mst_Province_Get = "ErridNTVAN.WAS_Mst_Province_Get";
+    public const string LQDMS_Mst_District_Get = "ErridNTVAN.WAS_Mst_District_Get";
+    public const string LQDMS_Mst_Ward_Get = "ErroriNOSInBrand.LQ_DMS_WAS_Mst_Ward_Get";
+    public const string LQDMS_Mst_CustomerType_Get = "ErroriNOSInBrand.LQ_DMS_WAS_Mst_CustomerType_Get";
+    public const string LQDMS_Mst_CustomerSource_Get = "ErroriNOSInBrand.LQ_DMS_WAS_Mst_CustomerSource_Get";
+    public const string LQDMS_Mst_GovIDType_Get = "ErridNTVAN.WAS_Mst_GovIDType_Get";
+    public const string LQDMS_Mst_GovTaxID_Get = "ErridNTVAN.WAS_Mst_GovTaxID_Get";
+    public const string LQDMS_iNOS_Mst_BizField_Get = "ErridNTVAN.WAS_iNOS_Mst_BizField_Get";
 }
 
 /// <summary>Port 1:1 ServiceResult&lt;T&gt; từ ApiControllerBase.cs (SysUser/SysModules/RptSvSysUser/Seq).</summary>
