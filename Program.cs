@@ -28,8 +28,23 @@ builder.Services.AddFleetObs();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
-using (var scope = app.Services.CreateScope())
+if (DbUtil.IsPostgres(conn))
+{
+    app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
+    {
+        try
+        {
+            using var scope = app.Services.CreateScope();
+            await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+        }
+        catch (Exception ex) { Log.Error(ex, "Background Neon seed error"); }
+    }));
+}
+else
+{
+    using var scope = app.Services.CreateScope();
     await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+}
 
 app.UseFleetObs();
 FleetObs.ReportLicense(Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com", "minigate");
