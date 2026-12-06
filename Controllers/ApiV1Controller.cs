@@ -80,6 +80,35 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         }
     }
 
+    [HttpPut("clients/{id:int}")]
+    public async Task<IActionResult> UpdateClient(int id, [FromBody] ClientReq r)
+    {
+        if (string.IsNullOrWhiteSpace(r.Name)) return BadRequest(new { error = "Cần tên client." });
+        try
+        {
+            await svc.UpdateClientAsync(id, r.Name, r.RateLimitPerMin);
+            return Ok(new { ok = true });
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound(new { error = $"Không tìm thấy client #{id}." });
+        }
+    }
+
+    [HttpPost("clients/{id:int}/rotate-key")]
+    public async Task<IActionResult> RotateClientKey(int id)
+    {
+        try
+        {
+            var apiKey = await svc.RotateClientKeyAsync(id);
+            return Ok(new { ok = true, apiKey });
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound(new { error = $"Không tìm thấy client #{id}." });
+        }
+    }
+
     [HttpGet("orgs")]
     public async Task<IActionResult> Orgs()
     {

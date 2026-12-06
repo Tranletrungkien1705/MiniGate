@@ -77,10 +77,10 @@ public class EmailContentController(AppDbContext db, IContractEmailTemplateServi
         ContractCode = code,
         ContractNo = "01/2026/HĐMB",
         ContractName = "Hợp đồng cung cấp giải pháp phần mềm",
-        NNTFullName = "Công ty Cổ phần Công nghệ idocNet",
+        NNTFullName = "Công ty Cổ phần Công nghệ VinaCore",
         UserNameCreate = "Kiên Nguyễn",
         PhoneNoCreate = "0901234567",
-        EMailCreate = "support@idocnet.com",
+        EMailCreate = "support@vinacore.vn",
         ApprDTimeUTC = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
     };
 }

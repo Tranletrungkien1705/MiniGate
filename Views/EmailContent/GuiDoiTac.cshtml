@@ -3,7 +3,7 @@
     Layout = null;
     ViewData["Title"] = "HƯỚNG DẪN NHẬN HỢP ĐỒNG ĐIỆN TỬ";
     var customerName = (string)(ViewBag.CustomerName ?? "Quý Đối tác");
-    var signLink = (string)(ViewBag.SignLink ?? "https://qcontract.vn/tracuu");
+    var signLink = (string)(ViewBag.SignLink ?? "/#/qcontract");
     var emailSubject = (string)(ViewBag.EmailSubject ?? $"Hợp đồng điện tử số {Model.ContractNo}");
 }
 <!DOCTYPE html>
@@ -32,11 +32,10 @@
     </style>
 </head>
 <body>
-<!-- port 1:1 GuiDoiTac.cshtml — Contract_Contract -->
 <div class="div-main">
     <div class="prov-banner">
-        <h1>HƯỚNG DẪN NHẬN HỢP ĐỒNG ĐIỆN TỬ <span class="prov-tag">port 1:1 GuiDoiTac.cshtml — Contract_Contract</span></h1>
-        <a href="/#/qcontract" class="app-badge" style="padding:5px 10px;">← QContract SPA</a>
+        <h1>HƯỚNG DẪN NHẬN HỢP ĐỒNG ĐIỆN TỬ</h1>
+        <a href="/#/qcontract" class="app-badge" style="padding:5px 10px;">← Quay lại QContract</a>
     </div>
     <p style="font-size:12.5px;color:#475569;margin-top:0;"><strong>Tiêu đề Email:</strong> @emailSubject</p>
 
@@ -49,13 +48,9 @@
         <p class="font-weight-bold padding-top-15">Vui lòng ký xác nhận hợp đồng tại: <a href="@signLink">@signLink</a>.</p>
         <p class="font-weight-bold padding-top-15">Quý khách có thể tra cứu hợp đồng bất kỳ khi nào theo một trong các cách sau:</p>
         <ul class="list-style-none">
-            <li>1/. Tại website: <a href="https://qcontract.vn/tracuu" target="_blank" rel="noreferrer">https://qcontract.vn/tracuu</a>;</li>
+            <li>1/. Tại cổng tra cứu trực tuyến: <a href="@signLink">@signLink</a>;</li>
             <li style="margin-top:6px;">
-                2/. Trên ứng dụng di động: <strong>Mã tra cứu HĐ: @Model.ContractCode</strong>
-                <div class="app-badges">
-                    <a class="app-badge" href="https://apps.apple.com/us/app/inbrand/id1511656259" target="_blank" rel="noreferrer">Tải trên App Store (InBrand iOS)</a>
-                    <a class="app-badge" href="https://play.google.com/store/apps/details?id=com.idocnet.inbrand" target="_blank" rel="noreferrer">Tải trên Google Play (InBrand Android)</a>
-                </div>
+                2/. Trên ứng dụng di động VinaCore / InBrand: <strong>Mã tra cứu HĐ: @Model.ContractCode</strong>
             </li>
         </ul>
 

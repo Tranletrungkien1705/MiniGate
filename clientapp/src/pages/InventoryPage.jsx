@@ -88,6 +88,47 @@ export function InventoryPage() {
     } catch (e) { setMsg({ ok: false, text: e.message }) }
   }
 
+  const openAuditDetail = async (a) => {
+    try {
+      const r = await mgPost('/Inventory/WA_InvF_InvAudit_Get', { invAudNo: a.IF_InvAudNo })
+      setDetailModal({
+        kind: 'audit',
+        header: r?.Lst_InvF_InvAudit?.[0] || a,
+        details: r?.Lst_InvF_InvAuditDtl || [],
+        lots: r?.Lst_InvF_InvAuditInstLot || [],
+        serials: r?.Lst_InvF_InvAuditInstSerial || []
+      })
+    } catch (e) { setMsg({ ok: false, text: e.message }) }
+  }
+
+  const openMoveDetail = async (m) => {
+    try {
+      const r = await mgPost('/Inventory/WA_InvF_MoveOrd_Get', { iFMONo: m.IF_MONo })
+      setDetailModal({
+        kind: 'move',
+        header: r?.Lst_InvF_MoveOrd?.[0] || m,
+        details: r?.Lst_InvF_MoveOrdDtl || [],
+        lots: r?.Lst_InvF_MoveOrdInstLot || [],
+        serials: r?.Lst_InvF_MoveOrdInstSerial || []
+      })
+    } catch (e) { setMsg({ ok: false, text: e.message }) }
+  }
+
+  const openBalanceDetail = async (b) => {
+    try {
+      const [lotRes, serRes] = await Promise.all([
+        mgPost('/Inventory/WA_Inv_InventoryBalanceLot_Get', { invCode: b.invCode, productCode: b.productCode }),
+        mgPost('/Inventory/WA_Inv_InventoryBalanceSerial_Get', { invCode: b.invCode, productCode: b.productCode })
+      ])
+      setDetailModal({
+        kind: 'balance',
+        header: b,
+        lots: lotRes?.Lst_Inv_InventoryBalanceLot || [],
+        serials: serRes?.Lst_Inv_InventoryBalanceSerial || []
+      })
+    } catch (e) { setMsg({ ok: false, text: e.message }) }
+  }
+
   const currentList = tab === 'in' ? ins : tab === 'out' ? outs : tab === 'audit' ? audits : tab === 'move' ? moves : balances
   const { slice, total, safePage } = paginateList(currentList, page, 12)
 
@@ -95,8 +136,8 @@ export function InventoryPage() {
     <>
       <div className="toolbar">
         <div style={{ flex: 1 }}>
-          <h1 style={{ margin: 0 }}>Kho MobileGate — Nhập / Xuất / Kiểm kho / Điều chuyển</h1>
-          <div className="muted" style={{ fontSize: 12.5 }}>42 action POST chuẩn InventoryController &amp; /api/v1/inventory/*</div>
+          <h1 style={{ margin: 0 }}>Quản lý Kho — Nhập / Xuất / Kiểm kho / Điều chuyển</h1>
+          <div className="muted" style={{ fontSize: 12.5 }}>Điều hành nghiệp vụ nhập xuất kho, kiểm kê định kỳ, điều chuyển nội bộ và tồn kho theo lô/serial</div>
         </div>
         <button type="button" className="btn" onClick={() => setCreateMode('in')}>+ Phiếu nhập kho</button>
         <button type="button" className="btn primary" onClick={() => setCreateMode('out')}>+ Phiếu xuất kho</button>
@@ -154,16 +195,16 @@ export function InventoryPage() {
               <thead><tr><th>Số phiếu nhập</th><th>Kho nhập</th><th>Loại</th><th>NCC / KH</th><th className="right">Tổng tiền</th><th>Trạng thái</th><th>Ghi chú</th><th>Ngày tạo</th><th className="right">Thao tác</th></tr></thead>
               <tbody>
                 {slice.map(x => (
-                  <tr key={x.iF_InvInNo || x.id}>
+                  <tr key={x.iF_InvInNo || x.id} className="clickable" onClick={() => openInDetail(x.iF_InvInNo)}>
                     <td><code>{x.iF_InvInNo}</code></td>
                     <td>{x.invCodeIn}</td>
                     <td>{x.invInType}</td>
                     <td>{x.customerCode || '—'}</td>
-                    <td className="right">{fmtMoney(x.totalValInAfterDesc)}</td>
+                    <td className="right tnum">{fmtMoney(x.totalValInAfterDesc)}</td>
                     <td><Badge text={x.iF_InvInStatus} /></td>
                     <td className="muted" style={{ fontSize: 12.5 }}>{x.remark}</td>
                     <td className="muted" style={{ fontSize: 12 }}>{fmtDateTime(x.createDTimeUTC)}</td>
-                    <td className="right nowrap">
+                    <td className="right nowrap" onClick={e => e.stopPropagation()}>
                       <button type="button" className="btn xs gray" onClick={() => openInDetail(x.iF_InvInNo)}>Chi tiết</button>{' '}
                       {x.iF_InvInStatus === 'PENDING' && (
                         <>
@@ -184,16 +225,16 @@ export function InventoryPage() {
               <thead><tr><th>Số phiếu xuất</th><th>Kho xuất</th><th>Loại xuất</th><th>Khách hàng</th><th className="right">Tổng tiền</th><th>Hồ sơ</th><th>Trạng thái</th><th>Ghi chú</th><th className="right">Thao tác</th></tr></thead>
               <tbody>
                 {slice.map(x => (
-                  <tr key={x.iF_InvOutNo || x.id}>
+                  <tr key={x.iF_InvOutNo || x.id} className="clickable" onClick={() => openOutDetail(x.iF_InvOutNo)}>
                     <td><code>{x.iF_InvOutNo}</code></td>
                     <td>{x.invCodeOut}</td>
                     <td>{x.invOutType}</td>
                     <td>{x.customerName || x.customerCode || '—'}</td>
-                    <td className="right">{fmtMoney(x.totalValOutAfterDesc)}</td>
+                    <td className="right tnum">{fmtMoney(x.totalValOutAfterDesc)}</td>
                     <td>{x.profileStatus || '—'}</td>
                     <td><Badge text={x.iF_InvOutStatus} /></td>
                     <td className="muted" style={{ fontSize: 12.5 }}>{x.remark}</td>
-                    <td className="right nowrap">
+                    <td className="right nowrap" onClick={e => e.stopPropagation()}>
                       <button type="button" className="btn xs gray" onClick={() => openOutDetail(x.iF_InvOutNo)}>Chi tiết</button>{' '}
                       {x.iF_InvOutStatus === 'PENDING' && (
                         <>
@@ -214,13 +255,14 @@ export function InventoryPage() {
               <thead><tr><th>Số kiểm kho</th><th>Kho kiểm</th><th>Trạng thái</th><th>Ghi chú</th><th>Ngày tạo</th><th className="right">Thao tác</th></tr></thead>
               <tbody>
                 {slice.map(a => (
-                  <tr key={a.IF_InvAudNo}>
+                  <tr key={a.IF_InvAudNo} className="clickable" onClick={() => openAuditDetail(a)}>
                     <td><code>{a.IF_InvAudNo}</code></td>
                     <td>{a.InvCodeAudit}</td>
                     <td><Badge text={a.IF_InvAuditStatus} /></td>
                     <td className="muted">{a.Remark}</td>
                     <td className="muted" style={{ fontSize: 12 }}>{fmtDateTime(a.CreateDTimeUTC)}</td>
-                    <td className="right nowrap">
+                    <td className="right nowrap" onClick={e => e.stopPropagation()}>
+                      <button type="button" className="btn xs gray" onClick={() => openAuditDetail(a)}>Chi tiết</button>{' '}
                       {a.IF_InvAuditStatus === 'PENDING' && (
                         <button type="button" className="btn xs ghost" onClick={() => runAction('/Inventory/WA_InvF_InvAudit_Finish', { invAudNo: a.IF_InvAudNo }, `Đã hoàn tất kiểm kê ${a.IF_InvAudNo}`)}>Hoàn tất</button>
                       )}{' '}
@@ -243,13 +285,14 @@ export function InventoryPage() {
               <thead><tr><th>Số điều chuyển</th><th>Kho xuất → Kho nhập</th><th>Trạng thái</th><th>Ghi chú</th><th>Ngày tạo</th><th className="right">Thao tác</th></tr></thead>
               <tbody>
                 {slice.map(m => (
-                  <tr key={m.IF_MONo}>
+                  <tr key={m.IF_MONo} className="clickable" onClick={() => openMoveDetail(m)}>
                     <td><code>{m.IF_MONo}</code></td>
                     <td><code>{m.InvCodeOut}</code> → <code>{m.InvCodeIn}</code></td>
                     <td><Badge text={m.IF_MOStatus} /></td>
                     <td className="muted">{m.Remark}</td>
                     <td className="muted" style={{ fontSize: 12 }}>{fmtDateTime(m.CreateDTimeUTC)}</td>
-                    <td className="right nowrap">
+                    <td className="right nowrap" onClick={e => e.stopPropagation()}>
+                      <button type="button" className="btn xs gray" onClick={() => openMoveDetail(m)}>Chi tiết</button>{' '}
                       {m.IF_MOStatus === 'PENDING' && (
                         <>
                           <button type="button" className="btn xs" onClick={() => runAction('/Inventory/WA_InvF_MoveOrd_Appr', { iFMONo: m.IF_MONo }, `Đã duyệt điều chuyển ${m.IF_MONo}`)}>Duyệt</button>{' '}
@@ -266,20 +309,23 @@ export function InventoryPage() {
 
           {tab === 'balance' && (
             <table>
-              <thead><tr><th>Mã kho</th><th>Mã sản phẩm</th><th className="right">Tồn tổng OK</th><th className="right">Khả dụng OK</th><th className="right">Tạm khóa</th><th className="right">Tồn NG</th><th>Cập nhật</th></tr></thead>
+              <thead><tr><th>Mã kho</th><th>Mã sản phẩm</th><th className="right">Tồn tổng OK</th><th className="right">Khả dụng OK</th><th className="right">Tạm khóa</th><th className="right">Tồn NG</th><th>Cập nhật</th><th className="right">Chi tiết</th></tr></thead>
               <tbody>
                 {slice.map((b, idx) => (
-                  <tr key={idx}>
+                  <tr key={idx} className="clickable" onClick={() => openBalanceDetail(b)}>
                     <td><code>{b.invCode}</code></td>
                     <td><code>{b.productCode}</code></td>
-                    <td className="right" style={{ fontWeight: 700 }}>{b.qtyTotalOK}</td>
-                    <td className="right" style={{ color: 'var(--success)', fontWeight: 600 }}>{b.qtyAvailOK}</td>
-                    <td className="right">{b.qtyBlockOK}</td>
-                    <td className="right">{b.qtyTotalNG ?? 0}</td>
+                    <td className="right tnum" style={{ fontWeight: 700 }}>{b.qtyTotalOK}</td>
+                    <td className="right tnum" style={{ color: 'var(--success)', fontWeight: 600 }}>{b.qtyAvailOK}</td>
+                    <td className="right tnum">{b.qtyBlockOK}</td>
+                    <td className="right tnum">{b.qtyTotalNG ?? 0}</td>
                     <td className="muted" style={{ fontSize: 12 }}>{fmtDateTime(b.logLUDTimeUTC)}</td>
+                    <td className="right" onClick={e => e.stopPropagation()}>
+                      <button type="button" className="btn xs gray" onClick={() => openBalanceDetail(b)}>Chi tiết Lô/Serial</button>
+                    </td>
                   </tr>
                 ))}
-                {slice.length === 0 && <tr><td colSpan={7} className="muted">Không có dòng tồn kho.</td></tr>}
+                {slice.length === 0 && <tr><td colSpan={8} className="muted">Không có dòng tồn kho.</td></tr>}
               </tbody>
             </table>
           )}
@@ -300,31 +346,14 @@ export function InventoryPage() {
       )}
 
       {detailModal && (
-        <Modal title={`Chi tiết phiếu ${detailModal.kind === 'in' ? 'nhập' : 'xuất'}: ${detailModal.header?.iF_InvInNo || detailModal.header?.iF_InvOutNo}`} size="wide" onClose={() => setDetailModal(null)}>
-          <div className="row" style={{ marginBottom: 12 }}>
-            <div><b>Kho:</b> <code>{detailModal.header?.invCodeIn || detailModal.header?.invCodeOut}</code></div>
-            <div><b>Khách hàng/NCC:</b> {detailModal.header?.customerCode || '—'}</div>
-            <div><b>Trạng thái:</b> <Badge text={detailModal.header?.iF_InvInStatus || detailModal.header?.iF_InvOutStatus} /></div>
-            <div><b>Ghi chú:</b> {detailModal.header?.remark || '—'}</div>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Mã SP</th><th>Tên SP</th><th>ĐVT</th><th className="right">Số lượng</th><th className="right">Đơn giá</th><th className="right">Thành tiền</th></tr></thead>
-              <tbody>
-                {(detailModal.details || []).map((d, i) => (
-                  <tr key={i}>
-                    <td><code>{d.productCode}</code></td>
-                    <td>{d.mp_ProductName || '—'}</td>
-                    <td>{d.unitCode}</td>
-                    <td className="right">{d.qty}</td>
-                    <td className="right">{fmtMoney(d.upIn ?? d.uPIn ?? d.upOut ?? d.uPOut)}</td>
-                    <td className="right" style={{ fontWeight: 600 }}>{fmtMoney(d.valInvIn ?? d.valInvOut ?? d.valInAfterDesc ?? d.valOutAfterDesc)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Modal>
+        <InventoryDetailModal
+          detail={detailModal}
+          onClose={() => setDetailModal(null)}
+          onAction={async (url, payload, okText) => {
+            await runAction(url, payload, okText)
+            setDetailModal(null)
+          }}
+        />
       )}
 
       {createMode && (
@@ -383,7 +412,7 @@ function InventoryCreateModal({ mode, outTypes, onClose, onSaved }) {
             InvCodeIn: invCode.trim(),
             InvInType: invType,
             CustomerCode: customerCode.trim(),
-            Remark: remark.trim() || 'Lập từ React SPA',
+            Remark: remark.trim() || 'Lập phiếu nhập kho',
             IF_InvInStatus: 'PENDING',
             TotalValIn: grandTotal,
             TotalValInAfterDesc: grandTotal
@@ -409,7 +438,7 @@ function InventoryCreateModal({ mode, outTypes, onClose, onSaved }) {
             InvOutType: invType,
             CustomerCode: customerCode.trim(),
             CustomerName: customerName.trim(),
-            Remark: remark.trim() || 'Lập từ React SPA',
+            Remark: remark.trim() || 'Lập phiếu nhập kho',
             IF_InvOutStatus: 'PENDING',
             TotalValOut: grandTotal,
             TotalValOutAfterDesc: grandTotal
@@ -431,7 +460,7 @@ function InventoryCreateModal({ mode, outTypes, onClose, onSaved }) {
           InvF_InvAudit: {
             IF_InvAudNo: no.trim() || undefined,
             InvCodeAudit: invCode.trim(),
-            Remark: remark.trim() || 'Kiểm kho từ React SPA'
+            Remark: remark.trim() || 'Lập phiếu kiểm kho'
           },
           Lst_InvF_InvAuditDtl: lines.map(l => ({
             InvCodeActual: invCode.trim(),
@@ -452,7 +481,7 @@ function InventoryCreateModal({ mode, outTypes, onClose, onSaved }) {
             IF_MONo: no.trim() || undefined,
             InvCodeOut: invCode.trim(),
             InvCodeIn: invCodeDest.trim(),
-            Remark: remark.trim() || 'Điều chuyển từ React SPA'
+            Remark: remark.trim() || 'Lập phiếu điều chuyển kho'
           },
           Lst_InvF_MoveOrdDtl: lines.map(l => ({
             ProductCode: l.ProductCode.trim(),
@@ -467,10 +496,10 @@ function InventoryCreateModal({ mode, outTypes, onClose, onSaved }) {
   }
 
   const titleMap = {
-    in: 'Lập Phiếu nhập kho (Multi-line + Popup Picker)',
-    out: 'Lập Phiếu xuất kho (Multi-line + Popup Picker)',
-    audit: 'Lập Phiếu kiểm kho (InvF_InvAudit)',
-    move: 'Lập Phiếu điều chuyển kho (InvF_MoveOrd)'
+    in: 'Lập Phiếu nhập kho',
+    out: 'Lập Phiếu xuất kho',
+    audit: 'Lập Phiếu kiểm kho',
+    move: 'Lập Phiếu điều chuyển kho'
   }
 
   return (
@@ -583,7 +612,7 @@ function InventoryCreateModal({ mode, outTypes, onClose, onSaved }) {
 
       {picker?.type === 'prod' && (
         <PopupPickerModal
-          title="Chọn Sản phẩm (Mst_Product)"
+          title="Chọn Sản phẩm"
           columns={[{ label: 'Mã SP', key: 'ProductCode' }, { label: 'Tên sản phẩm', key: 'ProductName' }, { label: 'ĐVT', key: 'UnitCode' }, { label: 'Giá mua', key: 'UPBuy' }, { label: 'Giá bán', key: 'UPSell' }]}
           loadItems={async () => (await mgPost('/Inventory/WA_Mst_Product_Get', {}))?.Lst_Mst_Product || []}
           onSelect={p => {
@@ -600,6 +629,218 @@ function InventoryCreateModal({ mode, outTypes, onClose, onSaved }) {
           onClose={() => setPicker(null)}
         />
       )}
+    </Modal>
+  )
+}
+
+function InventoryDetailModal({ detail, onClose, onAction }) {
+  const { kind, header, details = [], lots = [], serials = [], qrs = [] } = detail
+
+  if (kind === 'in' || kind === 'out') {
+    const isIn = kind === 'in'
+    const no = isIn ? header?.iF_InvInNo : header?.iF_InvOutNo
+    const st = isIn ? header?.iF_InvInStatus : header?.iF_InvOutStatus
+    return (
+      <Modal title={`Chi tiết phiếu ${isIn ? 'nhập' : 'xuất'} kho: ${no}`} size="wide" onClose={onClose}>
+        <div className="dl">
+          <div className="dl-item"><span className="k">Số phiếu</span><span className="v mono">{no}</span></div>
+          <div className="dl-item"><span className="k">{isIn ? 'Kho nhập' : 'Kho xuất'}</span><span className="v mono">{isIn ? header?.invCodeIn : header?.invCodeOut}</span></div>
+          <div className="dl-item"><span className="k">Khách hàng / NCC</span><span className="v">{header?.customerName || header?.customerCode || '—'}</span></div>
+          <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><Badge text={st} /></span></div>
+          <div className="dl-item"><span className="k">Tổng giá trị</span><span className="v tnum">{fmtMoney(isIn ? header?.totalValInAfterDesc : header?.totalValOutAfterDesc)} đ</span></div>
+          <div className="dl-item"><span className="k">Ghi chú</span><span className="v">{header?.remark || '—'}</span></div>
+        </div>
+        <div className="section-h">Chi tiết dòng hàng ({details.length})</div>
+        <div className="table-wrap" style={{ marginBottom: 12 }}>
+          <table>
+            <thead><tr><th>Mã SP</th><th>Tên SP</th><th>ĐVT</th><th className="right">Số lượng</th><th className="right">Đơn giá</th><th className="right">Thành tiền</th></tr></thead>
+            <tbody>
+              {details.map((d, i) => (
+                <tr key={i}>
+                  <td><code>{d.productCode}</code></td>
+                  <td>{d.mp_ProductName || '—'}</td>
+                  <td>{d.unitCode}</td>
+                  <td className="right tnum">{d.qty}</td>
+                  <td className="right tnum">{fmtMoney(d.upIn ?? d.uPIn ?? d.upOut ?? d.uPOut)}</td>
+                  <td className="right tnum" style={{ fontWeight: 600 }}>{fmtMoney(d.valInvIn ?? d.valInvOut ?? d.valInAfterDesc ?? d.valOutAfterDesc)}</td>
+                </tr>
+              ))}
+              {details.length === 0 && <tr><td colSpan={6} className="muted">Không có dòng chi tiết.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        {(lots.length > 0 || serials.length > 0 || qrs.length > 0) && (
+          <div className="dl">
+            <div className="dl-item"><span className="k">Số dòng Lô (Lot)</span><span className="v tnum">{lots.length}</span></div>
+            <div className="dl-item"><span className="k">Số dòng Serial</span><span className="v tnum">{serials.length}</span></div>
+            <div className="dl-item"><span className="k">Số mã QR đính kèm</span><span className="v tnum">{qrs.length}</span></div>
+          </div>
+        )}
+        {st === 'PENDING' && (
+          <div className="modal-foot" style={{ margin: '12px -20px -18px' }}>
+            <button type="button" className="btn danger sm" onClick={() => onAction(isIn ? '/Inventory/WA_InvF_InventoryIn_Cancel' : '/Inventory/WA_InvF_InventoryOut_Cancel', isIn ? { invInNo: no } : { invOutNo: no }, `Đã hủy phiếu ${no}`)}>Hủy phiếu</button>
+            <button type="button" className="btn sm" onClick={() => onAction(isIn ? '/Inventory/WA_InvF_InventoryIn_Appr' : '/Inventory/WA_InvF_InventoryOut_Appr', isIn ? { invInNo: no } : { invOutNo: no }, `Đã duyệt phiếu ${no}`)}>Duyệt phiếu</button>
+          </div>
+        )}
+      </Modal>
+    )
+  }
+
+  if (kind === 'audit') {
+    const no = header?.IF_InvAudNo
+    const st = header?.IF_InvAuditStatus
+    return (
+      <Modal title={`Chi tiết phiếu kiểm kho: ${no}`} size="wide" onClose={onClose}>
+        <div className="dl">
+          <div className="dl-item"><span className="k">Số kiểm kho</span><span className="v mono">{no}</span></div>
+          <div className="dl-item"><span className="k">Kho kiểm kê</span><span className="v mono">{header?.InvCodeAudit}</span></div>
+          <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><Badge text={st} /></span></div>
+          <div className="dl-item"><span className="k">Người tạo / Ngày tạo</span><span className="v">{header?.CreateBy || '—'} · {fmtDateTime(header?.CreateDTimeUTC)}</span></div>
+          <div className="dl-item" style={{ gridColumn: '1 / -1' }}><span className="k">Ghi chú kiểm kê</span><span className="v">{header?.Remark || '—'}</span></div>
+        </div>
+        <div className="section-h">Bảng đối soát chênh lệch tồn kho ({details.length} dòng)</div>
+        <div className="table-wrap" style={{ marginBottom: 12 }}>
+          <table>
+            <thead><tr><th>Mã SP</th><th>Tên sản phẩm</th><th>ĐVT</th><th className="right">SL Sổ sách</th><th className="right">SL Thực tế</th><th className="right">Chênh lệch</th><th>Xử lý</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              {details.map((d, i) => {
+                const diff = (Number(d.QtyActual) || 0) - (Number(d.QtyInit) || 0)
+                return (
+                  <tr key={i}>
+                    <td><code>{d.ProductCode}</code></td>
+                    <td>{d.mp_ProductName || '—'}</td>
+                    <td>{d.UnitCode || 'CAI'}</td>
+                    <td className="right tnum">{d.QtyInit}</td>
+                    <td className="right tnum" style={{ fontWeight: 700 }}>{d.QtyActual}</td>
+                    <td className="right tnum">
+                      <Badge text={diff > 0 ? `+${diff}` : String(diff)} css={diff === 0 ? 'secondary' : diff > 0 ? 'success' : 'danger'} />
+                    </td>
+                    <td>{d.InventoryAction || '—'}</td>
+                    <td><Badge text={d.IF_InvAuditStatusDtl || 'PENDING'} /></td>
+                  </tr>
+                )
+              })}
+              {details.length === 0 && <tr><td colSpan={8} className="muted">Chưa có chi tiết hàng hóa kiểm kê.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        {(lots.length > 0 || serials.length > 0) && (
+          <div className="dl">
+            <div className="dl-item"><span className="k">Chi tiết Lô kiểm kê</span><span className="v tnum">{lots.length} dòng</span></div>
+            <div className="dl-item"><span className="k">Chi tiết Serial kiểm kê</span><span className="v tnum">{serials.length} dòng</span></div>
+          </div>
+        )}
+        {(st === 'PENDING' || st === 'FINISH') && (
+          <div className="modal-foot" style={{ margin: '12px -20px -18px' }}>
+            {st === 'PENDING' && (
+              <button type="button" className="btn ghost sm" onClick={() => onAction('/Inventory/WA_InvF_InvAudit_Finish', { invAudNo: no }, `Đã hoàn tất kiểm kê ${no}`)}>Hoàn tất kiểm kê</button>
+            )}
+            <button type="button" className="btn danger sm" onClick={() => onAction('/Inventory/WA_InvF_InvAudit_Cancel', { invAudNo: no }, `Đã hủy kiểm kho ${no}`)}>Hủy phiếu</button>
+            <button type="button" className="btn sm" onClick={() => onAction('/Inventory/WA_InvF_InvAudit_Appr', { invAudNo: no }, `Đã duyệt kiểm kho ${no}`)}>Duyệt cân bằng kho</button>
+          </div>
+        )}
+      </Modal>
+    )
+  }
+
+  if (kind === 'move') {
+    const no = header?.IF_MONo
+    const st = header?.IF_MOStatus
+    return (
+      <Modal title={`Chi tiết phiếu điều chuyển: ${no}`} size="wide" onClose={onClose}>
+        <div className="dl">
+          <div className="dl-item"><span className="k">Số điều chuyển</span><span className="v mono">{no}</span></div>
+          <div className="dl-item"><span className="k">Luồng điều chuyển</span><span className="v mono">{header?.InvCodeOut} → {header?.InvCodeIn}</span></div>
+          <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><Badge text={st} /></span></div>
+          <div className="dl-item"><span className="k">Ngày tạo</span><span className="v">{fmtDateTime(header?.CreateDTimeUTC)}</span></div>
+          <div className="dl-item" style={{ gridColumn: '1 / -1' }}><span className="k">Ghi chú điều chuyển</span><span className="v">{header?.Remark || '—'}</span></div>
+        </div>
+        <div className="section-h">Danh sách hàng hóa điều chuyển ({details.length} dòng)</div>
+        <div className="table-wrap" style={{ marginBottom: 12 }}>
+          <table>
+            <thead><tr><th>Mã SP</th><th>Mã SP người dùng</th><th>Kho xuất → Kho nhập</th><th>ĐVT</th><th className="right">Số lượng</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead>
+            <tbody>
+              {details.map((d, i) => (
+                <tr key={i}>
+                  <td><code>{d.ProductCode}</code></td>
+                  <td className="muted">{d.mp_ProductCodeUser || '—'}</td>
+                  <td><code>{d.InvCodeOut || header?.InvCodeOut}</code> → <code>{d.InvCodeIn || header?.InvCodeIn}</code></td>
+                  <td>{d.UnitCode || 'CAI'}</td>
+                  <td className="right tnum" style={{ fontWeight: 700 }}>{d.Qty}</td>
+                  <td><Badge text={d.IF_MOStatusDtl || 'PENDING'} /></td>
+                  <td className="muted">{d.Remark || '—'}</td>
+                </tr>
+              ))}
+              {details.length === 0 && <tr><td colSpan={7} className="muted">Chưa có dòng hàng hóa điều chuyển.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        {(lots.length > 0 || serials.length > 0) && (
+          <div className="dl">
+            <div className="dl-item"><span className="k">Số lô đính kèm</span><span className="v tnum">{lots.length} dòng</span></div>
+            <div className="dl-item"><span className="k">Số serial đính kèm</span><span className="v tnum">{serials.length} dòng</span></div>
+          </div>
+        )}
+        {st === 'PENDING' && (
+          <div className="modal-foot" style={{ margin: '12px -20px -18px' }}>
+            <button type="button" className="btn danger sm" onClick={() => onAction('/Inventory/WA_InvF_MoveOrd_Cancel', { iFMONo: no }, `Đã hủy điều chuyển ${no}`)}>Hủy phiếu</button>
+            <button type="button" className="btn sm" onClick={() => onAction('/Inventory/WA_InvF_MoveOrd_Appr', { iFMONo: no }, `Đã duyệt điều chuyển ${no}`)}>Duyệt điều chuyển</button>
+          </div>
+        )}
+      </Modal>
+    )
+  }
+
+  // balance detail
+  return (
+    <Modal title={`Chi tiết tồn kho: ${header?.invCode} · ${header?.productCode}`} size="wide" onClose={onClose}>
+      <div className="dl">
+        <div className="dl-item"><span className="k">Mã kho</span><span className="v mono">{header?.invCode}</span></div>
+        <div className="dl-item"><span className="k">Mã sản phẩm</span><span className="v mono">{header?.productCode}</span></div>
+        <div className="dl-item"><span className="k">Tồn tổng OK</span><span className="v tnum">{header?.qtyTotalOK}</span></div>
+        <div className="dl-item"><span className="k">Khả dụng OK</span><span className="v tnum" style={{ color: 'var(--ok)' }}>{header?.qtyAvailOK}</span></div>
+        <div className="dl-item"><span className="k">Đang tạm khóa</span><span className="v tnum">{header?.qtyBlockOK}</span></div>
+        <div className="dl-item"><span className="k">Tồn hàng lỗi (NG)</span><span className="v tnum">{header?.qtyTotalNG ?? 0}</span></div>
+      </div>
+
+      <div className="section-h">Tồn kho theo Lô ({lots.length})</div>
+      <div className="table-wrap" style={{ marginBottom: 14 }}>
+        <table>
+          <thead><tr><th>Số lô (Lot)</th><th className="right">Tổng OK</th><th className="right">Khả dụng</th><th className="right">Tạm khóa</th><th>Ngày SX</th><th>Hạn dùng</th></tr></thead>
+          <tbody>
+            {lots.map((l, i) => (
+              <tr key={i}>
+                <td><code>{l.ProductLotNo}</code></td>
+                <td className="right tnum" style={{ fontWeight: 700 }}>{l.QtyTotalOK}</td>
+                <td className="right tnum" style={{ color: 'var(--ok)' }}>{l.QtyAvailOK}</td>
+                <td className="right tnum">{l.QtyBlockOK}</td>
+                <td className="muted">{l.ProductionDate || '—'}</td>
+                <td className="muted">{l.ExpiredDate || '—'}</td>
+              </tr>
+            ))}
+            {lots.length === 0 && <tr><td colSpan={6} className="muted">Sản phẩm này không quản lý theo lô hoặc chưa có lô tồn.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="section-h">Danh sách Serial tồn kho ({serials.length})</div>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>Số Serial</th><th>Số lô</th><th>Trạng thái khóa</th><th>Trạng thái NG</th><th>Cập nhật</th></tr></thead>
+          <tbody>
+            {serials.slice(0, 50).map((s, i) => (
+              <tr key={i}>
+                <td><code>{s.SerialNo}</code></td>
+                <td>{s.ProductLotNo || '—'}</td>
+                <td><Badge text={s.BlockStatus === '1' ? 'Đang khóa' : 'Khả dụng'} css={s.BlockStatus === '1' ? 'warning' : 'success'} /></td>
+                <td><Badge text={s.FlagNG === '1' ? 'NG' : 'OK'} css={s.FlagNG === '1' ? 'danger' : 'success'} /></td>
+                <td className="muted" style={{ fontSize: 12 }}>{fmtDateTime(s.LogLUDTimeUTC)}</td>
+              </tr>
+            ))}
+            {serials.length === 0 && <tr><td colSpan={5} className="muted">Không có Serial tồn kho.</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </Modal>
   )
 }

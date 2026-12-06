@@ -1,16 +1,15 @@
 @{
-    ViewData["Title"] = "Bảng điều khiển MobileGate Web API";
+    ViewData["Title"] = "Bảng điều khiển Cổng API";
     var d = (GateDash)ViewBag.Dash;
     var authHdr = (string)(ViewBag.AuthorizationHeader ?? "(chưa gửi)");
     var orgHdr = (string)(ViewBag.OrgIdHeader ?? "1001");
 }
-<!-- port 1:1 Home/Index.cshtml — MobileGate -->
 <div class="d-flex align-items-center justify-content-between mb-3">
     <div>
-        <h1 class="h4 fw-bold mb-1">MiniGate — Cổng API &amp; MobileGate Web API Hub <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2" style="font-size:11px">port 1:1 Home/Index.cshtml — MobileGate</span></h1>
+        <h1 class="h4 fw-bold mb-1">MiniGate — Cổng API &amp; Điều hành Nghiệp vụ</h1>
         <div class="text-muted small">Cổng tiếp nhận HTTP API (Header <code>authorization</code>: <code>@(authHdr.Length > 28 ? authHdr[..28] + "…" : authHdr)</code> · <code>orgId</code>: <code>@orgHdr</code>).</div>
     </div>
-    <a href="/" class="btn btn-sm btn-outline-primary">Mở Enterprise SPA</a>
+    <a href="/" class="btn btn-sm btn-outline-primary">Mở Bảng điều hành</a>
 </div>
 <div class="row g-3 mb-3">
     <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted small">Tuyến (active)</div><div class="stat-num">@d.ActiveRoutes<span class="text-muted" style="font-size:15px">/@d.Routes</span></div></div></div></div>

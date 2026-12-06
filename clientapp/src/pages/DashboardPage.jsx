@@ -1,7 +1,7 @@
 /**
  * DashboardPage.jsx — Bảng điều hành tổng quan & Fleet BI cho VinaCore API Gateway (MiniGate).
  * Bao gồm: Executive KPI cards, biểu đồ lưu lượng EnterpriseBarChart, phân bổ HTTP EnterpriseDonutChart,
- * lưới sức khỏe tuyến live, và chẩn đoán cổng Web API (port 1:1 Home/Index.cshtml — MobileGate).
+ * lưới sức khỏe tuyến live, và chẩn đoán tình trạng các phân hệ vận hành.
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -109,8 +109,7 @@ export function DashboardPage() {
               {cache && <span className="pill" style={{ marginLeft: 8, verticalAlign: 'middle' }}>cache: {cache}</span>}
             </h1>
             <div className="muted" style={{ marginTop: 4 }}>
-              Giám sát lưu lượng cổng <code>/gw/*</code>, sức khỏe dịch vụ Render &amp; 100% phân hệ 2019.9.MobileGate
-              <span className="pill" style={{ marginLeft: 8 }}>port 1:1 Home/Index.cshtml — MobileGate</span>
+              Giám sát lưu lượng cổng <code>/gw/*</code>, sức khỏe dịch vụ và toàn bộ các phân hệ nghiệp vụ hợp nhất
             </div>
           </div>
           <select value={days} onChange={e => setDays(Number(e.target.value))} style={{ width: 145 }}>
@@ -314,16 +313,15 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* Port 1:1 Home/Index.cshtml Diagnostics & Ecosystem Overview */}
+      {/* System Diagnostics & Ecosystem Overview */}
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Chẩn đoán Web API &amp; Phủ sóng MobileGate (100% 1:1)</h2>
-            <div className="muted">Đối chiếu chuẩn <code>HomeController.Index()</code> &amp; <code>Views/Home/Index.cshtml</code> (2019.9.MobileGate)</div>
+            <h2 className="card-title">Chẩn đoán Cổng kết nối &amp; Toàn cảnh Phân hệ</h2>
+            <div className="muted">Kiểm tra thông số xác thực phiên, Tenant hiện hành và độ sẵn sàng dịch vụ</div>
           </div>
           <div className="row" style={{ flex: 'none' }}>
-            <a href="/Legacy" target="_blank" rel="noreferrer" className="btn sm gray">Xem Razor Home/Index</a>
-            <a href="/EmailContent/GuiDoiTac" target="_blank" rel="noreferrer" className="btn sm gray">Xem Mẫu GuiDoiTac</a>
+            <a href="/EmailContent/GuiDoiTac" target="_blank" rel="noreferrer" className="btn sm gray">Mẫu Email đối tác</a>
           </div>
         </div>
         {diag && (
@@ -331,7 +329,7 @@ export function DashboardPage() {
             <div className="dl-item"><span className="k">Authorization Header</span><span className="v">{diag.hasAuthorization ? `Có (${diag.authorizationScheme})` : 'Sẵn sàng (Guest/Cookie)'}</span></div>
             <div className="dl-item"><span className="k">OrgId Header</span><span className="v mono">{diag.orgId}</span></div>
             <div className="dl-item"><span className="k">NetworkId Header</span><span className="v mono">{diag.networkId}</span></div>
-            <div className="dl-item"><span className="k">Độ phủ 2019.9.MobileGate</span><span className="v" style={{ color: 'var(--ok)' }}>{diag.coveragePct}% (80+ Controllers)</span></div>
+            <div className="dl-item"><span className="k">Trạng thái phủ phân hệ</span><span className="v" style={{ color: 'var(--ok)' }}>{diag.coveragePct}% Sẵn sàng</span></div>
           </div>
         )}
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' }}>
@@ -339,7 +337,7 @@ export function DashboardPage() {
           <Link to="/inbrand" className="kpi"><b>Tem InBrand &amp; Thùng</b><div className="sub">{ov.genTimes} lô sinh · {ov.brokenStamps} tem hỏng</div></Link>
           <Link to="/eqr-qrbrand" className="kpi"><b>EQR · QRBrand · ETemNN</b><div className="sub">{ov.sessions} phiên SX · {ov.frmOuts} lệnh xuất · {ov.events} sự kiện</div></Link>
           <Link to="/dms" className="kpi"><b>DMS &amp; LQDMS</b><div className="sub">{ov.promotions} KM · {ov.potentials} deal · {ov.payments} thanh toán</div></Link>
-          <Link to="/qcontract" className="kpi"><b>QContract HĐĐT</b><div className="sub">{ov.contracts} hợp đồng · Mẫu Email GuiDoiTac</div></Link>
+          <Link to="/qcontract" className="kpi"><b>QContract HĐĐT</b><div className="sub">{ov.contracts} hợp đồng · Ký số &amp; Email</div></Link>
           <Link to="/qinvoice" className="kpi"><b>Qinvoice HĐĐT</b><div className="sub">{ov.invoices} HĐ bán · {ov.invoiceInputs} HĐ mua</div></Link>
           <Link to="/approvals" className="kpi"><b>Approvals Trình ký</b><div className="sub">{ov.approvals} hồ sơ · {ov.templates} mẫu ký</div></Link>
           <Link to="/igoss" className="kpi"><b>iGoss CSKH &amp; Việc</b><div className="sub">{ov.conversations} hội thoại · {ov.works} việc · {ov.kbs} KB</div></Link>

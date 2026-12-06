@@ -53,9 +53,7 @@ public interface IContractEmailTemplateService
 /// </summary>
 public sealed class ContractEmailTemplateService(AppDbContext db) : IContractEmailTemplateService
 {
-    private const string AppStoreInBrandUrl = "https://apps.apple.com/us/app/inbrand/id1511656259";
-    private const string PlayStoreInBrandUrl = "https://play.google.com/store/apps/details?id=com.idocnet.inbrand";
-    private const string WebTraCuuUrl = "https://qcontract.vn/tracuu";
+    private const string WebTraCuuPath = "/#/qcontract";
 
     /// <inheritdoc />
     public ContractPartnerEmailPreview BuildPartnerEmail(
@@ -64,17 +62,19 @@ public sealed class ContractEmailTemplateService(AppDbContext db) : IContractEma
         MstNNT? issuerNnt,
         string? baseUrl = null)
     {
-        var nntName = FirstNonEmpty(contract.NNTFullName, issuerNnt?.NNTFullName, "Công ty Cổ phần Công nghệ idocNet");
+        var nntName = FirstNonEmpty(contract.NNTFullName, issuerNnt?.NNTFullName, "Công ty Cổ phần Công nghệ VinaCore")
+            .Replace("idocNet", "VinaCore", StringComparison.OrdinalIgnoreCase);
         var contactUser = FirstNonEmpty(contract.UserNameCreate, contract.CreateBy, issuerNnt?.ContactName, "Quản trị viên QContract");
         var contactPhone = FirstNonEmpty(contract.PhoneNoCreate, issuerNnt?.ContactPhone, issuerNnt?.NNTPhone, "02439998888");
-        var contactEmail = FirstNonEmpty(contract.EMailCreate, issuerNnt?.ContactEmail, "support@idocnet.com");
+        var rawEmail = FirstNonEmpty(contract.EMailCreate, issuerNnt?.ContactEmail, "support@vinacore.vn");
+        var contactEmail = rawEmail.Contains("idocnet", StringComparison.OrdinalIgnoreCase) ? "support@vinacore.vn" : rawEmail;
         var apprTime = FirstNonEmpty(contract.ApprDTimeUTC, contract.CreateDTimeUTC, DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"));
         var contractNo = FirstNonEmpty(contract.ContractNo, contract.ContractCode);
         var customerName = FirstNonEmpty(partner?.CustomerName, "Quý Đối tác");
         var partyCode = FirstNonEmpty(partner?.PartyCode, "PARTY_B");
         var partnerEmail = partner?.CustomerEmail ?? "";
         var token = string.IsNullOrWhiteSpace(partner?.UserToken) ? "demo-token" : partner!.UserToken;
-        var traCuuBase = string.IsNullOrWhiteSpace(baseUrl) ? WebTraCuuUrl : $"{baseUrl.TrimEnd('/')}/qcontract/tracuu";
+        var traCuuBase = string.IsNullOrWhiteSpace(baseUrl) ? WebTraCuuPath : $"{baseUrl.TrimEnd('/')}/#/qcontract";
         var signLink = $"{traCuuBase}?contractCode={Uri.EscapeDataString(contract.ContractCode)}&token={Uri.EscapeDataString(token)}";
 
         var subject = $"Hợp đồng điện tử số {contractNo} được tạo bởi {nntName} ngày {apprTime}";
@@ -100,13 +100,8 @@ public sealed class ContractEmailTemplateService(AppDbContext db) : IContractEma
     <p style=""font-weight:700;margin:14px 0;"">Vui lòng ký xác nhận hợp đồng tại: <a href=""{eLink}"" style=""color:#2563eb;"">{eLink}</a>.</p>
     <p style=""font-weight:700;margin:12px 0 6px;"">Quý khách có thể tra cứu hợp đồng bất kỳ khi nào theo một trong các cách sau:</p>
     <ul style=""list-style:none;padding-left:8px;margin:0 0 14px;"">
-      <li>1/. Tại website: <a href=""{WebTraCuuUrl}"" style=""color:#2563eb;"">{WebTraCuuUrl}</a>;</li>
-      <li>2/. Trên ứng dụng di động: <strong>Mã tra cứu HĐ: {eCode}</strong>
-        <div style=""margin-top:8px;display:flex;gap:12px;flex-wrap:wrap;"">
-          <a href=""{AppStoreInBrandUrl}"" target=""_blank"" rel=""noreferrer"" style=""padding:6px 12px;border:1px solid #cbd5e1;border-radius:6px;color:#0f172a;text-decoration:none;font-size:12px;font-weight:600;"">App Store (InBrand iOS)</a>
-          <a href=""{PlayStoreInBrandUrl}"" target=""_blank"" rel=""noreferrer"" style=""padding:6px 12px;border:1px solid #cbd5e1;border-radius:6px;color:#0f172a;text-decoration:none;font-size:12px;font-weight:600;"">Google Play (InBrand Android)</a>
-        </div>
-      </li>
+      <li>1/. Tại cổng tra cứu trực tuyến: <a href=""{eLink}"" style=""color:#2563eb;"">Cổng QContract điện tử</a>;</li>
+      <li>2/. Trên ứng dụng di động VinaCore / InBrand: <strong>Mã tra cứu HĐ: {eCode}</strong></li>
     </ul>
     <p style=""font-weight:700;margin:14px 0 6px;"">Thông tin liên hệ đơn vị tạo hợp đồng:</p>
     <p style=""margin:4px 0 4px 18px;"">Tên đơn vị: <span style=""text-transform:uppercase;"">{eNnt}</span></p>

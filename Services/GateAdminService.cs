@@ -14,6 +14,8 @@ public interface IGateAdminService
     Task ToggleRouteAsync(int id);
     Task<List<ApiClient>> ClientsAsync();
     Task<int> CreateClientAsync(string name, int rateLimit);
+    Task UpdateClientAsync(int id, string name, int rateLimit);
+    Task<string> RotateClientKeyAsync(int id);
     Task ToggleClientAsync(int id);
     Task<List<RequestLog>> LogsAsync(int take = 100);
     Task<GateDash> DashboardAsync();
@@ -55,6 +57,22 @@ public class GateAdminService(AppDbContext db) : IGateAdminService
     {
         var c = await db.Clients.FirstOrDefaultAsync(x => x.Id == id) ?? throw new KeyNotFoundException();
         c.IsActive = !c.IsActive; await db.SaveChangesAsync();
+    }
+
+    public async Task UpdateClientAsync(int id, string name, int rateLimit)
+    {
+        var c = await db.Clients.FirstOrDefaultAsync(x => x.Id == id) ?? throw new KeyNotFoundException();
+        c.Name = name.Trim();
+        c.RateLimitPerMin = rateLimit <= 0 ? 60 : rateLimit;
+        await db.SaveChangesAsync();
+    }
+
+    public async Task<string> RotateClientKeyAsync(int id)
+    {
+        var c = await db.Clients.FirstOrDefaultAsync(x => x.Id == id) ?? throw new KeyNotFoundException();
+        c.ApiKey = "gk_" + Guid.NewGuid().ToString("N");
+        await db.SaveChangesAsync();
+        return c.ApiKey;
     }
 
     public async Task<List<RequestLog>> LogsAsync(int take = 100) =>

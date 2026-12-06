@@ -1,11 +1,10 @@
 /* ============================================================================
    VinaCore Enterprise 2-Level Layout — Slate API Gateway Theme
-   MiniGate · API Gateway & MobileGate 1:1 Hub
+   MiniGate · API Gateway & Enterprise Operations Hub
    - Solid 56px Brand Top Navbar (.ecore-topbar) with top-level module tabs
    - Clean Light White Collapsible Left Sub-Sidebar (.ecore-sidebar)
    - Spacious Crisp Workspace (#f6f8fb) + Executive Cards, SVG Charts, Stepper
    ============================================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
   /* Slate Enterprise Gateway Brand */
@@ -76,7 +75,7 @@ code {
 h1 { font-size: 20px; font-weight: 800; margin: 0 0 10px; letter-spacing: -0.02em; color: var(--text); }
 h2 { font-size: 15.5px; font-weight: 700; margin: 0 0 12px; color: var(--text); }
 
-/* ── 2-Level eCore+ App Shell ────────────────────────────────────────────── */
+/* ── 2-Level Enterprise App Shell ────────────────────────────────────────── */
 .ecore-shell { display: flex; flex-direction: column; min-height: 100vh; width: 100%; background: var(--bg); }
 
 .ecore-topbar {

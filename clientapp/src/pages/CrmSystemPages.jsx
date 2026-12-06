@@ -317,7 +317,7 @@ export function MasterDataPage() {
 
   return (
     <>
-      <h1>Danh mục Doanh nghiệp (Mst*) &amp; Quản trị Hệ thống (Sys*)</h1>
+      <h1>Danh mục Doanh nghiệp &amp; Quản trị Hệ thống</h1>
       <Flash msg={msg} onClose={() => setMsg(null)} />
 
       <div className="tabs">
@@ -437,7 +437,7 @@ const HUB_CATALOG = [
   { group: 'Hạ tầng & Tiện ích', name: 'Common — Giờ hệ thống UTC', path: '/Common/WA_Common_GetDTime', body: '{}' },
   { group: 'Hạ tầng & Tiện ích', name: 'Seq — Sinh mã tự động', path: '/Seq/WA_Seq_Common_Get', body: '{"SequenceType":"TRANNO"}' },
   { group: 'Hạ tầng & Tiện ích', name: 'MasterServer — Danh sách OrgInNetwork', path: '/MasterServer/WA_MstSv_OrgInNetwork_GetByOrgIDSln', body: '{}' },
-  { group: 'Hạ tầng & Tiện ích', name: 'Ecore — Danh sách Inos User', path: '/Ecore/Inos_GetUser', body: '{}' },
+  { group: 'Hạ tầng & Tiện ích', name: 'Inos Auth — Danh sách người dùng', path: '/Ecore/Inos_GetUser', body: '{}' },
   { group: 'Hạ tầng & Tiện ích', name: 'INOS — Thông báo hệ thống', path: '/INOS/GetNotifications', body: '{}' },
   { group: 'Hạ tầng & Tiện ích', name: 'Email — Gửi Batch Email', path: '/Email/WA_Email_BatchSendEmail_SaveAndSend', body: '{"Email_BatchSendEmail":{"Subject":"Test MiniGate","ToEmail":"admin@vinacore.vn","Body":"Hello"}}' },
   { group: 'Hóa đơn & T-VAN', name: 'Report — Dashboard Hóa đơn', path: '/Report/WA_Rpt_InvoiceForDashboard', body: '{}' },
@@ -477,7 +477,7 @@ export function ApiHubPage() {
 
   return (
     <>
-      <h1>MobileGate API Hub (Toàn bộ 80+ Controller)</h1>
+      <h1>Trung tâm kết nối API nghiệp vụ</h1>
       <div className="grid" style={{ gridTemplateColumns: 'minmax(280px, 1fr) 1.5fr' }}>
         <div className="card">
           <Field label="Tìm endpoint / phân hệ" style={{ marginBottom: 10 }}>

@@ -1,9 +1,9 @@
 /**
- * App.jsx — Khung ứng dụng SPA Enterprise 2-Level cho VinaCore API Gateway & Hub (MiniGate).
+ * App.jsx — Khung ứng dụng điều hành 2 tầng cho VinaCore API Gateway & Hub (MiniGate).
  * Kiến trúc 2 tầng chuẩn Enterprise:
- * - Thanh đỉnh 56px (.ecore-topbar) màu Slate Enterprise (#1e293b) với 5 module cấp 1, nút Ctrl+K và link Portal.
- * - Thanh bên trái nền trắng (.ecore-sidebar) có thể thu gọn, chỉ hiển thị màn hình con thuộc module đang chọn.
- * - Subbar ngữ cảnh (.ecore-subbar) chứa Breadcrumb động, Tenant, Bearer Token và Swagger.
+ * - Thanh đỉnh 56px (.ecore-topbar) màu Slate Enterprise (#1e293b) với 5 phân hệ cấp 1, nút Ctrl+K và liên kết Portal.
+ * - Thanh bên trái nền trắng (.ecore-sidebar) có thể thu gọn, chỉ hiển thị màn hình con thuộc phân hệ đang chọn.
+ * - Thanh ngữ cảnh (.ecore-subbar) chứa Breadcrumb động, Tenant và Token xác thực phiên.
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -34,7 +34,7 @@ const MODULES = [
       { to: '/routes', label: 'Tuyến định tuyến', tag: 'Routes', icon: 'gateway' },
       { to: '/clients', label: 'API Client & Hạn mức', tag: 'Keys', icon: 'key' },
       { to: '/playground', label: 'Thử nghiệm /gw', tag: 'Proxy', icon: 'terminal' },
-      { to: '/api-hub', label: 'MobileGate API Hub', tag: '80+ Ctrl', icon: 'globe' }
+      { to: '/api-hub', label: 'Trung tâm API Nghiệp vụ', tag: 'Hub', icon: 'globe' }
     ]
   },
   {
@@ -42,9 +42,9 @@ const MODULES = [
     label: 'Kho & Tem truy xuất',
     icon: 'warehouse',
     items: [
-      { to: '/inventory', label: 'Kho MobileGate', tag: '42 API', icon: 'warehouse' },
-      { to: '/inbrand', label: 'Tem InBrand & Thùng', tag: '44 API', icon: 'qr' },
-      { to: '/eqr-qrbrand', label: 'EQR · QRBrand · ETemNN', tag: '104 API', icon: 'layers' }
+      { to: '/inventory', label: 'Kho & Tồn kho', tag: 'Kho', icon: 'warehouse' },
+      { to: '/inbrand', label: 'Tem InBrand & Thùng', tag: 'QR', icon: 'qr' },
+      { to: '/eqr-qrbrand', label: 'EQR · QRBrand · ETemNN', tag: 'Truy xuất', icon: 'layers' }
     ]
   },
   {
@@ -52,10 +52,10 @@ const MODULES = [
     label: 'Thương mại & Hóa đơn',
     icon: 'order',
     items: [
-      { to: '/dms', label: 'DMS & LQDMS Bán hàng', tag: '108 API', icon: 'order' },
-      { to: '/qcontract', label: 'QContract Hợp đồngĐT', tag: '24 API', icon: 'shield' },
-      { to: '/qinvoice', label: 'Qinvoice Hóa đơnĐT', tag: '14 API', icon: 'finance' },
-      { to: '/approvals', label: 'Approvals Trình ký', tag: '10 API', icon: 'wrench' }
+      { to: '/dms', label: 'DMS & LQDMS Bán hàng', tag: 'Đơn hàng', icon: 'order' },
+      { to: '/qcontract', label: 'QContract Hợp đồngĐT', tag: 'ESign', icon: 'shield' },
+      { to: '/qinvoice', label: 'Qinvoice Hóa đơnĐT', tag: 'HĐĐT', icon: 'finance' },
+      { to: '/approvals', label: 'Approvals Trình ký', tag: 'Duyệt', icon: 'wrench' }
     ]
   },
   {
@@ -63,8 +63,8 @@ const MODULES = [
     label: 'Quản trị & Hệ thống',
     icon: 'settings',
     items: [
-      { to: '/igoss', label: 'iGoss CSKH & Công việc', tag: '53 API', icon: 'users' },
-      { to: '/master-data', label: 'Danh mục & Tài khoản', tag: 'Mst/Sys', icon: 'settings' },
+      { to: '/igoss', label: 'iGoss CSKH & Công việc', tag: 'CSKH', icon: 'users' },
+      { to: '/master-data', label: 'Danh mục & Tài khoản', tag: 'Danh mục', icon: 'settings' },
       { to: '/orgs', label: 'Tổ chức (Tenant)', tag: 'Orgs', icon: 'building' }
     ]
   }
@@ -75,7 +75,7 @@ function matchItem(item, pathname) {
 }
 
 /**
- * Bố cục khung chính 2 tầng eCore+ (Top Navbar + Light Collapsible Sub-Sidebar + Subbar + Workspace).
+ * Bố cục khung chính 2 tầng Enterprise (Top Navbar + Light Collapsible Sub-Sidebar + Subbar + Workspace).
  * @param {{ orgName: string }} props
  */
 function ShellLayout({ orgName }) {
@@ -233,7 +233,7 @@ function ShellLayout({ orgName }) {
 
           <div className="ecore-sidebar-foot">
             <span>MiniGate v2.0</span>
-            <span className="mono" style={{ fontSize: 10.5, color: 'var(--brand)' }}>100% 1:1</span>
+            <span className="mono" style={{ fontSize: 10.5, color: 'var(--brand)' }}>VinaCore</span>
           </div>
         </aside>
 
@@ -258,11 +258,10 @@ function ShellLayout({ orgName }) {
                   value={token}
                   onChange={e => onTokenChange(e.target.value)}
                   style={{ width: 155, border: 'none', padding: '3px 4px', background: 'transparent', fontSize: 12, boxShadow: 'none' }}
-                  title="Authorization Bearer token dùng cho MobileGate API"
+                  title="Authorization Bearer token dùng cho hệ thống API"
                   aria-label="Authorization Bearer token"
                 />
               </div>
-              <a href="/swagger" target="_blank" rel="noreferrer" className="btn xs ghost">Swagger</a>
             </div>
           </div>
 

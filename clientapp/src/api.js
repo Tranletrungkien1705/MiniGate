@@ -39,6 +39,8 @@ export const api = {
   toggleRoute: (id) => reqJson(`${V1_BASE}/routes/${id}/toggle`, { method: 'POST' }),
   clients: () => reqJson(`${V1_BASE}/clients`),
   createClient: (b) => reqJson(`${V1_BASE}/clients`, { method: 'POST', body: b }),
+  updateClient: (id, b) => reqJson(`${V1_BASE}/clients/${id}`, { method: 'PUT', body: b }),
+  rotateClientKey: (id) => reqJson(`${V1_BASE}/clients/${id}/rotate-key`, { method: 'POST' }),
   toggleClient: (id) => reqJson(`${V1_BASE}/clients/${id}/toggle`, { method: 'POST' }),
   logs: (take = 200) => reqJson(`${V1_BASE}/logs?take=${take}`),
   orgs: () => reqJson(`${V1_BASE}/orgs`),
