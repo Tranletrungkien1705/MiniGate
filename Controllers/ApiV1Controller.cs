@@ -66,6 +66,98 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         return Ok(new { id });
     }
 
+    [HttpPost("clients/{id:int}/toggle")]
+    public async Task<IActionResult> ToggleClient(int id)
+    {
+        try
+        {
+            await svc.ToggleClientAsync(id);
+            return Ok(new { ok = true });
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound(new { error = $"Không tìm thấy client #{id}." });
+        }
+    }
+
+    [HttpGet("orgs")]
+    public async Task<IActionResult> Orgs()
+    {
+        var orgs = await db.Orgs.IgnoreQueryFilters().OrderBy(o => o.CreatedAt).ToListAsync();
+        var key = Request.Headers["X-Api-Key"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(key)) Request.Cookies.TryGetValue(TenantContext.CookieName, out key);
+        key = string.IsNullOrWhiteSpace(key) ? TenantContext.DefaultApiKey : key;
+        var current = orgs.FirstOrDefault(o => o.ApiKey == key) ?? orgs.FirstOrDefault();
+        return Ok(new { currentApiKey = current?.ApiKey ?? TenantContext.DefaultApiKey, currentName = current?.Name ?? "Demo Gate", items = orgs });
+    }
+
+    [HttpPost("orgs/switch")]
+    public async Task<IActionResult> SwitchOrg([FromBody] SwitchOrgReq r)
+    {
+        var key = r.ApiKey?.Trim();
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            Response.Cookies.Delete(TenantContext.CookieName);
+            Response.Cookies.Delete("org_name");
+            return Ok(new { ok = true, apiKey = TenantContext.DefaultApiKey, name = "Demo Gate" });
+        }
+        var org = await db.Orgs.IgnoreQueryFilters().FirstOrDefaultAsync(o => o.ApiKey == key);
+        if (org == null) return NotFound(new { error = "Không tìm thấy tổ chức." });
+        var opt = new CookieOptions { IsEssential = true, Expires = DateTimeOffset.UtcNow.AddDays(30) };
+        Response.Cookies.Append(TenantContext.CookieName, org.ApiKey, opt);
+        Response.Cookies.Append("org_name", org.Name, opt);
+        return Ok(new { ok = true, apiKey = org.ApiKey, name = org.Name, orgId = org.Id });
+    }
+
+    [HttpGet("overview")]
+    public async Task<IActionResult> Overview()
+    {
+        return Ok(new
+        {
+            routes = await db.Routes.CountAsync(),
+            activeRoutes = await db.Routes.CountAsync(x => x.IsActive),
+            clients = await db.Clients.CountAsync(),
+            logs = await db.Logs.CountAsync(),
+            orgs = await db.Orgs.IgnoreQueryFilters().CountAsync(),
+            warehouses = await db.MstInventories.CountAsync(),
+            products = await db.MstProducts.CountAsync(),
+            customers = await db.MstCustomers.CountAsync(),
+            invIns = await db.InvFInventoryIns.CountAsync(),
+            invOuts = await db.InvFInventoryOuts.CountAsync(),
+            invAudits = await db.InvFInvAudits.CountAsync(),
+            moveOrds = await db.InvFMoveOrds.CountAsync(),
+            balances = await db.InvInventoryBalances.CountAsync(),
+            stamps = await db.InvInventoryVerifiedIDs.CountAsync(),
+            boxMaps = await db.MapIDInBoxes.CountAsync(x => x.FlagActive == "1"),
+            blocks = await db.MapBlocks.CountAsync(),
+            brokenStamps = await db.InvFBrokenStamps.CountAsync(),
+            genTimes = await db.InvGenTimesList.CountAsync(),
+            frmOuts = await db.InvFFrmOuts.CountAsync(),
+            sessions = await db.InvFProductionSessions.CountAsync(),
+            ordersSO = await db.OrdOrderSOs.CountAsync(),
+            ordersDL = await db.OrdOrderDLs.CountAsync(),
+            ordersSR = await db.OrdOrderSRs.CountAsync(),
+            promotions = await db.PrmPromotions.CountAsync(),
+            payments = await db.PmtPaymentOrders.CountAsync(),
+            potentials = await db.MstCustomerPotentials.CountAsync(),
+            contracts = await db.ContractContracts.CountAsync(x => x.FlagActive == "1"),
+            invoices = await db.InvoiceInvoices.CountAsync(),
+            invoiceInputs = await db.InvoiceInvoiceInputs.CountAsync(),
+            approvals = await db.ApprvApprovals.CountAsync(),
+            templates = await db.MstTemplates.CountAsync(x => x.FlagActive == "1"),
+            conversations = await db.IgossConversations.CountAsync(),
+            works = await db.IgossWorks.CountAsync(),
+            kbs = await db.IgossKBs.CountAsync(),
+            events = await db.EventEvents.CountAsync(),
+            sysUsers = await db.SysUserAccounts.CountAsync(),
+            sysGroups = await db.SysGroups.CountAsync(),
+            sysModules = await db.SysModules.CountAsync(),
+            nnts = await db.MstNNTs.CountAsync(),
+            dealers = await db.MstDealers.CountAsync(),
+            networks = await db.MstSvNetworks.CountAsync()
+        });
+    }
+
     [HttpGet("logs")]
     public async Task<IActionResult> Logs([FromQuery] int take = 100)
         => Ok((await svc.LogsAsync(take)).Select(l => new { l.Id, l.RouteName, l.ClientName, l.Method, l.Path, l.UpstreamUrl, l.StatusCode, l.LatencyMs, l.At }));
@@ -149,6 +241,73 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         return Ok(await q.OrderBy(x => x.InvCode).ThenBy(x => x.ProductCode).ToListAsync());
     }
 
+    [HttpGet("inventory/out")]
+    public async Task<IActionResult> ListInventoryOut([FromQuery] string? q, [FromQuery] string? status, [FromQuery] string? invCode)
+    {
+        var query = db.InvFInventoryOuts.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var kw = $"%{q.Trim()}%";
+            query = query.Where(x => EF.Functions.Like(x.IF_InvOutNo, kw) || EF.Functions.Like(x.InvCodeOut, kw) || EF.Functions.Like(x.CustomerCode, kw) || EF.Functions.Like(x.Remark, kw));
+        }
+        if (!string.IsNullOrWhiteSpace(status)) query = query.Where(x => x.IF_InvOutStatus == status.Trim());
+        if (!string.IsNullOrWhiteSpace(invCode)) query = query.Where(x => x.InvCodeOut == invCode.Trim());
+        return Ok(await query.OrderByDescending(x => x.Id).Take(100).ToListAsync());
+    }
+
+    [HttpGet("inventory/out/{no}")]
+    public async Task<IActionResult> GetInventoryOut(string no)
+    {
+        var doc = await db.InvFInventoryOuts.AsNoTracking().FirstOrDefaultAsync(x => x.IF_InvOutNo == no);
+        if (doc == null) return NotFound(new { error = $"Không tìm thấy phiếu xuất kho '{no}'." });
+        var dtls = await db.InvFInventoryOutDtls.AsNoTracking().Where(x => x.IF_InvOutNo == no).ToListAsync();
+        var lots = await db.InvFInventoryOutInstLots.AsNoTracking().Where(x => x.IF_InvOutNo == no).ToListAsync();
+        var serials = await db.InvFInventoryOutInstSerials.AsNoTracking().Where(x => x.IF_InvOutNo == no).ToListAsync();
+        var qrs = await db.InvFInventoryOutQRs.AsNoTracking().Where(x => x.IF_InvOutNo == no).ToListAsync();
+        return Ok(new { header = doc, details = dtls, lots, serials, qrs });
+    }
+
+    [HttpGet("inbrand/boxes")]
+    public async Task<IActionResult> ListInBrandBoxes([FromQuery] string? q)
+    {
+        var query = db.MapIDInBoxes.AsNoTracking().Where(x => x.FlagActive == "1");
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var kw = $"%{q.Trim()}%";
+            query = query.Where(x => EF.Functions.Like(x.BoxNo, kw) || EF.Functions.Like(x.IDNo, kw) || EF.Functions.Like(x.ProductCode, kw));
+        }
+        return Ok(await query.OrderByDescending(x => x.Id).Take(150).ToListAsync());
+    }
+
+    [HttpGet("inbrand/blocks")]
+    public async Task<IActionResult> ListInBrandBlocks()
+    {
+        return Ok(new
+        {
+            blocks = await db.MapBlocks.AsNoTracking().OrderByDescending(x => x.Id).Take(100).ToListAsync(),
+            sameBlocks = await db.DvpPackBlockSamePrds.AsNoTracking().OrderByDescending(x => x.Id).Take(100).ToListAsync(),
+            mixBlocks = await db.DvpPackBlockMixPrds.AsNoTracking().OrderByDescending(x => x.Id).Take(100).ToListAsync(),
+            sessions = await db.InvFProductionSessions.AsNoTracking().OrderByDescending(x => x.Id).Take(100).ToListAsync(),
+            frmOuts = await db.InvFFrmOuts.AsNoTracking().OrderByDescending(x => x.Id).Take(100).ToListAsync(),
+            inOuts = await db.InvVerifiedIDInOuts.AsNoTracking().OrderByDescending(x => x.Id).Take(100).ToListAsync()
+        });
+    }
+
+    [HttpGet("qrbrand/summary")]
+    public async Task<IActionResult> GetQrBrandSummary()
+    {
+        return Ok(new
+        {
+            storePoints = await db.RptSvNDStorePoints.AsNoTracking().OrderByDescending(x => x.Id).Take(100).ToListAsync(),
+            exchangePoints = await db.RptSvNDExchangePoints.AsNoTracking().OrderByDescending(x => x.Id).Take(100).ToListAsync(),
+            productRatings = await db.RptSvNDProductRatings.AsNoTracking().OrderByDescending(x => x.Id).Take(100).ToListAsync(),
+            ratingTimes = await db.RptSvNDRatingTimes.AsNoTracking().OrderByDescending(x => x.Id).Take(100).ToListAsync(),
+            ratingStandards = await db.MstRatingStandards.AsNoTracking().OrderBy(x => x.RateStandardNo).ToListAsync(),
+            etemLogs = await db.EltsEtemQueryLogs.AsNoTracking().OrderByDescending(x => x.Id).Take(100).ToListAsync(),
+            versions = await db.MstNotifyUpdVersions.AsNoTracking().OrderByDescending(x => x.Id).Take(50).ToListAsync()
+        });
+    }
+
     // ─── REST API cho Cụm 2: InBrandController.cs (port 1:1 đủ cột + mã lỗi 400/404 chuẩn) ───
     [HttpGet("inbrand/stamps")]
     public async Task<IActionResult> ListStamps([FromQuery] string? q, [FromQuery] string? boxNo)
@@ -205,6 +364,7 @@ public record RouteCountDto(string Route, int Count);
 
 public class RouteReq { public int Id { get; set; } public string? Name { get; set; } public string Prefix { get; set; } = ""; public string UpstreamBaseUrl { get; set; } = ""; public bool RequireAuth { get; set; } public int TimeoutSeconds { get; set; } }
 public class ClientReq { public string Name { get; set; } = ""; public int RateLimitPerMin { get; set; } }
+public class SwitchOrgReq { public string? ApiKey { get; set; } }
 public class InvInDtlReq { public string ProductCode { get; set; } = ""; public string? ProductName { get; set; } public double Qty { get; set; } public double UPIn { get; set; } public string? UnitCode { get; set; } }
 public class InvInCreateReq
 {

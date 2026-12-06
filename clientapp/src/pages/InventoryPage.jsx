@@ -1,0 +1,605 @@
+import React, { useEffect, useState } from 'react'
+import { api, fmtDateTime, fmtMoney, mgPost } from '../api'
+import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, paginateList } from '../components/UiKit'
+
+export function InventoryPage() {
+  const [tab, setTab] = useState('in') // in | out | audit | move | balance
+  const [q, setQ] = useState('')
+  const [invCode, setInvCode] = useState('')
+  const [status, setStatus] = useState('')
+  const [page, setPage] = useState(1)
+  const [msg, setMsg] = useState(null)
+
+  const [ins, setIns] = useState([])
+  const [outs, setOuts] = useState([])
+  const [audits, setAudits] = useState([])
+  const [moves, setMoves] = useState([])
+  const [balances, setBalances] = useState([])
+  const [warehouses, setWarehouses] = useState([])
+  const [outTypes, setOutTypes] = useState([])
+
+  const [detailModal, setDetailModal] = useState(null)
+  const [createMode, setCreateMode] = useState(null) // 'in' | 'out' | 'audit' | 'move'
+  const [filterPicker, setFilterPicker] = useState(false)
+
+  const loadMaster = async () => {
+    try {
+      const [w, ot] = await Promise.all([
+        mgPost('/Inventory/WA_Mst_Inventory_Get', {}),
+        mgPost('/Inventory/WA_Mst_InvOutType_Get', {})
+      ])
+      setWarehouses(w?.Lst_Mst_Inventory || [])
+      setOutTypes(ot?.Lst_Mst_InvOutType || [])
+    } catch { /* ignore */ }
+  }
+
+  const loadAll = async () => {
+    try {
+      const [rIn, rOut, rAud, rMo, rBal] = await Promise.all([
+        api.invInList(q, status),
+        api.invOutList(q, status, invCode),
+        mgPost('/Inventory/WA_InvF_InvAudit_Get', { invCodeAudit: invCode || undefined, invAuditStatus: status || undefined, productKeyword: q || undefined }),
+        mgPost('/Inventory/WA_InvF_MoveOrd_Get', { invCodeOut: invCode || undefined, mOStatus: status || undefined }),
+        api.invBalance(invCode, q)
+      ])
+      const inList = (rIn.data || []).filter(x => !invCode || x.invCodeIn === invCode)
+      setIns(inList)
+      setOuts(rOut.data || [])
+      setAudits(rAud?.Lst_InvF_InvAudit || [])
+      setMoves(rMo?.Lst_InvF_MoveOrd || [])
+      setBalances(rBal.data || [])
+    } catch (e) {
+      setMsg({ ok: false, text: e.message })
+    }
+  }
+
+  useEffect(() => { loadMaster(); loadAll() }, [])
+
+  const applyFilter = (e) => {
+    e?.preventDefault()
+    setPage(1)
+    loadAll()
+  }
+
+  const resetFilter = () => {
+    setQ(''); setInvCode(''); setStatus(''); setPage(1)
+    setTimeout(loadAll, 0)
+  }
+
+  const runAction = async (url, payload, okText) => {
+    try {
+      await mgPost(url, payload)
+      setMsg({ ok: true, text: okText })
+      loadAll()
+    } catch (e) { setMsg({ ok: false, text: e.message }) }
+  }
+
+  const openInDetail = async (no) => {
+    try {
+      const r = await api.invInDetail(no)
+      setDetailModal({ kind: 'in', ...r.data })
+    } catch (e) { setMsg({ ok: false, text: e.message }) }
+  }
+
+  const openOutDetail = async (no) => {
+    try {
+      const r = await api.invOutDetail(no)
+      setDetailModal({ kind: 'out', ...r.data })
+    } catch (e) { setMsg({ ok: false, text: e.message }) }
+  }
+
+  const currentList = tab === 'in' ? ins : tab === 'out' ? outs : tab === 'audit' ? audits : tab === 'move' ? moves : balances
+  const { slice, total, safePage } = paginateList(currentList, page, 12)
+
+  return (
+    <>
+      <div className="toolbar">
+        <div style={{ flex: 1 }}>
+          <h1 style={{ margin: 0 }}>Kho MobileGate — Nhập / Xuất / Kiểm kho / Điều chuyển</h1>
+          <div className="muted" style={{ fontSize: 12.5 }}>42 action POST chuẩn InventoryController &amp; /api/v1/inventory/*</div>
+        </div>
+        <button type="button" className="btn" onClick={() => setCreateMode('in')}>+ Phiếu nhập kho</button>
+        <button type="button" className="btn primary" onClick={() => setCreateMode('out')}>+ Phiếu xuất kho</button>
+        <button type="button" className="btn ghost" onClick={() => setCreateMode('audit')}>+ Kiểm kho</button>
+        <button type="button" className="btn gray" onClick={() => setCreateMode('move')}>+ Điều chuyển</button>
+      </div>
+
+      <Flash msg={msg} onClose={() => setMsg(null)} />
+
+      <div className="grid kpis" style={{ marginBottom: 14 }}>
+        <div className="kpi"><div className="v">{ins.length}</div><div className="l">Phiếu nhập</div></div>
+        <div className="kpi"><div className="v">{outs.length}</div><div className="l">Phiếu xuất</div></div>
+        <div className="kpi"><div className="v">{audits.length}</div><div className="l">Kiểm kho</div></div>
+        <div className="kpi"><div className="v">{moves.length}</div><div className="l">Điều chuyển</div></div>
+        <div className="kpi"><div className="v">{balances.length}</div><div className="l">Dòng tồn kho</div></div>
+        <div className="kpi"><div className="v">{warehouses.length}</div><div className="l">Danh mục kho</div></div>
+      </div>
+
+      <form onSubmit={applyFilter} className="card">
+        <div className="row">
+          <Field label="Từ khóa (Số phiếu / Mã SP / Ghi chú)">
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="IFIN..., IFOUT..., PRD001..." />
+          </Field>
+          <Field label="Mã kho (InvCode)">
+            <PickerInput value={invCode} onChange={setInvCode} placeholder="-- Tất cả kho --" onPick={() => setFilterPicker(true)} />
+          </Field>
+          <Field label="Trạng thái" style={{ maxWidth: 180 }}>
+            <select value={status} onChange={e => setStatus(e.target.value)}>
+              <option value="">-- Tất cả --</option>
+              <option value="PENDING">PENDING</option>
+              <option value="APPROVE">APPROVE</option>
+              <option value="FINISH">FINISH</option>
+              <option value="CANCEL">CANCEL</option>
+            </select>
+          </Field>
+          <div style={{ flex: 'none', display: 'flex', gap: 6 }}>
+            <button type="submit" className="btn">Lọc</button>
+            <button type="button" className="btn gray" onClick={resetFilter}>Xóa lọc</button>
+          </div>
+        </div>
+      </form>
+
+      <div className="tabs">
+        <button type="button" className={`tab-btn ${tab === 'in' ? 'active' : ''}`} onClick={() => { setTab('in'); setPage(1) }}>Phiếu nhập ({ins.length})</button>
+        <button type="button" className={`tab-btn ${tab === 'out' ? 'active' : ''}`} onClick={() => { setTab('out'); setPage(1) }}>Phiếu xuất ({outs.length})</button>
+        <button type="button" className={`tab-btn ${tab === 'audit' ? 'active' : ''}`} onClick={() => { setTab('audit'); setPage(1) }}>Kiểm kho ({audits.length})</button>
+        <button type="button" className={`tab-btn ${tab === 'move' ? 'active' : ''}`} onClick={() => { setTab('move'); setPage(1) }}>Điều chuyển ({moves.length})</button>
+        <button type="button" className={`tab-btn ${tab === 'balance' ? 'active' : ''}`} onClick={() => { setTab('balance'); setPage(1) }}>Tồn kho ({balances.length})</button>
+      </div>
+
+      <div className="card" style={{ padding: 0 }}>
+        <div className="table-wrap">
+          {tab === 'in' && (
+            <table>
+              <thead><tr><th>Số phiếu nhập</th><th>Kho nhập</th><th>Loại</th><th>NCC / KH</th><th className="right">Tổng tiền</th><th>Trạng thái</th><th>Ghi chú</th><th>Ngày tạo</th><th className="right">Thao tác</th></tr></thead>
+              <tbody>
+                {slice.map(x => (
+                  <tr key={x.iF_InvInNo || x.id}>
+                    <td><code>{x.iF_InvInNo}</code></td>
+                    <td>{x.invCodeIn}</td>
+                    <td>{x.invInType}</td>
+                    <td>{x.customerCode || '—'}</td>
+                    <td className="right">{fmtMoney(x.totalValInAfterDesc)}</td>
+                    <td><Badge text={x.iF_InvInStatus} /></td>
+                    <td className="muted" style={{ fontSize: 12.5 }}>{x.remark}</td>
+                    <td className="muted" style={{ fontSize: 12 }}>{fmtDateTime(x.createDTimeUTC)}</td>
+                    <td className="right nowrap">
+                      <button type="button" className="btn xs gray" onClick={() => openInDetail(x.iF_InvInNo)}>Chi tiết</button>{' '}
+                      {x.iF_InvInStatus === 'PENDING' && (
+                        <>
+                          <button type="button" className="btn xs" onClick={() => runAction('/Inventory/WA_InvF_InventoryIn_Appr', { invInNo: x.iF_InvInNo }, `Đã duyệt phiếu nhập ${x.iF_InvInNo}`)}>Duyệt</button>{' '}
+                          <button type="button" className="btn xs danger" onClick={() => runAction('/Inventory/WA_InvF_InventoryIn_Cancel', { invInNo: x.iF_InvInNo }, `Đã hủy phiếu nhập ${x.iF_InvInNo}`)}>Hủy</button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {slice.length === 0 && <tr><td colSpan={9} className="muted">Chưa có phiếu nhập kho.</td></tr>}
+              </tbody>
+            </table>
+          )}
+
+          {tab === 'out' && (
+            <table>
+              <thead><tr><th>Số phiếu xuất</th><th>Kho xuất</th><th>Loại xuất</th><th>Khách hàng</th><th className="right">Tổng tiền</th><th>Hồ sơ</th><th>Trạng thái</th><th>Ghi chú</th><th className="right">Thao tác</th></tr></thead>
+              <tbody>
+                {slice.map(x => (
+                  <tr key={x.iF_InvOutNo || x.id}>
+                    <td><code>{x.iF_InvOutNo}</code></td>
+                    <td>{x.invCodeOut}</td>
+                    <td>{x.invOutType}</td>
+                    <td>{x.customerName || x.customerCode || '—'}</td>
+                    <td className="right">{fmtMoney(x.totalValOutAfterDesc)}</td>
+                    <td>{x.profileStatus || '—'}</td>
+                    <td><Badge text={x.iF_InvOutStatus} /></td>
+                    <td className="muted" style={{ fontSize: 12.5 }}>{x.remark}</td>
+                    <td className="right nowrap">
+                      <button type="button" className="btn xs gray" onClick={() => openOutDetail(x.iF_InvOutNo)}>Chi tiết</button>{' '}
+                      {x.iF_InvOutStatus === 'PENDING' && (
+                        <>
+                          <button type="button" className="btn xs" onClick={() => runAction('/Inventory/WA_InvF_InventoryOut_Appr', { invOutNo: x.iF_InvOutNo }, `Đã duyệt phiếu xuất ${x.iF_InvOutNo}`)}>Duyệt</button>{' '}
+                          <button type="button" className="btn xs danger" onClick={() => runAction('/Inventory/WA_InvF_InventoryOut_Cancel', { invOutNo: x.iF_InvOutNo }, `Đã hủy phiếu xuất ${x.iF_InvOutNo}`)}>Hủy</button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {slice.length === 0 && <tr><td colSpan={9} className="muted">Chưa có phiếu xuất kho.</td></tr>}
+              </tbody>
+            </table>
+          )}
+
+          {tab === 'audit' && (
+            <table>
+              <thead><tr><th>Số kiểm kho</th><th>Kho kiểm</th><th>Trạng thái</th><th>Ghi chú</th><th>Ngày tạo</th><th className="right">Thao tác</th></tr></thead>
+              <tbody>
+                {slice.map(a => (
+                  <tr key={a.IF_InvAudNo}>
+                    <td><code>{a.IF_InvAudNo}</code></td>
+                    <td>{a.InvCodeAudit}</td>
+                    <td><Badge text={a.IF_InvAuditStatus} /></td>
+                    <td className="muted">{a.Remark}</td>
+                    <td className="muted" style={{ fontSize: 12 }}>{fmtDateTime(a.CreateDTimeUTC)}</td>
+                    <td className="right nowrap">
+                      {a.IF_InvAuditStatus === 'PENDING' && (
+                        <button type="button" className="btn xs ghost" onClick={() => runAction('/Inventory/WA_InvF_InvAudit_Finish', { invAudNo: a.IF_InvAudNo }, `Đã hoàn tất kiểm kê ${a.IF_InvAudNo}`)}>Hoàn tất</button>
+                      )}{' '}
+                      {(a.IF_InvAuditStatus === 'PENDING' || a.IF_InvAuditStatus === 'FINISH') && (
+                        <>
+                          <button type="button" className="btn xs" onClick={() => runAction('/Inventory/WA_InvF_InvAudit_Appr', { invAudNo: a.IF_InvAudNo }, `Đã duyệt kiểm kho ${a.IF_InvAudNo}`)}>Duyệt</button>{' '}
+                          <button type="button" className="btn xs danger" onClick={() => runAction('/Inventory/WA_InvF_InvAudit_Cancel', { invAudNo: a.IF_InvAudNo }, `Đã hủy kiểm kho ${a.IF_InvAudNo}`)}>Hủy</button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {slice.length === 0 && <tr><td colSpan={6} className="muted">Chưa có phiếu kiểm kho.</td></tr>}
+              </tbody>
+            </table>
+          )}
+
+          {tab === 'move' && (
+            <table>
+              <thead><tr><th>Số điều chuyển</th><th>Kho xuất → Kho nhập</th><th>Trạng thái</th><th>Ghi chú</th><th>Ngày tạo</th><th className="right">Thao tác</th></tr></thead>
+              <tbody>
+                {slice.map(m => (
+                  <tr key={m.IF_MONo}>
+                    <td><code>{m.IF_MONo}</code></td>
+                    <td><code>{m.InvCodeOut}</code> → <code>{m.InvCodeIn}</code></td>
+                    <td><Badge text={m.IF_MOStatus} /></td>
+                    <td className="muted">{m.Remark}</td>
+                    <td className="muted" style={{ fontSize: 12 }}>{fmtDateTime(m.CreateDTimeUTC)}</td>
+                    <td className="right nowrap">
+                      {m.IF_MOStatus === 'PENDING' && (
+                        <>
+                          <button type="button" className="btn xs" onClick={() => runAction('/Inventory/WA_InvF_MoveOrd_Appr', { iFMONo: m.IF_MONo }, `Đã duyệt điều chuyển ${m.IF_MONo}`)}>Duyệt</button>{' '}
+                          <button type="button" className="btn xs danger" onClick={() => runAction('/Inventory/WA_InvF_MoveOrd_Cancel', { iFMONo: m.IF_MONo }, `Đã hủy điều chuyển ${m.IF_MONo}`)}>Hủy</button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {slice.length === 0 && <tr><td colSpan={6} className="muted">Chưa có phiếu điều chuyển.</td></tr>}
+              </tbody>
+            </table>
+          )}
+
+          {tab === 'balance' && (
+            <table>
+              <thead><tr><th>Mã kho</th><th>Mã sản phẩm</th><th className="right">Tồn tổng OK</th><th className="right">Khả dụng OK</th><th className="right">Tạm khóa</th><th className="right">Tồn NG</th><th>Cập nhật</th></tr></thead>
+              <tbody>
+                {slice.map((b, idx) => (
+                  <tr key={idx}>
+                    <td><code>{b.invCode}</code></td>
+                    <td><code>{b.productCode}</code></td>
+                    <td className="right" style={{ fontWeight: 700 }}>{b.qtyTotalOK}</td>
+                    <td className="right" style={{ color: 'var(--success)', fontWeight: 600 }}>{b.qtyAvailOK}</td>
+                    <td className="right">{b.qtyBlockOK}</td>
+                    <td className="right">{b.qtyTotalNG ?? 0}</td>
+                    <td className="muted" style={{ fontSize: 12 }}>{fmtDateTime(b.logLUDTimeUTC)}</td>
+                  </tr>
+                ))}
+                {slice.length === 0 && <tr><td colSpan={7} className="muted">Không có dòng tồn kho.</td></tr>}
+              </tbody>
+            </table>
+          )}
+        </div>
+        <div style={{ padding: '0 14px 12px' }}>
+          <Pagination page={safePage} total={total} pageSize={12} onPage={setPage} />
+        </div>
+      </div>
+
+      {filterPicker && (
+        <PopupPickerModal
+          title="Chọn Kho lọc"
+          columns={[{ label: 'Mã kho', key: 'InvCode' }, { label: 'Tên kho', key: 'InvName' }, { label: 'Địa chỉ', key: 'InvAddress' }]}
+          loadItems={async () => (await mgPost('/Inventory/WA_Mst_Inventory_Get', {}))?.Lst_Mst_Inventory || []}
+          onSelect={w => { setInvCode(w.InvCode); setFilterPicker(false) }}
+          onClose={() => setFilterPicker(false)}
+        />
+      )}
+
+      {detailModal && (
+        <Modal title={`Chi tiết phiếu ${detailModal.kind === 'in' ? 'nhập' : 'xuất'}: ${detailModal.header?.iF_InvInNo || detailModal.header?.iF_InvOutNo}`} size="wide" onClose={() => setDetailModal(null)}>
+          <div className="row" style={{ marginBottom: 12 }}>
+            <div><b>Kho:</b> <code>{detailModal.header?.invCodeIn || detailModal.header?.invCodeOut}</code></div>
+            <div><b>Khách hàng/NCC:</b> {detailModal.header?.customerCode || '—'}</div>
+            <div><b>Trạng thái:</b> <Badge text={detailModal.header?.iF_InvInStatus || detailModal.header?.iF_InvOutStatus} /></div>
+            <div><b>Ghi chú:</b> {detailModal.header?.remark || '—'}</div>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Mã SP</th><th>Tên SP</th><th>ĐVT</th><th className="right">Số lượng</th><th className="right">Đơn giá</th><th className="right">Thành tiền</th></tr></thead>
+              <tbody>
+                {(detailModal.details || []).map((d, i) => (
+                  <tr key={i}>
+                    <td><code>{d.productCode}</code></td>
+                    <td>{d.mp_ProductName || '—'}</td>
+                    <td>{d.unitCode}</td>
+                    <td className="right">{d.qty}</td>
+                    <td className="right">{fmtMoney(d.upIn ?? d.uPIn ?? d.upOut ?? d.uPOut)}</td>
+                    <td className="right" style={{ fontWeight: 600 }}>{fmtMoney(d.valInvIn ?? d.valInvOut ?? d.valInAfterDesc ?? d.valOutAfterDesc)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Modal>
+      )}
+
+      {createMode && (
+        <InventoryCreateModal
+          mode={createMode}
+          outTypes={outTypes}
+          onClose={() => setCreateMode(null)}
+          onSaved={(text) => { setCreateMode(null); setMsg({ ok: true, text }); loadAll() }}
+        />
+      )}
+    </>
+  )
+}
+
+function InventoryCreateModal({ mode, outTypes, onClose, onSaved }) {
+  const [no, setNo] = useState('')
+  const [invCode, setInvCode] = useState('KHO_TONG')
+  const [invCodeDest, setInvCodeDest] = useState('KHO_HCM')
+  const [invType, setInvType] = useState(mode === 'out' ? (outTypes[0]?.InvOutType || 'OUT_SALE') : 'IN_BUY')
+  const [customerCode, setCustomerCode] = useState('CUS001')
+  const [customerName, setCustomerName] = useState('')
+  const [remark, setRemark] = useState('')
+  const [lines, setLines] = useState([{ ProductCode: 'PRD001', ProductName: 'Lọc dầu động cơ Hyundai chính hãng', UnitCode: 'CAI', Qty: 5, Price: 185000 }])
+  const [picker, setPicker] = useState(null) // { type: 'wh' | 'whDest' | 'cust' | 'prod', lineIdx?: number }
+  const [err, setErr] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const genSeq = async () => {
+    try {
+      const url = mode === 'in' ? '/Inventory/WA_InventoryInNo_GetSeq' : mode === 'out' ? '/Inventory/WA_InventoryOutNo_GetSeq' : '/Inventory/WA_InvF_MoveOrd_GetSeq'
+      const d = await mgPost(url, {})
+      const seq = d?.Lst_SeqCode?.[0] || d?.c_K_DT_Sys?.Lst_c_K_DT_SysInfo?.[0]?.Remark
+      if (seq) setNo(seq)
+    } catch (e) { setErr(e.message) }
+  }
+
+  const updateLine = (idx, key, val) => {
+    setLines(ls => ls.map((l, i) => i === idx ? { ...l, [key]: val } : l))
+  }
+
+  const grandTotal = lines.reduce((s, l) => s + (Number(l.Qty) || 0) * (Number(l.Price) || 0), 0)
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!invCode.trim()) { setErr('Cần chọn mã kho.'); return }
+    if (lines.length === 0 || lines.some(l => !l.ProductCode.trim() || Number(l.Qty) <= 0)) {
+      setErr('Cần ít nhất 1 dòng sản phẩm hợp lệ (Mã SP & Số lượng > 0).')
+      return
+    }
+    setSaving(true); setErr('')
+    try {
+      if (mode === 'in') {
+        const res = await mgPost('/Inventory/WA_InvF_InventoryIn_Save', {
+          InvF_InventoryIn: {
+            IF_InvInNo: no.trim() || undefined,
+            InvCodeIn: invCode.trim(),
+            InvInType: invType,
+            CustomerCode: customerCode.trim(),
+            Remark: remark.trim() || 'Lập từ React SPA',
+            IF_InvInStatus: 'PENDING',
+            TotalValIn: grandTotal,
+            TotalValInAfterDesc: grandTotal
+          },
+          Lst_InvF_InventoryInDtl: lines.map(l => ({
+            InvCodeInActual: invCode.trim(),
+            ProductCode: l.ProductCode.trim(),
+            mp_ProductName: l.ProductName,
+            UnitCode: l.UnitCode || 'CAI',
+            Qty: Number(l.Qty),
+            UPIn: Number(l.Price),
+            ValIn: Number(l.Qty) * Number(l.Price),
+            ValInAfterDesc: Number(l.Qty) * Number(l.Price)
+          }))
+        })
+        const savedNo = res?.Lst_InvF_InventoryIn?.[0]?.IF_InvInNo || 'mới'
+        onSaved(`Đã tạo phiếu nhập kho ${savedNo}`)
+      } else if (mode === 'out') {
+        const res = await mgPost('/Inventory/WA_InvF_InventoryOut_Save', {
+          InvF_InventoryOut: {
+            IF_InvOutNo: no.trim() || undefined,
+            InvCodeOut: invCode.trim(),
+            InvOutType: invType,
+            CustomerCode: customerCode.trim(),
+            CustomerName: customerName.trim(),
+            Remark: remark.trim() || 'Lập từ React SPA',
+            IF_InvOutStatus: 'PENDING',
+            TotalValOut: grandTotal,
+            TotalValOutAfterDesc: grandTotal
+          },
+          Lst_InvF_InventoryOutDtl: lines.map(l => ({
+            InvCodeOutActual: invCode.trim(),
+            ProductCode: l.ProductCode.trim(),
+            UnitCode: l.UnitCode || 'CAI',
+            Qty: Number(l.Qty),
+            UPOut: Number(l.Price),
+            ValOut: Number(l.Qty) * Number(l.Price),
+            ValOutAfterDesc: Number(l.Qty) * Number(l.Price)
+          }))
+        })
+        const savedNo = res?.Lst_InvF_InventoryOut?.[0]?.IF_InvOutNo || 'mới'
+        onSaved(`Đã tạo phiếu xuất kho ${savedNo}`)
+      } else if (mode === 'audit') {
+        const res = await mgPost('/Inventory/WA_InvF_InvAudit_Save', {
+          InvF_InvAudit: {
+            IF_InvAudNo: no.trim() || undefined,
+            InvCodeAudit: invCode.trim(),
+            Remark: remark.trim() || 'Kiểm kho từ React SPA'
+          },
+          Lst_InvF_InvAuditDtl: lines.map(l => ({
+            InvCodeActual: invCode.trim(),
+            ProductCode: l.ProductCode.trim(),
+            UnitCode: l.UnitCode || 'CAI',
+            QtyInit: Number(l.Qty),
+            QtyActual: Number(l.Qty)
+          }))
+        })
+        const savedNo = res?.Lst_InvF_InvAudit?.[0]?.IF_InvAudNo || 'mới'
+        onSaved(`Đã tạo phiếu kiểm kho ${savedNo}`)
+      } else {
+        if (!invCodeDest.trim() || invCodeDest.trim() === invCode.trim()) {
+          setErr('Kho đích phải khác kho xuất.'); setSaving(false); return
+        }
+        const res = await mgPost('/Inventory/WA_InvF_MoveOrd_Save', {
+          InvF_MoveOrd: {
+            IF_MONo: no.trim() || undefined,
+            InvCodeOut: invCode.trim(),
+            InvCodeIn: invCodeDest.trim(),
+            Remark: remark.trim() || 'Điều chuyển từ React SPA'
+          },
+          Lst_InvF_MoveOrdDtl: lines.map(l => ({
+            ProductCode: l.ProductCode.trim(),
+            UnitCode: l.UnitCode || 'CAI',
+            Qty: Number(l.Qty)
+          }))
+        })
+        const savedNo = res?.Lst_InvF_MoveOrd?.[0]?.IF_MONo || 'mới'
+        onSaved(`Đã tạo phiếu điều chuyển ${savedNo}`)
+      }
+    } catch (ex) { setErr(ex.message) } finally { setSaving(false) }
+  }
+
+  const titleMap = {
+    in: 'Lập Phiếu nhập kho (Multi-line + Popup Picker)',
+    out: 'Lập Phiếu xuất kho (Multi-line + Popup Picker)',
+    audit: 'Lập Phiếu kiểm kho (InvF_InvAudit)',
+    move: 'Lập Phiếu điều chuyển kho (InvF_MoveOrd)'
+  }
+
+  return (
+    <Modal title={titleMap[mode]} size="xl" onClose={onClose}>
+      {err && <Flash msg={{ ok: false, text: err }} />}
+      <form onSubmit={submit}>
+        <div className="row" style={{ marginBottom: 10 }}>
+          <Field label="Số phiếu (để trống tự sinh)">
+            <div className="picker-field">
+              <input value={no} onChange={e => setNo(e.target.value)} placeholder="Tự động sinh Seq..." />
+              {mode !== 'audit' && <button type="button" className="btn sm gray" onClick={genSeq}>Sinh Seq</button>}
+            </div>
+          </Field>
+          <Field label={mode === 'out' || mode === 'move' ? 'Kho xuất (InvCodeOut)' : mode === 'audit' ? 'Kho kiểm kê' : 'Kho nhập (InvCodeIn)'}>
+            <PickerInput value={invCode} onChange={setInvCode} onPick={() => setPicker({ type: 'wh' })} />
+          </Field>
+          {mode === 'move' && (
+            <Field label="Kho nhận (InvCodeIn)">
+              <PickerInput value={invCodeDest} onChange={setInvCodeDest} onPick={() => setPicker({ type: 'whDest' })} />
+            </Field>
+          )}
+          {(mode === 'in' || mode === 'out') && (
+            <Field label="Loại phiếu">
+              {mode === 'out' && outTypes.length > 0 ? (
+                <select value={invType} onChange={e => setInvType(e.target.value)}>
+                  {outTypes.map(t => <option key={t.InvOutType} value={t.InvOutType}>{t.InvOutType} — {t.InvOutTypeName}</option>)}
+                </select>
+              ) : (
+                <input value={invType} onChange={e => setInvType(e.target.value)} />
+              )}
+            </Field>
+          )}
+        </div>
+
+        <div className="row" style={{ marginBottom: 12 }}>
+          {(mode === 'in' || mode === 'out') && (
+            <Field label="Khách hàng / NCC (CustomerCode)">
+              <PickerInput value={customerCode} onChange={setCustomerCode} onPick={() => setPicker({ type: 'cust' })} />
+            </Field>
+          )}
+          <Field label="Ghi chú phiếu">
+            <input value={remark} onChange={e => setRemark(e.target.value)} placeholder="Nội dung nhập/xuất/kiểm/điều chuyển..." />
+          </Field>
+        </div>
+
+        <div className="toolbar" style={{ marginBottom: 8 }}>
+          <b style={{ flex: 1 }}>Chi tiết hàng hóa ({lines.length} dòng)</b>
+          <button type="button" className="btn sm ghost" onClick={() => setLines([...lines, { ProductCode: '', ProductName: '', UnitCode: 'CAI', Qty: 1, Price: 100000 }])}>+ Thêm dòng hàng</button>
+        </div>
+
+        <div className="table-wrap" style={{ marginBottom: 12 }}>
+          <table>
+            <thead>
+              <tr><th>Mã SP (Picker)</th><th>Tên sản phẩm</th><th>ĐVT</th><th style={{ width: 95 }}>Số lượng</th><th style={{ width: 130 }}>Đơn giá</th><th className="right">Thành tiền</th><th></th></tr>
+            </thead>
+            <tbody>
+              {lines.map((l, idx) => (
+                <tr key={idx}>
+                  <td style={{ minWidth: 180 }}>
+                    <PickerInput value={l.ProductCode} onChange={v => updateLine(idx, 'ProductCode', v)} placeholder="Mã SP" onPick={() => setPicker({ type: 'prod', lineIdx: idx })} />
+                  </td>
+                  <td><input value={l.ProductName} onChange={e => updateLine(idx, 'ProductName', e.target.value)} placeholder="Tên sản phẩm" /></td>
+                  <td style={{ width: 80 }}><input value={l.UnitCode} onChange={e => updateLine(idx, 'UnitCode', e.target.value)} /></td>
+                  <td><input type="number" min={1} value={l.Qty} onChange={e => updateLine(idx, 'Qty', e.target.value)} /></td>
+                  <td><input type="number" min={0} value={l.Price} onChange={e => updateLine(idx, 'Price', e.target.value)} /></td>
+                  <td className="right" style={{ fontWeight: 700 }}>{fmtMoney((Number(l.Qty) || 0) * (Number(l.Price) || 0))}</td>
+                  <td className="right">
+                    <button type="button" className="btn xs danger" disabled={lines.length <= 1} onClick={() => setLines(lines.filter((_, i) => i !== idx))}>Xóa</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="toolbar" style={{ marginBottom: 0 }}>
+          <div style={{ flex: 1, fontSize: 15 }}>Tổng giá trị phiếu: <b>{fmtMoney(grandTotal)} đ</b></div>
+          <button type="button" className="btn gray" onClick={onClose}>Hủy</button>
+          <button type="submit" className="btn" disabled={saving}>{saving ? 'Đang lưu...' : 'Lưu phiếu'}</button>
+        </div>
+      </form>
+
+      {(picker?.type === 'wh' || picker?.type === 'whDest') && (
+        <PopupPickerModal
+          title="Chọn Kho từ danh mục (Mst_Inventory)"
+          columns={[{ label: 'Mã kho', key: 'InvCode' }, { label: 'Tên kho', key: 'InvName' }, { label: 'Loại', key: 'InvType' }]}
+          loadItems={async () => (await mgPost('/Inventory/WA_Mst_Inventory_Get', {}))?.Lst_Mst_Inventory || []}
+          onSelect={w => {
+            if (picker.type === 'wh') setInvCode(w.InvCode)
+            else setInvCodeDest(w.InvCode)
+            setPicker(null)
+          }}
+          onClose={() => setPicker(null)}
+        />
+      )}
+
+      {picker?.type === 'cust' && (
+        <PopupPickerModal
+          title="Chọn Khách hàng / NCC (Mst_Customer)"
+          columns={[{ label: 'Mã hệ thống', key: 'CustomerCodeSys' }, { label: 'Mã KH', key: 'CustomerCode' }, { label: 'Tên khách hàng', key: 'CustomerName' }, { label: 'SĐT', key: 'CustomerPhoneNo' }]}
+          loadItems={async () => (await mgPost('/Inventory/WA_Mst_Customer_Get', {}))?.Lst_Mst_Customer || []}
+          onSelect={c => {
+            setCustomerCode(c.CustomerCode || c.CustomerCodeSys)
+            setCustomerName(c.CustomerName || '')
+            setPicker(null)
+          }}
+          onClose={() => setPicker(null)}
+        />
+      )}
+
+      {picker?.type === 'prod' && (
+        <PopupPickerModal
+          title="Chọn Sản phẩm (Mst_Product)"
+          columns={[{ label: 'Mã SP', key: 'ProductCode' }, { label: 'Tên sản phẩm', key: 'ProductName' }, { label: 'ĐVT', key: 'UnitCode' }, { label: 'Giá mua', key: 'UPBuy' }, { label: 'Giá bán', key: 'UPSell' }]}
+          loadItems={async () => (await mgPost('/Inventory/WA_Mst_Product_Get', {}))?.Lst_Mst_Product || []}
+          onSelect={p => {
+            const idx = picker.lineIdx
+            setLines(ls => ls.map((l, i) => i === idx ? {
+              ...l,
+              ProductCode: p.ProductCode,
+              ProductName: p.ProductName || '',
+              UnitCode: p.UnitCode || 'CAI',
+              Price: mode === 'out' ? (p.UPSell || p.UPBuy || 100000) : (p.UPBuy || p.UPSell || 100000)
+            } : l))
+            setPicker(null)
+          }}
+          onClose={() => setPicker(null)}
+        />
+      )}
+    </Modal>
+  )
+}
