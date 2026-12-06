@@ -1,5 +1,5 @@
 /**
- * DashboardPage.jsx — Bảng điều hành tổng quan & Fleet BI cho idocNet API Gateway (MiniGate).
+ * DashboardPage.jsx — Bảng điều hành tổng quan & Fleet BI cho VinaCore API Gateway (MiniGate).
  * Bao gồm: Executive KPI cards, biểu đồ lưu lượng EnterpriseBarChart, phân bổ HTTP EnterpriseDonutChart,
  * lưới sức khỏe tuyến live, và chẩn đoán cổng Web API (port 1:1 Home/Index.cshtml — MobileGate).
  */
@@ -266,7 +266,7 @@ export function DashboardPage() {
         <div className="card-header">
           <div>
             <h2 className="card-title">Lưới sức khỏe tuyến Fleet Live (Active Routes)</h2>
-            <div className="muted">Hiển thị trạng thái định tuyến tới các dịch vụ trong hệ sinh thái idocNet</div>
+            <div className="muted">Hiển thị trạng thái định tuyến tới các dịch vụ trong hệ sinh thái VinaCore</div>
           </div>
           <div className="row" style={{ flex: 'none' }}>
             <Link to="/playground" className="btn sm primary">Thử nghiệm /gw</Link>

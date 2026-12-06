@@ -524,7 +524,7 @@ export function QContractPage() {
 }
 
 function ContractCreateModal({ onClose, onSaved }) {
-  const [f, setF] = useState({ ContractNo: '', ContractName: 'Hợp đồng cung cấp giải pháp phần mềm 2026', ContractType: 'SALES', CurrencyCode: 'VND', ValContract: 50000000, CheckerUser: 'kien', PartyName: 'Công ty Đối tác B', PartyEmail: 'partner@idocnet.vn' })
+  const [f, setF] = useState({ ContractNo: '', ContractName: 'Hợp đồng cung cấp giải pháp phần mềm 2026', ContractType: 'SALES', CurrencyCode: 'VND', ValContract: 50000000, CheckerUser: 'kien', PartyName: 'Công ty Đối tác B', PartyEmail: 'partner@vinacore.vn' })
   const [picker, setPicker] = useState(null)
   const [err, setErr] = useState('')
 

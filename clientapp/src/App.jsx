@@ -1,6 +1,6 @@
 /**
- * App.jsx — Khung ứng dụng SPA Enterprise 2-Level eCore+ cho idocNet API Gateway & Hub (MiniGate).
- * Kiến trúc 2 tầng chuẩn eCore+:
+ * App.jsx — Khung ứng dụng SPA Enterprise 2-Level cho VinaCore API Gateway & Hub (MiniGate).
+ * Kiến trúc 2 tầng chuẩn Enterprise:
  * - Thanh đỉnh 56px (.ecore-topbar) màu Slate Enterprise (#1e293b) với 5 module cấp 1, nút Ctrl+K và link Portal.
  * - Thanh bên trái nền trắng (.ecore-sidebar) có thể thu gọn, chỉ hiển thị màn hình con thuộc module đang chọn.
  * - Subbar ngữ cảnh (.ecore-subbar) chứa Breadcrumb động, Tenant, Bearer Token và Swagger.
