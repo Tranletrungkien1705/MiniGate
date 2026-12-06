@@ -2,18 +2,25 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
 using MiniGate.Models;
+using MiniGate.Services;
 
 namespace MiniGate.Controllers;
 
 /// <summary>
-/// Port 1:1 100% QContractController.cs (24 POST actions) — Hợp đồng điện tử, Kiểm duyệt, Ký số ESign, Gửi mail & Dashboard.
+/// Port 1:1 100% QContractController.cs (24 POST actions) — Hợp đồng điện tử, Kiểm duyệt, Ký số ESign, Gửi mail &amp; Dashboard.
 /// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/QContractController.cs
 /// </summary>
 public class QContractController : MgApiControllerBase
 {
     private const string CtrlName = "QContract";
+    private readonly IContractEmailTemplateService _emailService;
 
-    public QContractController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
+    /// <summary>Khởi tạo bộ điều khiển QContract với DbContext, cấu hình và dịch vụ dựng Email đối tác.</summary>
+    public QContractController(AppDbContext db, IConfiguration cfg, IContractEmailTemplateService? emailService = null)
+        : base(db, cfg)
+    {
+        _emailService = emailService ?? new ContractEmailTemplateService(db);
+    }
 
     private static string S(object? v) => v?.ToString()?.Trim() ?? "";
     private static double D(object? v) => double.TryParse(v?.ToString(), out var d) ? d : 0;
@@ -853,10 +860,20 @@ public class QContractController : MgApiControllerBase
                 ? rq.Lst_Contract_ContractParty
                 : await Db.ContractContractParties.Where(x => x.ContractCode == code && x.FlagActive == "1").ToListAsync();
 
+            var contract = await Db.ContractContracts.AsNoTracking().FirstOrDefaultAsync(x => x.ContractCode == code);
+            var nnt = contract == null
+                ? await Db.MstNNTs.AsNoTracking().FirstOrDefaultAsync()
+                : await Db.MstNNTs.AsNoTracking().FirstOrDefaultAsync(x => x.FlagActive == "1" && (x.OrgID == contract.OrgID || x.NetworkID == contract.NetworkID))
+                  ?? await Db.MstNNTs.AsNoTracking().FirstOrDefaultAsync();
+            var emailPreviews = new List<ContractPartnerEmailPreview>();
+            var baseUrl = Request != null ? $"{Request.Scheme}://{Request.Host}" : "https://qcontract.vn";
+
             var now = NowUtcStr();
             var hists = new List<ContractSendHist>();
             if (parties.Count == 0)
             {
+                if (contract != null)
+                    emailPreviews.Add(_emailService.BuildPartnerEmail(contract, null, nnt, baseUrl));
                 var h = new ContractSendHist
                 {
                     ContractCode = code, UserName = actor, DTimeSend = now, ChannelType = channel, BulletinType = channel,
@@ -869,6 +886,8 @@ public class QContractController : MgApiControllerBase
             {
                 foreach (var p in parties)
                 {
+                    if (contract != null && p.FlagOrgCreate != "1")
+                        emailPreviews.Add(_emailService.BuildPartnerEmail(contract, p, nnt, baseUrl));
                     var h = new ContractSendHist
                     {
                         ContractCode = code, PartyCode = p.PartyCode, PartyName = p.CustomerName, UserName = actor,
@@ -885,7 +904,7 @@ public class QContractController : MgApiControllerBase
                 FunctionName = actionName, FunctionActionType = channel, LogLUDTimeUTC = now, LogLUBy = actor
             });
             await Db.SaveChangesAsync();
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Contract_SendHist = hists }));
+            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Contract_SendHist = hists, EmailPreviews = emailPreviews }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, actionName, tid)); }
     }

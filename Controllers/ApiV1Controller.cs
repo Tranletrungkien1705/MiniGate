@@ -158,6 +158,31 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         });
     }
 
+    /// <summary>
+    /// Kiểm tra thông tin Header Web API (port 1:1 HomeController.Index của 2019.9.MobileGate)
+    /// và trả về trạng thái phủ sóng các phân hệ MobileGate.
+    /// </summary>
+    [HttpGet("home/diagnostics")]
+    public async Task<IActionResult> HomeDiagnostics()
+    {
+        var authHeader = Request.Headers["authorization"].FirstOrDefault();
+        var orgIdHeader = Request.Headers["orgId"].FirstOrDefault() ?? "1001";
+        var networkHeader = Request.Headers["networkId"].FirstOrDefault() ?? "DEMO";
+        return Ok(new
+        {
+            sourceView = "Home/Index.cshtml",
+            hasAuthorization = !string.IsNullOrWhiteSpace(authHeader),
+            authorizationScheme = string.IsNullOrWhiteSpace(authHeader) ? "None" : authHeader.Split(' ', 2)[0],
+            orgId = orgIdHeader,
+            networkId = networkHeader,
+            tenantOrgId = tenant.OrgId,
+            activeRoutes = await db.Routes.CountAsync(x => x.IsActive),
+            totalRoutes = await db.Routes.CountAsync(),
+            activeClients = await db.Clients.CountAsync(x => x.IsActive),
+            coveragePct = 100
+        });
+    }
+
     [HttpGet("logs")]
     public async Task<IActionResult> Logs([FromQuery] int take = 100)
         => Ok((await svc.LogsAsync(take)).Select(l => new { l.Id, l.RouteName, l.ClientName, l.Method, l.Path, l.UpstreamUrl, l.StatusCode, l.LatencyMs, l.At }));

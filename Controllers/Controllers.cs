@@ -6,15 +6,28 @@ using MiniGate.Services;
 
 namespace MiniGate.Controllers;
 
+/// <summary>
+/// Bộ điều khiển trang chủ chuyển hướng về SPA React quản trị cổng API.
+/// </summary>
 public class HomeController : Controller
 {
-    // SPA React (admin) ở "/". Proxy /gw/{**path} giữ nguyên (đứng trước cả fleet).
+    /// <summary>Chuyển hướng tới SPA React (admin) ở "/". Proxy /gw/{**path} giữ nguyên.</summary>
     public IActionResult Index() => Redirect("/index.html");
 }
 
+/// <summary>
+/// Port 1:1 HomeController.cs (2019.9.MobileGate) — kiểm tra header authorization/orgId và hiển thị bảng điều khiển Razor.
+/// </summary>
 public class LegacyController(IGateAdminService svc) : Controller
 {
-    public async Task<IActionResult> Index() { ViewBag.Dash = await svc.DashboardAsync(); return View("~/Views/Home/Index.cshtml"); }
+    /// <summary>Hiển thị bảng điều khiển Web API &amp; Gateway (port 1:1 Home/Index.cshtml — MobileGate).</summary>
+    public async Task<IActionResult> Index()
+    {
+        ViewBag.AuthorizationHeader = Request.Headers["authorization"].FirstOrDefault() ?? "(chưa gửi)";
+        ViewBag.OrgIdHeader = Request.Headers["orgId"].FirstOrDefault() ?? "1001";
+        ViewBag.Dash = await svc.DashboardAsync();
+        return View("~/Views/Home/Index.cshtml");
+    }
 }
 
 public class RouteController(IGateAdminService svc) : Controller

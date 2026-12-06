@@ -5,8 +5,14 @@ using MiniGate.Models;
 
 namespace MiniGate.Data;
 
+/// <summary>
+/// Bộ khởi tạo và nâng cấp lược đồ tự động (SQLite + Neon Postgres) cùng dữ liệu mẫu doanh nghiệp cho MiniGate.
+/// </summary>
 public static class Seeder
 {
+    /// <summary>
+    /// Thực thi tạo bảng, di trú cột thiếu an toàn (bẫy #28) và nạp dữ liệu mẫu idempotent cho Gateway &amp; MobileGate.
+    /// </summary>
     public static async Task SeedAsync(AppDbContext db)
     {
         await db.Database.EnsureCreatedAsync();
@@ -68,9 +74,93 @@ public static class Seeder
         }
         if (changed) await db.SaveChangesAsync();
 
-        if (!await db.Clients.AnyAsync())
+        // API Clients doanh nghiệp (7 clients, idempotent theo ApiKey)
+        var desiredClients = new (string Name, string ApiKey, int Rate)[]
         {
-            db.Clients.Add(new ApiClient { Name = "Mobile App Demo", ApiKey = "gk_demo_mobile", RateLimitPerMin = 60 });
+            ("Mobile App Demo (Android/iOS)", "gk_demo_mobile", 60),
+            ("Hệ thống ERP & Kế toán Bravo Sync", "gk_erp_bravo_sync", 120),
+            ("Cổng Đại lý DMS Toàn Quốc", "gk_dms_dealer_portal", 180),
+            ("Dịch vụ Ký số QContract ESign", "gk_qcontract_esign", 90),
+            ("Máy quét PDA Kho & Tem InBrand", "gk_inbrand_pda_scanner", 240),
+            ("Máy tính tiền & Hóa đơn POS", "gk_qinvoicelite_pos", 150),
+            ("Tổng đài CSKH iGoss Omnichannel", "gk_cskh_igoss_omnichannel", 100)
+        };
+        var existingClientKeys = await db.Clients.Select(c => c.ApiKey).ToListAsync();
+        var clientSet = new HashSet<string>(existingClientKeys, StringComparer.OrdinalIgnoreCase);
+        var addedClients = false;
+        foreach (var dc in desiredClients)
+        {
+            if (clientSet.Contains(dc.ApiKey)) continue;
+            db.Clients.Add(new ApiClient
+            {
+                Name = dc.Name,
+                ApiKey = dc.ApiKey,
+                RateLimitPerMin = dc.Rate,
+                IsActive = true,
+                CreatedAt = DateTime.Now.AddDays(-14)
+            });
+            addedClients = true;
+        }
+        if (addedClients) await db.SaveChangesAsync();
+
+        // Nhật ký lưu lượng qua cổng 7 ngày gần nhất (36 bản ghi, idempotent khi bảng Logs trống)
+        if (!await db.Logs.AnyAsync())
+        {
+            var baseDay = DateTime.Now.Date;
+            var seedLogs = new (int DayOffset, int HourOffset, string Route, string Client, string Method, string Path, string Upstream, int Status, long Latency)[]
+            {
+                (-6, 9,  "Identity (SSO/OIDC)", "Mobile App Demo (Android/iOS)", "GET", "/gw/sso/healthz", "https://minisso.onrender.com/healthz", 200, 28),
+                (-6, 10, "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "POST", "/gw/wms/api/v1/inventory/in", "https://miniwms.onrender.com/api/v1/inventory/in", 200, 74),
+                (-6, 14, "E-Invoice", "Máy tính tiền & Hóa đơn POS", "POST", "/gw/invoice/api/v1/issue", "https://qinvoicelite.onrender.com/api/v1/issue", 201, 142),
+                (-6, 16, "Anti-counterfeit Stamp", "Máy quét PDA Kho & Tem InBrand", "GET", "/gw/stamp/verify/TEM2026000001", "https://ministamp.onrender.com/verify/TEM2026000001", 200, 39),
+                (-5, 8,  "Product Center (PIM)", "Cổng Đại lý DMS Toàn Quốc", "GET", "/gw/pim/api/products", "https://minipim.onrender.com/api/products", 200, 52),
+                (-5, 11, "Car Service (RO)", "Hệ thống ERP & Kế toán Bravo Sync", "POST", "/gw/service/api/ro/checkin", "https://miniservice-hytf.onrender.com/api/ro/checkin", 200, 96),
+                (-5, 13, "Contract (bảo mật)", "Dịch vụ Ký số QContract ESign", "POST", "/gw/contract/api/sign", "https://minicontract-512u.onrender.com/api/sign", 200, 164),
+                (-5, 15, "Contract (bảo mật)", "anonymous", "GET", "/gw/contract/api/list", "", 401, 6),
+                (-5, 17, "Showroom (bán xe)", "Cổng Đại lý DMS Toàn Quốc", "GET", "/gw/showroom/api/leads", "https://minishowroom.onrender.com/api/leads", 200, 63),
+                (-4, 9,  "E-Invoice", "Máy tính tiền & Hóa đơn POS", "POST", "/gw/invoice/api/v1/issue", "https://qinvoicelite.onrender.com/api/v1/issue", 200, 128),
+                (-4, 10, "T-VAN (truyền HĐĐT tới TCT)", "Máy tính tiền & Hóa đơn POS", "POST", "/gw/tvan/api/send-tct", "https://minitvan-tk.onrender.com/api/send-tct", 200, 215),
+                (-4, 11, "Sign (cổng ký số RSA)", "Dịch vụ Ký số QContract ESign", "POST", "/gw/sign/api/rsa/sign", "https://minisign-9tjk.onrender.com/api/rsa/sign", 200, 112),
+                (-4, 14, "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "GET", "/gw/wms/api/v1/balance", "https://miniwms.onrender.com/api/v1/balance", 200, 44),
+                (-4, 16, "CSKH (chăm sóc khách hàng)", "Tổng đài CSKH iGoss Omnichannel", "POST", "/gw/cskh/api/tickets", "https://minicskh-4pir.onrender.com/api/tickets", 201, 88),
+                (-3, 8,  "Identity (SSO/OIDC)", "Cổng Đại lý DMS Toàn Quốc", "POST", "/gw/sso/token", "https://minisso.onrender.com/token", 200, 47),
+                (-3, 10, "Payment (VNPay/MoMo)", "Cổng Đại lý DMS Toàn Quốc", "POST", "/gw/pay/api/vnpay/ipn", "https://minipay-mje6.onrender.com/api/vnpay/ipn", 200, 134),
+                (-3, 12, "Booking (đặt lịch dịch vụ)", "Mobile App Demo (Android/iOS)", "POST", "/gw/booking/api/slots", "https://minibooking.onrender.com/api/slots", 200, 67),
+                (-3, 15, "Origin (truy xuất GS1 theo lô)", "Mobile App Demo (Android/iOS)", "GET", "/gw/origin/api/gs1/LOT-2026-01", "https://miniorigin-huug.onrender.com/api/gs1/LOT-2026-01", 404, 31),
+                (-3, 18, "Traceability (nguồn gốc)", "Hệ thống ERP & Kế toán Bravo Sync", "GET", "/gw/trace/api/events", "https://minitrace.onrender.com/api/events", 200, 58),
+                (-2, 9,  "E-Invoice", "Máy tính tiền & Hóa đơn POS", "POST", "/gw/invoice/api/v1/issue", "https://qinvoicelite.onrender.com/api/v1/issue", 200, 119),
+                (-2, 11, "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "POST", "/gw/wms/api/v1/inventory/out", "https://miniwms.onrender.com/api/v1/inventory/out", 200, 81),
+                (-2, 13, "Anti-counterfeit Stamp", "Mobile App Demo (Android/iOS)", "GET", "/gw/stamp/verify/TEM2026000002", "https://ministamp.onrender.com/verify/TEM2026000002", 200, 36),
+                (-2, 15, "Reconcile (đối soát công nợ)", "Hệ thống ERP & Kế toán Bravo Sync", "POST", "/gw/reconcile/api/sync", "https://minireconcile.onrender.com/api/sync", 502, 285),
+                (-2, 17, "Reconcile (đối soát công nợ)", "Hệ thống ERP & Kế toán Bravo Sync", "POST", "/gw/reconcile/api/sync", "https://minireconcile.onrender.com/api/sync", 200, 148),
+                (-1, 8,  "Identity (SSO/OIDC)", "Mobile App Demo (Android/iOS)", "GET", "/gw/sso/.well-known/jwks.json", "https://minisso.onrender.com/.well-known/jwks.json", 200, 22),
+                (-1, 10, "Product Center (PIM)", "Hệ thống ERP & Kế toán Bravo Sync", "GET", "/gw/pim/api/specs", "https://minipim.onrender.com/api/specs", 200, 49),
+                (-1, 12, "Loyalty (hội viên/điểm)", "Mobile App Demo (Android/iOS)", "POST", "/gw/loyalty/api/points/add", "https://miniloyalty-pj9w.onrender.com/api/points/add", 200, 72),
+                (-1, 14, "Notify (thông báo đa kênh)", "Tổng đài CSKH iGoss Omnichannel", "POST", "/gw/notify/api/push", "https://mininotify-yw4g.onrender.com/api/push", 200, 61),
+                (-1, 16, "Contract (bảo mật)", "Dịch vụ Ký số QContract ESign", "POST", "/gw/contract/api/verify", "https://minicontract-512u.onrender.com/api/verify", 429, 9),
+                (-1, 19, "Sales (hợp đồng bán xe)", "Cổng Đại lý DMS Toàn Quốc", "GET", "/gw/sales/api/orders", "https://minisales.onrender.com/api/orders", 200, 77),
+                (0, 8,   "Identity (SSO/OIDC)", "Mobile App Demo (Android/iOS)", "GET", "/gw/sso/healthz", "https://minisso.onrender.com/healthz", 200, 18),
+                (0, 9,   "E-Invoice", "Máy tính tiền & Hóa đơn POS", "POST", "/gw/invoice/api/v1/issue", "https://qinvoicelite.onrender.com/api/v1/issue", 200, 108),
+                (0, 10,  "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "GET", "/gw/wms/api/v1/inventory/in", "https://miniwms.onrender.com/api/v1/inventory/in", 200, 41),
+                (0, 11,  "Anti-counterfeit Stamp", "Máy quét PDA Kho & Tem InBrand", "POST", "/gw/stamp/api/box-map", "https://ministamp.onrender.com/api/box-map", 200, 56),
+                (0, 12,  "CSKH (chăm sóc khách hàng)", "Tổng đài CSKH iGoss Omnichannel", "GET", "/gw/cskh/api/conversations", "https://minicskh-4pir.onrender.com/api/conversations", 200, 45),
+                (0, 13,  "Geo (danh mục hành chính 2025)", "Cổng Đại lý DMS Toàn Quốc", "GET", "/gw/geo/api/provinces", "https://minigeo-fz3y.onrender.com/api/provinces", 503, 240)
+            };
+            foreach (var sl in seedLogs)
+            {
+                db.Logs.Add(new RequestLog
+                {
+                    OrgId = TenantContext.DefaultOrgId,
+                    RouteName = sl.Route,
+                    ClientName = sl.Client,
+                    Method = sl.Method,
+                    Path = sl.Path,
+                    UpstreamUrl = sl.Upstream,
+                    StatusCode = sl.Status,
+                    LatencyMs = sl.Latency,
+                    At = baseDay.AddDays(sl.DayOffset).AddHours(sl.HourOffset)
+                });
+            }
             await db.SaveChangesAsync();
         }
 
@@ -404,6 +494,26 @@ public static class Seeder
             });
         }
 
+        if (!await db.InvFInventoryIns.AnyAsync(x => x.IF_InvInNo == "IFIN20260002"))
+        {
+            db.InvFInventoryIns.Add(new InvFInventoryIn
+            {
+                IF_InvInNo = "IFIN20260002", NetworkID = netId, OrgID = orgStr, InvInType = "IN_BUY",
+                InvCodeIn = "KHO_HCM", CustomerCode = "SUP001", mct_CustomerCode = "NCC-MOBIS",
+                mct_CustomerName = "Nhà cung cấp Hyundai Mobis VN", mii_InvCode = "KHO_HCM", mii_InvName = "Kho Chi Nhánh TP.HCM",
+                TotalValIn = 25000000, TotalValInDesc = 0, TotalValInAfterDesc = 25000000,
+                IF_InvInStatus = "PENDING", Remark = "Nhập ắc quy khô phân phối miền Nam",
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.InvFInventoryInDtls.Add(new InvFInventoryInDtl
+            {
+                IF_InvInNo = "IFIN20260002", InvCodeInActual = "KHO_HCM", ProductCode = "PRD002", NetworkID = netId,
+                Qty = 20, UPIn = 1250000, ValInvIn = 25000000, ValInAfterDesc = 25000000, UnitCode = "BINH",
+                IF_InvInStatusDtl = "PENDING", mp_ProductCodeUser = "AC-QUY-12V", mp_ProductName = "Ắc quy khô 12V-60Ah",
+                mp_FlagSerial = "1", mii_InvCode = "KHO_HCM", mii_InvName = "Kho Chi Nhánh TP.HCM", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
         if (!await db.InvFInventoryOuts.AnyAsync())
         {
             db.InvFInventoryOuts.Add(new InvFInventoryOut
@@ -528,6 +638,31 @@ public static class Seeder
                 });
         }
 
+        if (!await db.InvInventoryVerifiedIDs.AnyAsync(x => x.IDNo == "TEM2026000004"))
+        {
+            db.InvInventoryVerifiedIDs.AddRange(
+                new InvInventoryVerifiedID
+                {
+                    IDNo = "TEM2026000004", NetworkID = netId, OrgID = orgStr, InvCode = "KHO_HCM",
+                    ProductCode = "PRD001", mp_ProductCodeUser = "LOC-DAU-01", mp_ProductName = "Lọc dầu động cơ Hyundai chính hãng",
+                    ProductionLotNo = "LOT-2026-02", ProductionDate = "2026-02-05", ShiftInCode = "CA1", UserKCS = "kcs01",
+                    BoxNo = "BOX2026002", CanNo = "", SecretNo = "PIN778899",
+                    FlagMap = "1", FlagBox = "1", FlagCan = "0", FlagUI = "1", FlagSales = "1", FlagNG = "0",
+                    IDType = "ID", StampCode = "ST-0004", StampType = "QR_PIN",
+                    InvInDTime = nowUtc, InvBy = "kien", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+                },
+                new InvInventoryVerifiedID
+                {
+                    IDNo = "TEM2026000005", NetworkID = netId, OrgID = orgStr, InvCode = "KHO_TONG",
+                    ProductCode = "PRD002", mp_ProductCodeUser = "AC-QUY-12V", mp_ProductName = "Ắc quy khô 12V-60Ah",
+                    ProductionLotNo = "LOT-AQ-02", ProductionDate = "2026-02-10", ShiftInCode = "CA2", UserKCS = "kcs02",
+                    BoxNo = "", CanNo = "", SecretNo = "PIN445566",
+                    FlagMap = "0", FlagBox = "0", FlagCan = "0", FlagUI = "1", FlagSales = "0", FlagNG = "0",
+                    IDType = "ID", StampCode = "ST-0005", StampType = "QR_PIN",
+                    InvInDTime = nowUtc, InvBy = "kien", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+                });
+        }
+
         if (!await db.MapIDInBoxes.AnyAsync())
         {
             db.MapIDInBoxes.AddRange(
@@ -609,6 +744,29 @@ public static class Seeder
                 SpecName = "Lọc dầu động cơ Hyundai chính hãng", ProductID = "PRD001",
                 ProductName = "Lọc dầu động cơ Hyundai chính hãng", UnitCode = "CAI", UnitName = "Cái",
                 UnitPrice = 185000, Qty = 20, ValInvoice = 3700000, ValTax = 370000,
+                InventoryCode = "KHO_TONG", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
+        if (!await db.InvoiceInvoices.AnyAsync(x => x.InvoiceCode == "INV20260002"))
+        {
+            db.InvoiceInvoices.Add(new InvoiceInvoice
+            {
+                InvoiceCode = "INV20260002", MST = "0101234567", NetworkID = netId, OrgID = orgStr,
+                RefNo = "SO20260002", FormNo = "1/001", Sign = "C26TID", InvoiceNo = "0000124",
+                InvoiceDateUTC = nowUtc, CustomerNNTCode = "CUS001", CustomerNNTName = "Công ty TNHH Auto Minh Phát",
+                CustomerNNTAddress = "Số 88 Giải Phóng, Hoàng Mai, Hà Nội", CustomerMST = "0109988776",
+                TotalValInvoice = 5550000, TotalValVAT = 555000, TotalValPmt = 6105000,
+                InvoicePDFFilePath = "/api/v1/eqr/invoice/INV20260002/pdf", InvoiceFilePathFull = "https://qinvoicelite.onrender.com/pdf/INV20260002.pdf",
+                NNTFullName = "Công ty Cổ phần Công nghệ idocNet", InvoiceStatus = "ALLOCATED",
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.InvoiceInvoiceDtls.Add(new InvoiceInvoiceDtl
+            {
+                InvoiceCode = "INV20260002", Idx = 1, NetworkID = netId, SpecCode = "PRD001",
+                SpecName = "Lọc dầu động cơ Hyundai chính hãng", ProductID = "PRD001",
+                ProductName = "Lọc dầu động cơ Hyundai chính hãng", UnitCode = "CAI", UnitName = "Cái",
+                UnitPrice = 185000, Qty = 30, ValInvoice = 5550000, ValTax = 555000,
                 InventoryCode = "KHO_TONG", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
             });
         }
@@ -988,6 +1146,25 @@ public static class Seeder
                 CurrencyCode = "VND", ExchangeRate = 1, OrderStatusDtl = "PENDING", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
             });
         }
+        if (!await db.OrdOrderSOs.AnyAsync(x => x.OrderSONoSys == "SO20260002"))
+        {
+            db.OrdOrderSOs.Add(new OrdOrderSO
+            {
+                OrderSONoSys = "SO20260002", NetworkID = netId, OrderNo = "SO-0002",
+                OrderType = "SO", CustomerCodeSys = "CUS001", CustomerCode = "DL-HANOI-01", CustomerName = "Đại lý Ô tô Thành Công Hà Nội",
+                OrderStatus = "APPROVE", TotalValOrderAppr = 5550000, TotalValOrderDc = 0, TotalValReceivables = 6105000,
+                TotalValPmt = 6105000, TotalValRemain = 0, CurrencyCode = "VND", ExchangeRate = 1,
+                CreateDTimeUTC = nowUtc, CreateBy = "kien", ApprDTimeUTC = nowUtc, ApprBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.OrdOrderSODtls.Add(new OrdOrderSODtl
+            {
+                OrderSONoSys = "SO20260002", ProductCode = "PRD001", NetworkID = netId,
+                mp_ProductCodeUser = "LOC-DAU-01", ProductName = "Lọc dầu động cơ Hyundai chính hãng", UnitCode = "CAI",
+                QtyOrd = 30, QtyAppr = 30, UPOrd = 185000, UPAppr = 185000, TPAppr = 5550000, VATRateCode = "VAT10", VATRate = 10,
+                CurrencyCode = "VND", ExchangeRate = 1, OrderStatusDtl = "APPROVE", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+
         if (!await db.OrdOrderDLs.AnyAsync())
         {
             db.OrdOrderDLs.Add(new OrdOrderDL
@@ -1072,11 +1249,13 @@ public static class Seeder
         {
             db.ContractContracts.Add(new ContractContract
             {
-                ContractCode = "HD20260001", NetworkID = netId, ContractNo = "01/2026/HĐMB",
+                ContractCode = "HD20260001", NetworkID = netId, OrgID = orgStr, ContractNo = "01/2026/HĐMB",
                 ContractName = "Hợp đồng cung cấp phụ tùng Hyundai 2026", ContractType = "SALES",
                 ContractDateUTC = nowUtc, EffDateStart = "2026-01-01", EffDateEnd = "2026-12-31",
                 CurrencyCode = "VND", CurrencyRate = 1, ValContract = 185000000, ValExchange = 185000000, ValRemain = 185000000,
                 ContractStatus = "WAITCHECK", EffStatus = "EFFECTIVE", FlagOrgCreate = "1", FlagActive = "1",
+                NNTFullName = "Công ty Cổ phần Công nghệ idocNet", ContactName = "Kiên Nguyễn",
+                UserNameCreate = "Kiên Nguyễn", PhoneNoCreate = "0901234567", EMailCreate = "support@idocnet.com",
                 UserCodeCreate = "kien", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
             });
             db.ContractContractDtls.Add(new ContractContractDtl
@@ -1103,6 +1282,69 @@ public static class Seeder
             {
                 ContractCode = "HD20260001", UserCode = "kien", UserName = "Kien Nguyen", EMail = "kien@idocnet.com",
                 LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+        else
+        {
+            var hd1 = await db.ContractContracts.FirstOrDefaultAsync(x => x.ContractCode == "HD20260001");
+            if (hd1 != null && string.IsNullOrWhiteSpace(hd1.NNTFullName))
+            {
+                hd1.NNTFullName = "Công ty Cổ phần Công nghệ idocNet";
+                hd1.UserNameCreate = "Kiên Nguyễn";
+                hd1.PhoneNoCreate = "0901234567";
+                hd1.EMailCreate = "support@idocnet.com";
+            }
+        }
+        if (!await db.ContractContracts.AnyAsync(x => x.ContractCode == "HD20260002"))
+        {
+            db.ContractContracts.Add(new ContractContract
+            {
+                ContractCode = "HD20260002", NetworkID = netId, OrgID = orgStr, ContractNo = "02/2026/HĐDV",
+                ContractName = "Hợp đồng dịch vụ tích hợp Hóa đơn điện tử Qinvoice", ContractType = "SERVICE",
+                ContractDateUTC = nowUtc, EffDateStart = "2026-02-01", EffDateEnd = "2027-01-31",
+                CurrencyCode = "VND", CurrencyRate = 1, ValContract = 48000000, ValExchange = 48000000, ValRemain = 0,
+                ContractStatus = "SIGNED", EffStatus = "EFFECTIVE", FlagOrgCreate = "1", FlagActive = "1",
+                ApprDTimeUTC = nowUtc, ApprBy = "kien", ConfirmDTimeUTC = nowUtc, ConfirmBy = "kien",
+                NNTFullName = "Công ty Cổ phần Công nghệ idocNet", ContactName = "Kiên Nguyễn",
+                UserNameCreate = "Kiên Nguyễn", PhoneNoCreate = "0901234567", EMailCreate = "support@idocnet.com",
+                UserCodeCreate = "kien", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.ContractContractParties.Add(new ContractContractParty
+            {
+                ContractCode = "HD20260002", PartyCode = "PARTY_B", NetworkID = netId,
+                CustomerCodeSys = "CUS001", CustomerCode = "DL-HANOI-01", CustomerName = "Đại lý Ô tô Thành Công Hà Nội",
+                MST = "0101122334", CustomerEmail = "ketoan@thanhconghn.vn", CustomerPhoneNo = "02438889999",
+                RepresentName = "Trần Quốc Bảo", RepresentPosition = "Phó Giám đốc",
+                ContractPartyStatus = "APPROVED", FlagOrgCreate = "0", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.ContractSendHists.Add(new ContractSendHist
+            {
+                ContractCode = "HD20260002", PartyCode = "PARTY_B", PartyName = "Đại lý Ô tô Thành Công Hà Nội",
+                UserName = "kien", DTimeSend = nowUtc, ChannelType = "EMAIL", BulletinType = "EMAIL",
+                InfoReceive = "ketoan@thanhconghn.vn", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+        }
+        if (!await db.ContractContracts.AnyAsync(x => x.ContractCode == "HD20260003"))
+        {
+            db.ContractContracts.Add(new ContractContract
+            {
+                ContractCode = "HD20260003", NetworkID = netId, OrgID = orgStr, ContractNo = "03/2026/HĐNT",
+                ContractName = "Hợp đồng nguyên tắc phân phối Tem chống giả InBrand 2026", ContractType = "SALES",
+                ContractDateUTC = nowUtc, EffDateStart = "2026-03-01", EffDateEnd = "2026-12-31",
+                CurrencyCode = "VND", CurrencyRate = 1, ValContract = 120000000, ValExchange = 120000000, ValRemain = 120000000,
+                ContractStatus = "APPROVED", EffStatus = "EFFECTIVE", FlagOrgCreate = "1", FlagActive = "1",
+                ApprDTimeUTC = nowUtc, ApprBy = "kien",
+                NNTFullName = "Công ty Cổ phần Công nghệ idocNet", ContactName = "Kiên Nguyễn",
+                UserNameCreate = "Kiên Nguyễn", PhoneNoCreate = "0901234567", EMailCreate = "support@idocnet.com",
+                UserCodeCreate = "kien", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
+            });
+            db.ContractContractParties.Add(new ContractContractParty
+            {
+                ContractCode = "HD20260003", PartyCode = "PARTY_B", NetworkID = netId,
+                CustomerCodeSys = "SUP001", CustomerCode = "DL-HCM-02", CustomerName = "Công ty TNHH Phân phối Phương Nam",
+                MST = "0309988776", CustomerEmail = "hopdong@phuongnam.vn", CustomerPhoneNo = "02838887777",
+                RepresentName = "Lê Hoàng Nam", RepresentPosition = "Giám đốc điều hành",
+                ContractPartyStatus = "PENDING", FlagOrgCreate = "0", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
             });
         }
         if (!await db.SysGroups.AnyAsync())

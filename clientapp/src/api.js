@@ -31,6 +31,8 @@ export const api = {
   // Gateway & BI
   dashboard: () => reqJson(`${V1_BASE}/dashboard`),
   overview: () => reqJson(`${V1_BASE}/overview`),
+  homeDiagnostics: () => reqJson(`${V1_BASE}/home/diagnostics`),
+  partnerEmailPreview: (contractCode, partyCode = '') => reqJson(`${V1_BASE}/qcontract/partner-email-preview?contractCode=${encodeURIComponent(contractCode || '')}&partyCode=${encodeURIComponent(partyCode || '')}`),
   biSummary: (days = 7) => reqJson(`/api/bi/summary?days=${days}`),
   routes: () => reqJson(`${V1_BASE}/routes`),
   saveRoute: (b) => reqJson(`${V1_BASE}/routes`, { method: 'POST', body: b }),

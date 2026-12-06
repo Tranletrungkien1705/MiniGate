@@ -20,6 +20,7 @@ builder.Services.AddDbContext<AppDbContext>(o =>
 });
 builder.Services.AddScoped<ITenantContext, TenantContext>();
 builder.Services.AddScoped<IGateAdminService, GateAdminService>();
+builder.Services.AddScoped<IContractEmailTemplateService, ContractEmailTemplateService>();
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<RateLimiter>();
 builder.Services.AddSingleton<GatewayProxy>();
@@ -59,6 +60,7 @@ app.Use(async (ctx, next) =>
 
 app.UseStaticFiles();
 app.MapGet("/healthz", () => "ok");
+app.MapGet("/favicon.ico", () => Results.NoContent());
 
 app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
 {

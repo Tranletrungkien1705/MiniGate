@@ -1,11 +1,22 @@
+/**
+ * UiKit.jsx — Bộ thành phần UI cơ bản dùng chung cho các trang nghiệp vụ MiniGate.
+ */
 import React, { useEffect, useState } from 'react'
 import { statusCss } from '../api'
 
+/**
+ * Nhãn trạng thái tự động ánh xạ màu sắc theo mã nghiệp vụ hoặc HTTP status.
+ * @param {{ text: string|number, css?: string }} props
+ */
 export function Badge({ text, css }) {
   const cls = css || statusCss(text)
   return <span className={`badge ${cls}`}>{String(text ?? '—')}</span>
 }
 
+/**
+ * Hộp thông báo kết quả thao tác (thành công hoặc lỗi).
+ * @param {{ msg: { ok: boolean, text: string }|null, onClose?: ()=>void }} props
+ */
 export function Flash({ msg, onClose }) {
   if (!msg) return null
   return (
@@ -16,6 +27,10 @@ export function Flash({ msg, onClose }) {
   )
 }
 
+/**
+ * Khung nhãn + điều khiển nhập liệu chuẩn hóa.
+ * @param {{ label?: string, children: React.ReactNode, style?: object }} props
+ */
 export function Field({ label, children, style }) {
   return (
     <div style={style}>
@@ -25,20 +40,30 @@ export function Field({ label, children, style }) {
   )
 }
 
+/**
+ * Hộp thoại nổi (Modal) chuẩn Enterprise Design System.
+ * @param {{ title: string, onClose: ()=>void, size?: ''|'wide'|'xl', children: React.ReactNode }} props
+ */
 export function Modal({ title, onClose, size = '', children }) {
   return (
     <div className="modal-bg" onClick={onClose}>
       <div className={`modal ${size}`} onClick={e => e.stopPropagation()}>
-        <div className="row" style={{ marginBottom: 14, alignItems: 'center' }}>
-          <h2 style={{ flex: 1, margin: 0 }}>{title}</h2>
+        <div className="modal-head">
+          <h2>{title}</h2>
           <button type="button" className="btn gray sm" style={{ flex: 'none' }} onClick={onClose}>Đóng</button>
         </div>
-        {children}
+        <div className="modal-body">
+          {children}
+        </div>
       </div>
     </div>
   )
 }
 
+/**
+ * Thanh phân trang danh sách.
+ * @param {{ page: number, total: number, pageSize: number, onPage: (p:number)=>void }} props
+ */
 export function Pagination({ page, total, pageSize, onPage }) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   if (totalPages <= 1) return <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Tổng: {total} bản ghi</div>
@@ -51,6 +76,13 @@ export function Pagination({ page, total, pageSize, onPage }) {
   )
 }
 
+/**
+ * Cắt trang danh sách trên client một cách an toàn.
+ * @template T
+ * @param {T[]} items
+ * @param {number} page
+ * @param {number} [pageSize=12]
+ */
 export function paginateList(items, page, pageSize = 12) {
   const total = items.length
   const maxPage = Math.max(1, Math.ceil(total / pageSize))
@@ -61,6 +93,7 @@ export function paginateList(items, page, pageSize = 12) {
 
 /**
  * Popup Picker Modal tái sử dụng cho mọi khóa ngoại (Kho, Sản phẩm, Khách hàng, NNT, Tài khoản, Tuyến, Client...).
+ * @param {{ title: string, placeholder?: string, columns: Array<{label: string, key?: string, get?: (r:any)=>any, render?: (r:any)=>React.ReactNode}>, loadItems: (q:string)=>Promise<any[]>, onSelect: (r:any)=>void, onClose: ()=>void }} props
  */
 export function PopupPickerModal({ title, placeholder = 'Nhập từ khóa tìm kiếm...', columns, loadItems, onSelect, onClose }) {
   const [kw, setKw] = useState('')
@@ -141,6 +174,10 @@ export function PopupPickerModal({ title, placeholder = 'Nhập từ khóa tìm 
   )
 }
 
+/**
+ * Ô nhập liệu kèm nút mở hộp chọn nhanh từ danh mục.
+ * @param {{ value: string, onChange: (v:string)=>void, placeholder?: string, onPick: ()=>void, disabled?: boolean }} props
+ */
 export function PickerInput({ value, onChange, placeholder, onPick, disabled }) {
   return (
     <div className="picker-field">

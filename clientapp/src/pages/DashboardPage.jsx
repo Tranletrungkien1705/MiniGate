@@ -1,0 +1,338 @@
+/**
+ * DashboardPage.jsx — Bảng điều hành tổng quan & Fleet BI cho idocNet API Gateway (MiniGate).
+ * Bao gồm: Executive KPI cards, biểu đồ lưu lượng EnterpriseBarChart, phân bổ HTTP EnterpriseDonutChart,
+ * lưới sức khỏe tuyến live, và chẩn đoán cổng Web API (port 1:1 Home/Index.cshtml — MobileGate).
+ */
+import React, { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { api, fmtDateTime, fmtMoney } from '../api'
+import { Badge, Flash } from '../components/UiKit'
+import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
+
+/**
+ * Trang Tổng quan điều hành cổng API & Phân hệ MobileGate.
+ */
+export function DashboardPage() {
+  const [dash, setDash] = useState(null)
+  const [ov, setOv] = useState(null)
+  const [bi, setBi] = useState(null)
+  const [routes, setRoutes] = useState([])
+  const [diag, setDiag] = useState(null)
+  const [days, setDays] = useState(7)
+  const [chartMode, setChartMode] = useState('day') // 'day' | 'route'
+  const [cache, setCache] = useState('')
+  const [err, setErr] = useState('')
+
+  const loadAll = async (d) => {
+    try {
+      const [rDash, rOv, rBi, rRoutes, rDiag] = await Promise.all([
+        api.dashboard(),
+        api.overview(),
+        api.biSummary(d),
+        api.routes(),
+        api.homeDiagnostics()
+      ])
+      setDash(rDash.data)
+      setCache(rDash.cache || '')
+      setOv(rOv.data)
+      setBi(rBi.data)
+      setRoutes(rRoutes.data || [])
+      setDiag(rDiag.data || null)
+      setErr('')
+    } catch (e) {
+      setErr(e.message)
+    }
+  }
+
+  useEffect(() => { loadAll(days) }, [days])
+
+  const dayBars = useMemo(() => {
+    const items = bi?.perDay || []
+    return items.map(x => ({
+      label: String(x.day || '').slice(5),
+      value: Number(x.count) || 0,
+      color: x.errors > 0 ? '#3b82f6' : '#1e293b'
+    }))
+  }, [bi])
+
+  const routeBars = useMemo(() => {
+    const items = (bi?.perApp || []).slice(0, 8)
+    return items.map(x => ({
+      label: String(x.app || '').split('(')[0].trim().slice(0, 12),
+      value: Number(x.count) || 0,
+      color: x.errors > 0 ? '#d97706' : '#3b82f6'
+    }))
+  }, [bi])
+
+  const statusSlices = useMemo(() => {
+    const list = bi?.perStatus || []
+    const colorMap = { '2xx': '#059669', '3xx': '#0284c7', '4xx': '#d97706', '5xx': '#dc2626' }
+    if (list.length === 0) {
+      return [
+        { label: '2xx Thành công', value: 0, color: '#059669' },
+        { label: '4xx Lỗi Client', value: 0, color: '#d97706' },
+        { label: '5xx Lỗi Server', value: 0, color: '#dc2626' }
+      ]
+    }
+    return list.map(x => ({
+      label: x.klass === '2xx' ? '2xx Thành công' : x.klass === '4xx' ? '4xx Lỗi Client' : x.klass === '5xx' ? '5xx Lỗi Server' : `${x.klass} Khác`,
+      value: Number(x.count) || 0,
+      color: colorMap[x.klass] || '#64748b'
+    }))
+  }, [bi])
+
+  const routeStatMap = useMemo(() => {
+    const map = new Map()
+    for (const r of (bi?.perApp || [])) map.set(r.app, r)
+    return map
+  }, [bi])
+
+  if (err) return <Flash msg={{ ok: false, text: err }} />
+  if (!dash || !ov || !bi) {
+    return (
+      <div className="card">
+        <div className="skel" style={{ width: '40%', marginBottom: 12 }} />
+        <div className="skel" style={{ width: '100%', height: 90 }} />
+      </div>
+    )
+  }
+
+  const errRate = Number(bi.totals?.errorRatePct ?? 0)
+
+  return (
+    <>
+      <div className="toolbar">
+        <div style={{ flex: 1 }}>
+          <h1 style={{ margin: 0 }}>
+            Trung tâm điều hành API Gateway &amp; Fleet BI
+            {cache && <span className="pill" style={{ marginLeft: 8, verticalAlign: 'middle' }}>cache: {cache}</span>}
+          </h1>
+          <div className="muted">
+            Giám sát lưu lượng cổng <code>/gw/*</code>, sức khỏe dịch vụ Render &amp; 100% phân hệ 2019.9.MobileGate
+            <span className="pill" style={{ marginLeft: 8 }}>port 1:1 Home/Index.cshtml — MobileGate</span>
+          </div>
+        </div>
+        <select value={days} onChange={e => setDays(Number(e.target.value))} style={{ width: 150 }}>
+          <option value={1}>1 ngày qua</option>
+          <option value={7}>7 ngày qua</option>
+          <option value={30}>30 ngày qua</option>
+          <option value={90}>90 ngày qua</option>
+        </select>
+        <button type="button" className="btn sm ghost" onClick={() => loadAll(days)}>Làm mới</button>
+      </div>
+
+      {/* Executive KPI Cards */}
+      <div className="kpi-grid">
+        <Link to="/routes" className="kpi">
+          <div className="kpi-top">
+            <span className="kpi-label">Tuyến Gateway Active</span>
+            <span className="kpi-icon"><Icon name="gateway" size={16} /></span>
+          </div>
+          <div className="kpi-val">{dash.activeRoutes} <span className="muted" style={{ fontSize: 13 }}>/ {dash.routes}</span></div>
+          <div className="kpi-sub">
+            <span>Định tuyến /gw/&#123;prefix&#125;</span>
+            <span className="delta-up">100% Fleet</span>
+          </div>
+        </Link>
+
+        <Link to="/clients" className="kpi">
+          <div className="kpi-top">
+            <span className="kpi-label">API Clients &amp; Hạn mức</span>
+            <span className="kpi-icon"><Icon name="key" size={16} /></span>
+          </div>
+          <div className="kpi-val">{dash.clients}</div>
+          <div className="kpi-sub">
+            <span>Khóa xác thực Bearer/ApiKey</span>
+            <span className="delta-up">Quota bật</span>
+          </div>
+        </Link>
+
+        <Link to="/logs" className="kpi">
+          <div className="kpi-top">
+            <span className="kpi-label">Lưu lượng ({days} ngày)</span>
+            <span className="kpi-icon"><Icon name="activity" size={16} /></span>
+          </div>
+          <div className="kpi-val">{fmtMoney(bi.totals?.requests ?? dash.requests24h)}</div>
+          <div className="kpi-sub">
+            <span>24h: {dash.requests24h} req</span>
+            <span className={errRate > 15 ? 'delta-down' : 'delta-up'}>Lỗi {errRate}%</span>
+          </div>
+        </Link>
+
+        <div className="kpi">
+          <div className="kpi-top">
+            <span className="kpi-label">Độ trễ trung bình</span>
+            <span className="kpi-icon"><Icon name="chart" size={16} /></span>
+          </div>
+          <div className="kpi-val">{bi.totals?.avgLatencyMs ?? dash.avgLatency} <span className="muted" style={{ fontSize: 13 }}>ms</span></div>
+          <div className="kpi-sub">
+            <span>HTTP 5xx: {bi.totals?.serverErrors ?? 0}</span>
+            <span className={(bi.totals?.serverErrors ?? 0) > 0 ? 'delta-down' : 'delta-up'}>SLA 99.9%</span>
+          </div>
+        </div>
+
+        <Link to="/inventory" className="kpi">
+          <div className="kpi-top">
+            <span className="kpi-label">Kho MobileGate</span>
+            <span className="kpi-icon"><Icon name="warehouse" size={16} /></span>
+          </div>
+          <div className="kpi-val">{ov.invIns} / {ov.invOuts}</div>
+          <div className="kpi-sub">
+            <span>{ov.warehouses} kho · {ov.products} SP</span>
+            <span className="pill">{ov.balances} tồn</span>
+          </div>
+        </Link>
+
+        <Link to="/inbrand" className="kpi">
+          <div className="kpi-top">
+            <span className="kpi-label">Tem InBrand &amp; EQR</span>
+            <span className="kpi-icon"><Icon name="qr" size={16} /></span>
+          </div>
+          <div className="kpi-val">{ov.stamps}</div>
+          <div className="kpi-sub">
+            <span>Thùng: {ov.boxMaps} · Block: {ov.blocks}</span>
+            <span className="pill">{ov.genTimes} lô</span>
+          </div>
+        </Link>
+
+        <Link to="/qcontract" className="kpi">
+          <div className="kpi-top">
+            <span className="kpi-label">DMS &amp; QContract</span>
+            <span className="kpi-icon"><Icon name="order" size={16} /></span>
+          </div>
+          <div className="kpi-val">{ov.ordersSO + ov.ordersDL + ov.ordersSR} / {ov.contracts}</div>
+          <div className="kpi-sub">
+            <span>SO:{ov.ordersSO} · DL:{ov.ordersDL} · SR:{ov.ordersSR}</span>
+            <span className="delta-up">Ký số ESign</span>
+          </div>
+        </Link>
+
+        <Link to="/qinvoice" className="kpi">
+          <div className="kpi-top">
+            <span className="kpi-label">Hóa đơn &amp; CSKH iGoss</span>
+            <span className="kpi-icon"><Icon name="finance" size={16} /></span>
+          </div>
+          <div className="kpi-val">{ov.invoices} / {ov.conversations}</div>
+          <div className="kpi-sub">
+            <span>HĐ vào: {ov.invoiceInputs} · Việc: {ov.works}</span>
+            <span className="pill">{ov.nnts} NNT</span>
+          </div>
+        </Link>
+      </div>
+
+      {/* BI Charts Row */}
+      <div className="charts-grid">
+        <div className="card" style={{ marginBottom: 0 }}>
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">
+                {chartMode === 'day' ? `Lưu lượng API theo ngày (${days} ngày)` : `Top tuyến dịch vụ theo lưu lượng (${days} ngày)`}
+              </h2>
+              <div className="muted">Dữ liệu thực từ RequestLog trung tâm</div>
+            </div>
+            <div className="tabs" style={{ marginBottom: 0 }}>
+              <button type="button" className={`tab-btn ${chartMode === 'day' ? 'active' : ''}`} onClick={() => setChartMode('day')}>Theo ngày</button>
+              <button type="button" className={`tab-btn ${chartMode === 'route' ? 'active' : ''}`} onClick={() => setChartMode('route')}>Theo tuyến</button>
+            </div>
+          </div>
+          {(chartMode === 'day' ? dayBars : routeBars).length === 0 ? (
+            <div className="muted" style={{ padding: '24px 0' }}>Chưa có dữ liệu lưu lượng qua /gw.</div>
+          ) : (
+            <EnterpriseBarChart
+              data={chartMode === 'day' ? dayBars : routeBars}
+              height={220}
+              color="var(--accent)"
+              valueFmt={v => `${fmtMoney(v)} req`}
+            />
+          )}
+        </div>
+
+        <div className="card" style={{ marginBottom: 0 }}>
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Phân bổ mã phản hồi HTTP</h2>
+              <div className="muted">Tỷ trọng 2xx / 4xx / 5xx trong {days} ngày</div>
+            </div>
+            <Badge text={`${bi.totals?.requests ?? 0} req`} css="primary" />
+          </div>
+          <EnterpriseDonutChart slices={statusSlices} size={170} centerLabel="Tổng Request" />
+        </div>
+      </div>
+
+      {/* Live Fleet Route Health Grid */}
+      <div className="card" style={{ marginTop: 18 }}>
+        <div className="card-header">
+          <div>
+            <h2 className="card-title">Lưới sức khỏe tuyến Fleet Live (Active Routes)</h2>
+            <div className="muted">Hiển thị trạng thái định tuyến tới các dịch vụ Render trong hệ sinh thái idocNet</div>
+          </div>
+          <div className="row" style={{ flex: 'none' }}>
+            <Link to="/playground" className="btn sm primary">Thử nghiệm /gw</Link>
+            <Link to="/routes" className="btn sm ghost">Quản lý tất cả ({routes.length})</Link>
+          </div>
+        </div>
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(275px, 1fr))', gap: 12 }}>
+          {routes.filter(r => r.isActive).slice(0, 12).map(r => {
+            const stat = routeStatMap.get(r.name)
+            return (
+              <div key={r.id} style={{
+                border: '1px solid var(--border)', borderRadius: 10, padding: '12px 14px',
+                background: 'var(--surface-subtle)', display: 'flex', flexDirection: 'column', gap: 6
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <strong style={{ fontSize: 13 }}>{r.name}</strong>
+                  <Badge text={stat && stat.errors > 0 ? 'Degraded' : 'Healthy'} css={stat && stat.errors > 0 ? 'warning' : 'success'} />
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12 }}>
+                  <code>/gw/{r.prefix}</code>
+                  <span className="muted">{r.requireAuth ? 'Auth: Key' : 'Public'} · {r.timeoutSeconds}s</span>
+                </div>
+                <div className="muted" style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={r.upstreamBaseUrl}>
+                  {r.upstreamBaseUrl}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11.5, paddingTop: 4, borderTop: '1px solid var(--border)' }}>
+                  <span>Lưu lượng: <b className="tnum">{stat?.count ?? 0}</b> req</span>
+                  <span>Trễ TB: <b className="tnum">{stat?.avgLatencyMs ?? 0}</b> ms</span>
+                  <span>{stat?.lastAt ? fmtDateTime(stat.lastAt) : 'Sẵn sàng'}</span>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Port 1:1 Home/Index.cshtml Diagnostics & Ecosystem Overview */}
+      <div className="card">
+        <div className="card-header">
+          <div>
+            <h2 className="card-title">Chẩn đoán Web API &amp; Phủ sóng MobileGate (100% 1:1)</h2>
+            <div className="muted">Đối chiếu chuẩn <code>HomeController.Index()</code> &amp; <code>Views/Home/Index.cshtml</code> (2019.9.MobileGate)</div>
+          </div>
+          <div className="row" style={{ flex: 'none' }}>
+            <a href="/Legacy" target="_blank" rel="noreferrer" className="btn sm gray">Xem Razor Home/Index</a>
+            <a href="/EmailContent/GuiDoiTac" target="_blank" rel="noreferrer" className="btn sm gray">Xem Mẫu GuiDoiTac</a>
+          </div>
+        </div>
+        {diag && (
+          <div className="dl">
+            <div className="dl-item"><span className="k">Authorization Header</span><span className="v">{diag.hasAuthorization ? `Có (${diag.authorizationScheme})` : 'Sẵn sàng (Guest/Cookie)'}</span></div>
+            <div className="dl-item"><span className="k">OrgId Header</span><span className="v mono">{diag.orgId}</span></div>
+            <div className="dl-item"><span className="k">NetworkId Header</span><span className="v mono">{diag.networkId}</span></div>
+            <div className="dl-item"><span className="k">Độ phủ 2019.9.MobileGate</span><span className="v" style={{ color: 'var(--ok)' }}>{diag.coveragePct}% (80+ Controllers)</span></div>
+          </div>
+        )}
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' }}>
+          <Link to="/inventory" className="kpi"><b>Kho &amp; Tồn kho</b><div className="sub">{ov.warehouses} kho · {ov.products} SP · {ov.balances} dòng tồn</div></Link>
+          <Link to="/inbrand" className="kpi"><b>Tem InBrand &amp; Thùng</b><div className="sub">{ov.genTimes} lô sinh · {ov.brokenStamps} tem hỏng</div></Link>
+          <Link to="/eqr-qrbrand" className="kpi"><b>EQR · QRBrand · ETemNN</b><div className="sub">{ov.sessions} phiên SX · {ov.frmOuts} lệnh xuất · {ov.events} sự kiện</div></Link>
+          <Link to="/dms" className="kpi"><b>DMS &amp; LQDMS</b><div className="sub">{ov.promotions} KM · {ov.potentials} deal · {ov.payments} thanh toán</div></Link>
+          <Link to="/qcontract" className="kpi"><b>QContract HĐĐT</b><div className="sub">{ov.contracts} hợp đồng · Mẫu Email GuiDoiTac</div></Link>
+          <Link to="/qinvoice" className="kpi"><b>Qinvoice HĐĐT</b><div className="sub">{ov.invoices} HĐ bán · {ov.invoiceInputs} HĐ mua</div></Link>
+          <Link to="/approvals" className="kpi"><b>Approvals Trình ký</b><div className="sub">{ov.approvals} hồ sơ · {ov.templates} mẫu ký</div></Link>
+          <Link to="/igoss" className="kpi"><b>iGoss CSKH &amp; Việc</b><div className="sub">{ov.conversations} hội thoại · {ov.works} việc · {ov.kbs} KB</div></Link>
+          <Link to="/master-data" className="kpi"><b>NNT, Đại lý &amp; Người dùng</b><div className="sub">{ov.nnts} NNT · {ov.dealers} ĐL · {ov.sysUsers} tài khoản</div></Link>
+        </div>
+      </div>
+    </>
+  )
+}

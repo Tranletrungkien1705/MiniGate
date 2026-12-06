@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { fmtDateTime, fmtMoney, mgPost } from '../api'
+import { api, fmtDateTime, fmtMoney, mgPost } from '../api'
 import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, paginateList } from '../components/UiKit'
 
 export function DmsPage() {
@@ -386,7 +386,15 @@ export function QContractPage() {
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const [showCreate, setShowCreate] = useState(false)
+  const [emailPreview, setEmailPreview] = useState(null)
   const [msg, setMsg] = useState(null)
+
+  const openPartnerEmail = async (contractCode) => {
+    try {
+      const res = await api.partnerEmailPreview(contractCode)
+      setEmailPreview(res.data)
+    } catch (ex) { setMsg({ ok: false, text: ex.message }) }
+  }
 
   const loadAll = async () => {
     try {
@@ -411,7 +419,7 @@ export function QContractPage() {
       <div className="toolbar">
         <div style={{ flex: 1 }}>
           <h1 style={{ margin: 0 }}>QContract — Hợp đồng điện tử, Kiểm duyệt &amp; Ký số</h1>
-          <div className="muted" style={{ fontSize: 12.5 }}>24 action POST QContractController</div>
+          <div className="muted" style={{ fontSize: 12.5 }}>24 action POST QContractController · port 1:1 GuiDoiTac.cshtml — Contract_Contract</div>
         </div>
         <button type="button" className="btn" onClick={() => setShowCreate(true)}>+ Lập hợp đồng mới</button>
       </div>
@@ -454,6 +462,7 @@ export function QContractPage() {
                     {(c.ContractStatus === 'PENDING' || c.ContractStatus === 'WAITCHECK' || c.ContractStatus === 'APPROVED') && (
                       <button type="button" className="btn xs primary" onClick={() => act('/QContract/WA_Contract_Sign', { ContractModel: { ContractCode: c.ContractCode, ContractFileVersion: 'v2' } }, `Đã ký số ${c.ContractCode}`)}>Ký số</button>
                     )}{' '}
+                    <button type="button" className="btn xs ghost" onClick={() => openPartnerEmail(c.ContractCode)}>Mẫu Email ĐT</button>{' '}
                     <button type="button" className="btn xs gray" onClick={() => act('/QContract/WA_Contract_SendMail', { contractCode: c.ContractCode }, `Đã gửi email thông báo ${c.ContractCode}`)}>Gửi mail</button>{' '}
                     {c.ContractStatus !== 'CANCEL' && c.ContractStatus !== 'SIGNED' && c.ContractStatus !== 'FINISHED' && (
                       <button type="button" className="btn xs danger" onClick={() => act('/QContract/WA_Contract_ContractParty_Cancel', { Contract_ContractParty: { ContractCode: c.ContractCode, PartyCode: 'PARTY_B', Remark: 'Hủy từ SPA' } }, `Đã hủy ${c.ContractCode}`)}>Hủy</button>
@@ -486,6 +495,29 @@ export function QContractPage() {
 
       {showCreate && (
         <ContractCreateModal onClose={() => setShowCreate(false)} onSaved={t => { setShowCreate(false); setMsg({ ok: true, text: t }); loadAll() }} />
+      )}
+
+      {emailPreview && (
+        <Modal title={`Mẫu Email gửi đối tác — ${emailPreview.contractNo || emailPreview.contractCode}`} size="wide" onClose={() => setEmailPreview(null)}>
+          <div className="muted" style={{ marginBottom: 10, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+            <span>Nguồn: <code>port 1:1 GuiDoiTac.cshtml — Contract_Contract</code></span>
+            <a href={`/EmailContent/GuiDoiTac?contractCode=${encodeURIComponent(emailPreview.contractCode)}`} target="_blank" rel="noreferrer" className="btn xs ghost">Mở trang Razor GuiDoiTac ↗</a>
+          </div>
+          <div className="dl">
+            <div className="dl-item"><span className="k">Đối tác nhận</span><span className="v">{emailPreview.customerName}</span></div>
+            <div className="dl-item"><span className="k">Email đối tác</span><span className="v">{emailPreview.partnerEmail || '—'}</span></div>
+            <div className="dl-item"><span className="k">Tiêu đề Email</span><span className="v">{emailPreview.subject}</span></div>
+          </div>
+          <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden', marginBottom: 14 }}
+            dangerouslySetInnerHTML={{ __html: emailPreview.htmlBody }} />
+          <div className="right" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            <button type="button" className="btn gray" onClick={() => setEmailPreview(null)}>Đóng</button>
+            <button type="button" className="btn primary" onClick={async () => {
+              await act('/QContract/WA_Contract_SendMail', { contractCode: emailPreview.contractCode }, `Đã gửi Email đối tác (${emailPreview.contractCode})`)
+              setEmailPreview(null)
+            }}>Gửi Email đối tác ngay</button>
+          </div>
+        </Modal>
       )}
     </>
   )
@@ -562,7 +594,15 @@ export function QinvoicePage() {
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const [showCreate, setShowCreate] = useState(false)
+  const [emailPreview, setEmailPreview] = useState(null)
   const [msg, setMsg] = useState(null)
+
+  const openPartnerEmail = async (contractCode) => {
+    try {
+      const res = await api.partnerEmailPreview(contractCode)
+      setEmailPreview(res.data)
+    } catch (ex) { setMsg({ ok: false, text: ex.message }) }
+  }
 
   const loadAll = async () => {
     try {
