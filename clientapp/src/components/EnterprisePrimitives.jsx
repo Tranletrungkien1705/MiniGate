@@ -43,6 +43,9 @@ export function Icon({ name, size = 16 }) {
     case 'building':  return <svg {...props}><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>
     case 'mail':      return <svg {...props}><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
     case 'globe':     return <svg {...props}><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+    case 'external':  return <svg {...props}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+    case 'chevron-left':  return <svg {...props}><polyline points="15 18 9 12 15 6"/></svg>
+    case 'chevron-right': return <svg {...props}><polyline points="9 18 15 12 9 6"/></svg>
     default:          return <svg {...props}><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>
   }
 }
@@ -177,7 +180,13 @@ export function CommandPalette({ open, onClose, items = [], onNavigate }) {
           {filtered.length === 0 && <div className="muted center" style={{ padding: 20 }}>Không có kết quả phù hợp.</div>}
           {filtered.map((it, idx) => (
             <button key={idx} type="button" className="cmd-item" onClick={() => { onNavigate(it.path); onClose() }}>
-              <span><b>{it.label}</b></span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
+                <Icon name={it.icon || 'dashboard'} size={15} />
+                <span>
+                  <b>{it.label}</b>
+                  <span className="muted mono" style={{ marginLeft: 8, fontSize: 11 }}>{it.path}</span>
+                </span>
+              </span>
               <span className="pill">{it.group || 'Phân hệ'}</span>
             </button>
           ))}

@@ -1,10 +1,12 @@
 /**
- * App.jsx — Khung ứng dụng SPA Enterprise cho idocNet API Gateway & Hub (MiniGate).
- * Bao gồm: Thanh điều hướng bên trái có Icon SVG, Tìm kiếm phân hệ, Topbar cố định kèm Breadcrumb động,
- * Hộp tìm nhanh toàn cục Ctrl+K (CommandPalette) và quản lý Tenant/Bearer Token.
+ * App.jsx — Khung ứng dụng SPA Enterprise 2-Level eCore+ cho idocNet API Gateway & Hub (MiniGate).
+ * Kiến trúc 2 tầng chuẩn eCore+:
+ * - Thanh đỉnh 56px (.ecore-topbar) màu Slate Enterprise (#1e293b) với 5 module cấp 1, nút Ctrl+K và link Portal.
+ * - Thanh bên trái nền trắng (.ecore-sidebar) có thể thu gọn, chỉ hiển thị màn hình con thuộc module đang chọn.
+ * - Subbar ngữ cảnh (.ecore-subbar) chứa Breadcrumb động, Tenant, Bearer Token và Swagger.
  */
 import React, { useEffect, useMemo, useState } from 'react'
-import { NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { api, getBearerToken, setBearerToken } from './api'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
 import { DashboardPage } from './pages/DashboardPage'
@@ -14,33 +16,41 @@ import { EqrTracePage, InBrandPage } from './pages/InBrandEqrPages'
 import { ApprovalsPage, DmsPage, QContractPage, QinvoicePage } from './pages/CommercePages'
 import { ApiHubPage, IgossPage, MasterDataPage } from './pages/CrmSystemPages'
 
-const NAV_GROUPS = [
+const MODULES = [
   {
-    group: 'Cổng API & Hạ tầng',
+    id: 'overview',
+    label: 'Tổng quan',
+    icon: 'dashboard',
     items: [
       { to: '/', label: 'Tổng quan & Fleet BI', tag: 'KPI', icon: 'dashboard', end: true },
+      { to: '/logs', label: 'Nhật ký lưu lượng', tag: 'Logs', icon: 'activity' }
+    ]
+  },
+  {
+    id: 'gateway',
+    label: 'Cổng kết nối & API',
+    icon: 'gateway',
+    items: [
       { to: '/routes', label: 'Tuyến định tuyến', tag: 'Routes', icon: 'gateway' },
       { to: '/clients', label: 'API Client & Hạn mức', tag: 'Keys', icon: 'key' },
-      { to: '/logs', label: 'Nhật ký lưu lượng', tag: 'Logs', icon: 'activity' },
       { to: '/playground', label: 'Thử nghiệm /gw', tag: 'Proxy', icon: 'terminal' },
-      { to: '/orgs', label: 'Tổ chức (Tenant)', tag: 'Orgs', icon: 'building' }
+      { to: '/api-hub', label: 'MobileGate API Hub', tag: '80+ Ctrl', icon: 'globe' }
     ]
   },
   {
-    group: 'Kho & Chuỗi cung ứng',
+    id: 'supply',
+    label: 'Kho & Tem truy xuất',
+    icon: 'warehouse',
     items: [
-      { to: '/inventory', label: 'Kho MobileGate', tag: '42 API', icon: 'warehouse' }
-    ]
-  },
-  {
-    group: 'Tem xác thực & Truy xuất',
-    items: [
+      { to: '/inventory', label: 'Kho MobileGate', tag: '42 API', icon: 'warehouse' },
       { to: '/inbrand', label: 'Tem InBrand & Thùng', tag: '44 API', icon: 'qr' },
       { to: '/eqr-qrbrand', label: 'EQR · QRBrand · ETemNN', tag: '104 API', icon: 'layers' }
     ]
   },
   {
-    group: 'Thương mại, HĐĐT & Trình ký',
+    id: 'commerce',
+    label: 'Thương mại & Hóa đơn',
+    icon: 'order',
     items: [
       { to: '/dms', label: 'DMS & LQDMS Bán hàng', tag: '108 API', icon: 'order' },
       { to: '/qcontract', label: 'QContract Hợp đồngĐT', tag: '24 API', icon: 'shield' },
@@ -49,32 +59,53 @@ const NAV_GROUPS = [
     ]
   },
   {
-    group: 'CSKH, Danh mục & Hệ thống',
+    id: 'admin',
+    label: 'Quản trị & Hệ thống',
+    icon: 'settings',
     items: [
       { to: '/igoss', label: 'iGoss CSKH & Công việc', tag: '53 API', icon: 'users' },
       { to: '/master-data', label: 'Danh mục & Tài khoản', tag: 'Mst/Sys', icon: 'settings' },
-      { to: '/api-hub', label: 'MobileGate API Hub', tag: '80+ Ctrl', icon: 'globe' }
+      { to: '/orgs', label: 'Tổ chức (Tenant)', tag: 'Orgs', icon: 'building' }
     ]
   }
 ]
 
+function matchItem(item, pathname) {
+  return item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(item.to + '/')
+}
+
 /**
- * Bố cục khung chính (Sidebar + Topbar + Breadcrumb + Command Palette + Nội dung).
+ * Bố cục khung chính 2 tầng eCore+ (Top Navbar + Light Collapsible Sub-Sidebar + Subbar + Workspace).
  * @param {{ orgName: string }} props
  */
 function ShellLayout({ orgName }) {
   const [navFilter, setNavFilter] = useState('')
-  const [collapsed, setCollapsed] = useState({})
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
   const [token, setToken] = useState(getBearerToken())
   const loc = useLocation()
   const navigate = useNavigate()
 
   const flatItems = useMemo(
-    () => NAV_GROUPS.flatMap(g => g.items.map(it => ({ ...it, group: g.group, path: it.to }))),
+    () => MODULES.flatMap(m => m.items.map(it => ({ ...it, group: m.label, moduleId: m.id, path: it.to }))),
     []
   )
-  const activeItem = flatItems.find(x => (x.end ? loc.pathname === x.to : loc.pathname.startsWith(x.to))) || flatItems[0]
+
+  const activeModule = useMemo(
+    () => MODULES.find(m => m.items.some(it => matchItem(it, loc.pathname))) || MODULES[0],
+    [loc.pathname]
+  )
+
+  const activeItem = useMemo(
+    () => flatItems.find(it => matchItem(it, loc.pathname)) || activeModule.items[0],
+    [flatItems, activeModule, loc.pathname]
+  )
+
+  const visibleSubItems = useMemo(() => {
+    const q = navFilter.trim().toLowerCase()
+    if (!q) return activeModule.items
+    return activeModule.items.filter(it => `${it.label} ${it.tag} ${it.to}`.toLowerCase().includes(q))
+  }, [activeModule, navFilter])
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -94,97 +125,151 @@ function ShellLayout({ orgName }) {
     setBearerToken(val)
   }
 
-  const toggleGroup = (grp) => {
-    setCollapsed(s => ({ ...s, [grp]: !s[grp] }))
+  const handleModuleSelect = (mod) => {
+    setNavFilter('')
+    const alreadyInMod = mod.items.some(it => matchItem(it, loc.pathname))
+    if (!alreadyInMod && mod.items[0]) {
+      navigate(mod.items[0].to)
+    }
   }
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="sidebar-brand">
-          <div className="brand-mark">MG</div>
-          <div className="brand-info">
-            <div className="brand-title">idocNet API Gateway &amp; Hub</div>
-            <div className="brand-sub">Slate Gateway · MobileGate 1:1</div>
+    <div className="ecore-shell">
+      <header className="ecore-topbar">
+        <Link to="/" className="ecore-brand">
+          <div className="ecore-brand-mark">MG</div>
+          <div>
+            <div className="ecore-brand-name">MiniGate</div>
+            <div className="ecore-brand-sub">Enterprise API Gateway</div>
           </div>
-        </div>
+        </Link>
 
-        <div className="sidebar-search">
-          <input
-            value={navFilter}
-            onChange={e => setNavFilter(e.target.value)}
-            placeholder="Lọc phân hệ, chức năng..."
-            aria-label="Lọc phân hệ"
-          />
-        </div>
-
-        <nav className="sidebar-nav">
-          {NAV_GROUPS.map(g => {
-            const visible = g.items.filter(it => !navFilter.trim() || `${g.group} ${it.label} ${it.tag}`.toLowerCase().includes(navFilter.trim().toLowerCase()))
-            if (visible.length === 0) return null
-            const isCollapsed = !!collapsed[g.group] && !navFilter.trim()
+        <nav className="ecore-top-tabs" aria-label="Phân hệ chính">
+          {MODULES.map(mod => {
+            const isActive = mod.id === activeModule.id
             return (
-              <div className="nav-group" key={g.group}>
-                <button type="button" className="nav-group-btn" onClick={() => toggleGroup(g.group)}>
-                  <span>{g.group}</span>
-                  <span>{isCollapsed ? '+' : '−'}</span>
-                </button>
-                {!isCollapsed && visible.map(it => (
-                  <NavLink key={it.to} to={it.to} end={it.end} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                    <Icon name={it.icon} size={15} />
-                    <span>{it.label}</span>
-                    <span className="nav-badge">{it.tag}</span>
-                  </NavLink>
-                ))}
-              </div>
+              <button
+                key={mod.id}
+                type="button"
+                className={`ecore-top-tab ${isActive ? 'active' : ''}`}
+                onClick={() => handleModuleSelect(mod)}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                <Icon name={mod.icon} size={15} />
+                <span>{mod.label}</span>
+              </button>
             )
           })}
         </nav>
 
-        <div className="sidebar-footer">
-          <span>MiniGate Enterprise v2.0</span>
-          <span className="mono" style={{ fontSize: 10.5, color: '#60a5fa' }}>100% 1:1</span>
+        <div className="ecore-top-right">
+          <button
+            type="button"
+            className="ecore-top-btn"
+            onClick={() => setCmdOpen(true)}
+            title="Tìm nhanh chức năng (Ctrl+K)"
+          >
+            <Icon name="search" size={14} />
+            <span>Tìm nhanh</span>
+            <span className="ecore-kbd">Ctrl+K</span>
+          </button>
+          <a
+            href="https://minisso.onrender.com/portal"
+            target="_blank"
+            rel="noreferrer"
+            className="ecore-top-btn"
+            title="Mở MiniSSO Portal"
+          >
+            <span>Portal</span>
+            <Icon name="external" size={13} />
+          </a>
         </div>
-      </aside>
+      </header>
 
-      <div className="main-area">
-        <header className="topbar">
-          <div className="topbar-left">
-            <div className="breadcrumb">
-              <span>idocNet API Gateway</span>
-              <span>›</span>
-              <span>{activeItem?.group || 'Hệ thống'}</span>
-              <span>›</span>
-              <strong>{activeItem?.label || 'MiniGate'}</strong>
-            </div>
-          </div>
-
-          <div className="topbar-right">
-            <button type="button" className="cmd-trigger" onClick={() => setCmdOpen(true)} title="Tìm nhanh chức năng (Ctrl+K)">
-              <Icon name="search" size={14} />
-              <span>Tìm nhanh...</span>
-              <span className="kbd">Ctrl+K</span>
+      <div className="ecore-body">
+        <aside className={`ecore-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} aria-label="Menu phân hệ con">
+          <div className="ecore-sidebar-head">
+            <span className="ecore-sidebar-title" title={activeModule.label}>{activeModule.label}</span>
+            <button
+              type="button"
+              className="ecore-collapse-btn"
+              onClick={() => setSidebarCollapsed(v => !v)}
+              title={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+              aria-label={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+            >
+              <Icon name={sidebarCollapsed ? 'chevron-right' : 'chevron-left'} size={15} />
             </button>
-            <div className="topbar-pill" title="Tenant đang hoạt động">
-              <span className="muted">Tenant:</span>
-              <b>{orgName || 'Demo Gate'}</b>
-            </div>
-            <div className="topbar-pill" style={{ padding: '2px 8px' }}>
-              <span className="muted">Token:</span>
-              <input
-                value={token}
-                onChange={e => onTokenChange(e.target.value)}
-                style={{ width: 165, border: 'none', padding: '3px 4px', background: 'transparent', fontSize: 12, boxShadow: 'none' }}
-                title="Authorization Bearer token dùng cho MobileGate API"
-              />
-            </div>
-            <a href="/swagger" target="_blank" rel="noreferrer" className="btn xs ghost">Swagger</a>
           </div>
-        </header>
 
-        <main className="content-body">
-          <Outlet />
-        </main>
+          <div className="ecore-sidebar-search">
+            <input
+              value={navFilter}
+              onChange={e => setNavFilter(e.target.value)}
+              placeholder={`Lọc trong ${activeModule.label}...`}
+              aria-label="Lọc chức năng con"
+            />
+          </div>
+
+          <nav className="ecore-subnav">
+            {visibleSubItems.map(it => (
+              <NavLink
+                key={it.to}
+                to={it.to}
+                end={it.end}
+                title={it.label}
+                className={({ isActive }) => `ecore-sublink ${isActive ? 'active' : ''}`}
+              >
+                <Icon name={it.icon} size={15} />
+                <span>{it.label}</span>
+                {it.tag && <span className="ecore-sub-badge">{it.tag}</span>}
+              </NavLink>
+            ))}
+            {visibleSubItems.length === 0 && (
+              <div className="muted" style={{ padding: '12px 10px', fontSize: 12 }}>
+                Không tìm thấy mục khớp. Nhấn <code>Ctrl+K</code> để tìm toàn hệ thống.
+              </div>
+            )}
+          </nav>
+
+          <div className="ecore-sidebar-foot">
+            <span>MiniGate v2.0</span>
+            <span className="mono" style={{ fontSize: 10.5, color: 'var(--brand)' }}>100% 1:1</span>
+          </div>
+        </aside>
+
+        <div className="ecore-main">
+          <div className="ecore-subbar">
+            <div className="breadcrumb">
+              <span>MiniGate</span>
+              <span>›</span>
+              <span>{activeModule.label}</span>
+              <span>›</span>
+              <strong>{activeItem?.label || 'Tổng quan'}</strong>
+            </div>
+
+            <div className="subbar-right">
+              <div className="topbar-pill" title="Tenant đang hoạt động">
+                <span className="muted">Tenant:</span>
+                <b>{orgName || 'Demo Gate'}</b>
+              </div>
+              <div className="topbar-pill" style={{ padding: '2px 8px' }}>
+                <span className="muted">Token:</span>
+                <input
+                  value={token}
+                  onChange={e => onTokenChange(e.target.value)}
+                  style={{ width: 155, border: 'none', padding: '3px 4px', background: 'transparent', fontSize: 12, boxShadow: 'none' }}
+                  title="Authorization Bearer token dùng cho MobileGate API"
+                  aria-label="Authorization Bearer token"
+                />
+              </div>
+              <a href="/swagger" target="_blank" rel="noreferrer" className="btn xs ghost">Swagger</a>
+            </div>
+          </div>
+
+          <main className="content-body">
+            <Outlet />
+          </main>
+        </div>
       </div>
 
       <CommandPalette

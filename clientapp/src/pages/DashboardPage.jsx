@@ -101,24 +101,26 @@ export function DashboardPage() {
 
   return (
     <>
-      <div className="toolbar">
-        <div style={{ flex: 1 }}>
-          <h1 style={{ margin: 0 }}>
-            Trung tâm điều hành API Gateway &amp; Fleet BI
-            {cache && <span className="pill" style={{ marginLeft: 8, verticalAlign: 'middle' }}>cache: {cache}</span>}
-          </h1>
-          <div className="muted">
-            Giám sát lưu lượng cổng <code>/gw/*</code>, sức khỏe dịch vụ Render &amp; 100% phân hệ 2019.9.MobileGate
-            <span className="pill" style={{ marginLeft: 8 }}>port 1:1 Home/Index.cshtml — MobileGate</span>
+      <div className="card" style={{ marginBottom: 18 }}>
+        <div className="toolbar" style={{ marginBottom: 0 }}>
+          <div style={{ flex: 1 }}>
+            <h1 style={{ margin: 0, fontSize: 21 }}>
+              Trung tâm điều hành API Gateway &amp; Fleet BI
+              {cache && <span className="pill" style={{ marginLeft: 8, verticalAlign: 'middle' }}>cache: {cache}</span>}
+            </h1>
+            <div className="muted" style={{ marginTop: 4 }}>
+              Giám sát lưu lượng cổng <code>/gw/*</code>, sức khỏe dịch vụ Render &amp; 100% phân hệ 2019.9.MobileGate
+              <span className="pill" style={{ marginLeft: 8 }}>port 1:1 Home/Index.cshtml — MobileGate</span>
+            </div>
           </div>
+          <select value={days} onChange={e => setDays(Number(e.target.value))} style={{ width: 145 }}>
+            <option value={1}>1 ngày qua</option>
+            <option value={7}>7 ngày qua</option>
+            <option value={30}>30 ngày qua</option>
+            <option value={90}>90 ngày qua</option>
+          </select>
+          <button type="button" className="btn sm ghost" onClick={() => loadAll(days)}>Làm mới</button>
         </div>
-        <select value={days} onChange={e => setDays(Number(e.target.value))} style={{ width: 150 }}>
-          <option value={1}>1 ngày qua</option>
-          <option value={7}>7 ngày qua</option>
-          <option value={30}>30 ngày qua</option>
-          <option value={90}>90 ngày qua</option>
-        </select>
-        <button type="button" className="btn sm ghost" onClick={() => loadAll(days)}>Làm mới</button>
       </div>
 
       {/* Executive KPI Cards */}
@@ -259,45 +261,56 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* Live Fleet Route Health Grid */}
+      {/* Live Fleet Route Health Table & Cards */}
       <div className="card" style={{ marginTop: 18 }}>
         <div className="card-header">
           <div>
             <h2 className="card-title">Lưới sức khỏe tuyến Fleet Live (Active Routes)</h2>
-            <div className="muted">Hiển thị trạng thái định tuyến tới các dịch vụ Render trong hệ sinh thái idocNet</div>
+            <div className="muted">Hiển thị trạng thái định tuyến tới các dịch vụ trong hệ sinh thái idocNet</div>
           </div>
           <div className="row" style={{ flex: 'none' }}>
             <Link to="/playground" className="btn sm primary">Thử nghiệm /gw</Link>
             <Link to="/routes" className="btn sm ghost">Quản lý tất cả ({routes.length})</Link>
           </div>
         </div>
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(275px, 1fr))', gap: 12 }}>
-          {routes.filter(r => r.isActive).slice(0, 12).map(r => {
-            const stat = routeStatMap.get(r.name)
-            return (
-              <div key={r.id} style={{
-                border: '1px solid var(--border)', borderRadius: 10, padding: '12px 14px',
-                background: 'var(--surface-subtle)', display: 'flex', flexDirection: 'column', gap: 6
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <strong style={{ fontSize: 13 }}>{r.name}</strong>
-                  <Badge text={stat && stat.errors > 0 ? 'Degraded' : 'Healthy'} css={stat && stat.errors > 0 ? 'warning' : 'success'} />
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12 }}>
-                  <code>/gw/{r.prefix}</code>
-                  <span className="muted">{r.requireAuth ? 'Auth: Key' : 'Public'} · {r.timeoutSeconds}s</span>
-                </div>
-                <div className="muted" style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={r.upstreamBaseUrl}>
-                  {r.upstreamBaseUrl}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11.5, paddingTop: 4, borderTop: '1px solid var(--border)' }}>
-                  <span>Lưu lượng: <b className="tnum">{stat?.count ?? 0}</b> req</span>
-                  <span>Trễ TB: <b className="tnum">{stat?.avgLatencyMs ?? 0}</b> ms</span>
-                  <span>{stat?.lastAt ? fmtDateTime(stat.lastAt) : 'Sẵn sàng'}</span>
-                </div>
-              </div>
-            )
-          })}
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tuyến dịch vụ</th>
+                <th>Prefix</th>
+                <th>Upstream Base URL</th>
+                <th>Xác thực / Timeout</th>
+                <th className="right">Lưu lượng</th>
+                <th className="right">Trễ TB</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              {routes.filter(r => r.isActive).slice(0, 12).map(r => {
+                const stat = routeStatMap.get(r.name)
+                return (
+                  <tr key={r.id}>
+                    <td style={{ fontWeight: 600 }}>{r.name}</td>
+                    <td><code>/gw/{r.prefix}</code></td>
+                    <td className="muted mono" style={{ fontSize: 12, maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.upstreamBaseUrl}>
+                      {r.upstreamBaseUrl}
+                    </td>
+                    <td>
+                      {r.requireAuth ? <Badge text="X-Api-Key" css="warning" /> : <Badge text="Public" css="secondary" />}{' '}
+                      <span className="muted tnum" style={{ marginLeft: 4 }}>{r.timeoutSeconds}s</span>
+                    </td>
+                    <td className="right tnum"><b>{stat?.count ?? 0}</b> req</td>
+                    <td className="right tnum">{stat?.avgLatencyMs ?? 0} ms</td>
+                    <td><Badge text={stat && stat.errors > 0 ? 'Degraded' : 'Healthy'} css={stat && stat.errors > 0 ? 'warning' : 'success'} /></td>
+                  </tr>
+                )
+              })}
+              {routes.filter(r => r.isActive).length === 0 && (
+                <tr><td colSpan={7} className="muted">Chưa có tuyến nào đang bật.</td></tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
