@@ -662,6 +662,7 @@ export function QContractPage() {
           <h1 style={{ margin: 0 }}>QContract — Hợp đồng điện tử, Kiểm duyệt &amp; Ký số</h1>
           <div className="muted" style={{ fontSize: 12.5 }}>Quản lý vòng đời hợp đồng điện tử, kiểm duyệt nội dung, ký số đối tác và lịch sử gửi thông báo</div>
         </div>
+        <a href="/screens/email_guidoitac.html" target="_blank" rel="noreferrer" className="btn ghost">Mẫu Email GuiDoiTac (1:1)</a>
         <button type="button" className="btn" onClick={() => setShowCreate(true)}>+ Lập hợp đồng mới</button>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
@@ -757,8 +758,11 @@ export function QContractPage() {
       {emailPreview && (
         <Modal title={`Mẫu Email gửi đối tác — ${emailPreview.contractNo || emailPreview.contractCode}`} size="wide" onClose={() => setEmailPreview(null)}>
           <div className="muted" style={{ marginBottom: 10, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-            <span>Xem trước nội dung email hướng dẫn nhận và ký hợp đồng gửi đối tác</span>
-            <a href={`/EmailContent/GuiDoiTac?contractCode=${encodeURIComponent(emailPreview.contractCode)}`} target="_blank" rel="noreferrer" className="btn xs ghost">Mở bản in độc lập ↗</a>
+            <span>Xem trước nội dung email hướng dẫn nhận và ký hợp đồng gửi đối tác (port 1:1 GuiDoiTac.cshtml)</span>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <a href={`/screens/email_guidoitac.html?contractCode=${encodeURIComponent(emailPreview.contractCode)}`} target="_blank" rel="noreferrer" className="btn xs ghost">Mở màn hình GuiDoiTac 1:1 ↗</a>
+              <a href={`/EmailContent/GuiDoiTac?contractCode=${encodeURIComponent(emailPreview.contractCode)}`} target="_blank" rel="noreferrer" className="btn xs ghost">Mở bản Razor 1:1 ↗</a>
+            </div>
           </div>
           <div className="dl">
             <div className="dl-item"><span className="k">Đối tác nhận</span><span className="v">{emailPreview.customerName}</span></div>

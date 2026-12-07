@@ -101,17 +101,21 @@ export function DashboardPage() {
 
   return (
     <>
-      <div className="card" style={{ marginBottom: 18 }}>
+      {/* port 1:1 Index.cshtml — Home/Index.cshtml (2019.9.MobileGate) */}
+      <div class="card" style={{ marginBottom: 18 }}>
         <div className="toolbar" style={{ marginBottom: 0 }}>
           <div style={{ flex: 1 }}>
             <h1 style={{ margin: 0, fontSize: 21 }}>
               Trung tâm điều hành API Gateway &amp; Fleet BI
               {cache && <span className="pill" style={{ marginLeft: 8, verticalAlign: 'middle' }}>cache: {cache}</span>}
+              <span className="pill" style={{ marginLeft: 8, verticalAlign: 'middle' }}>port 1:1 Index.cshtml</span>
             </h1>
             <div className="muted" style={{ marginTop: 4 }}>
               Giám sát lưu lượng cổng <code>/gw/*</code>, sức khỏe dịch vụ và toàn bộ các phân hệ nghiệp vụ hợp nhất
             </div>
           </div>
+          <a href="/screens/email_guidoitac.html" className="btn ghost sm">Mẫu Email GuiDoiTac (1:1)</a>
+          <a href="/screens/index.html" className="btn ghost sm">Portal Index (1:1)</a>
           <select value={days} onChange={e => setDays(Number(e.target.value))} style={{ width: 145 }}>
             <option value={1}>1 ngày qua</option>
             <option value={7}>7 ngày qua</option>
