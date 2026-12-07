@@ -11,8 +11,9 @@ namespace MiniGate.Controllers;
 /// </summary>
 public class HomeController : Controller
 {
-    /// <summary>Chuyển hướng tới SPA React (admin) ở "/". Proxy /gw/{**path} giữ nguyên.</summary>
-    public IActionResult Index() => Redirect("/index.html");
+    /// <summary>Phục vụ trực tiếp SPA React (admin) tại "/" (HTTP 200, không redirect /index.html). Proxy /gw/{**path} giữ nguyên.</summary>
+    public IActionResult Index([FromServices] IWebHostEnvironment env)
+        => PhysicalFile(Path.Combine(env.WebRootPath, "index.html"), "text/html; charset=utf-8");
 }
 
 /// <summary>
