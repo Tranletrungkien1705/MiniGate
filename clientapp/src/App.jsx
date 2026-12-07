@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { api, getBearerToken, setBearerToken } from './api'
+import { api, downloadExportFile, getBearerToken, setBearerToken } from './api'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
 import { DashboardPage } from './pages/DashboardPage'
 import { ClientsPage, LogsPage, OrgsPage, PlaygroundPage, RoutesPage } from './pages/GatewayPages'
@@ -82,6 +82,7 @@ function ShellLayout({ orgName }) {
   const [navFilter, setNavFilter] = useState('')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
+  const [exporting, setExporting] = useState('')
   const [token, setToken] = useState(getBearerToken())
   const loc = useLocation()
   const navigate = useNavigate()
@@ -125,6 +126,22 @@ function ShellLayout({ orgName }) {
     setBearerToken(val)
   }
 
+  const handleExport = async (type) => {
+    if (exporting) return
+    setExporting(type)
+    try {
+      if (type === 'xlsx') {
+        await downloadExportFile('gateway.xlsx', 'minigate-gateway.xlsx')
+      } else {
+        await downloadExportFile('gateway.pdf', 'minigate-gateway-report.pdf')
+      }
+    } catch (err) {
+      alert(err?.message || 'Không thể xuất báo cáo')
+    } finally {
+      setExporting('')
+    }
+  }
+
   const handleModuleSelect = (mod) => {
     setNavFilter('')
     const alreadyInMod = mod.items.some(it => matchItem(it, loc.pathname))
@@ -163,6 +180,26 @@ function ShellLayout({ orgName }) {
         </nav>
 
         <div className="ecore-top-right">
+          <button
+            type="button"
+            className="ecore-top-btn"
+            style={{ background: '#0f766e', borderColor: '#14b8a6' }}
+            disabled={!!exporting}
+            onClick={() => handleExport('xlsx')}
+            title="Xuất báo cáo Gateway & Fleet Health ra Excel (.xlsx)"
+          >
+            <span>{exporting === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}</span>
+          </button>
+          <button
+            type="button"
+            className="ecore-top-btn"
+            style={{ background: '#0369a1', borderColor: '#38bdf8' }}
+            disabled={!!exporting}
+            onClick={() => handleExport('pdf')}
+            title="In / Tải báo cáo Hạ tầng API Gateway (PDF)"
+          >
+            <span>{exporting === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}</span>
+          </button>
           <button
             type="button"
             className="ecore-top-btn"

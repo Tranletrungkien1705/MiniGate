@@ -20,6 +20,7 @@ builder.Services.AddDbContext<AppDbContext>(o =>
 });
 builder.Services.AddScoped<ITenantContext, TenantContext>();
 builder.Services.AddScoped<IGateAdminService, GateAdminService>();
+builder.Services.AddScoped<IGatewayExportService, GatewayExportService>();
 builder.Services.AddScoped<IContractEmailTemplateService, ContractEmailTemplateService>();
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<RateLimiter>();

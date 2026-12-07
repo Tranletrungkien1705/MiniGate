@@ -63,6 +63,20 @@ export const api = {
   qrBrandSummary: () => reqJson(`${V1_BASE}/qrbrand/summary`)
 }
 
+export async function downloadExportFile(endpoint, fallbackName) {
+  const res = await fetch(`${V1_BASE}/export/${endpoint}`, { credentials: 'same-origin' })
+  if (!res.ok) throw new Error(`Xuất file thất bại (${res.status})`)
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fallbackName
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 // Gọi trực tiếp các action POST MobileGate chuẩn /{Controller}/{Action}
 export async function mgPost(url, payload = {}, customToken) {
   const token = (customToken || activeBearerToken || '').trim()
