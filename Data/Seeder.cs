@@ -2606,6 +2606,7 @@ public static class Seeder
         var globalAdmins = new (string Email, string FullName, string Phone, string InosId, string PwdHash)[]
         {
             ("kientlt59@mmail.com", "Kien Admin", "0901000011", "INOS-ADM-KIENTLT59", "PBKDF2$yJnT8KxnD7lhdZfjPjktzA==.Jz1tOPDVEgtaj4yG6ffq5EphiJoD5jVcey1wlDQ5m4Y="),
+            ("kientlt59@gmail.com", "Kien Admin", "0901000014", "INOS-ADM-KIENTLT59-GMAIL", "PBKDF2$yJnT8KxnD7lhdZfjPjktzA==.Jz1tOPDVEgtaj4yG6ffq5EphiJoD5jVcey1wlDQ5m4Y="),
             ("tltkien1705@gmail.com", "Kien TLT Admin", "0901000012", "INOS-ADM-TLTKIEN1705", "PBKDF2$NUaQafVntZoXc4eC4daGdQ==.bO9b3ZXS/pTqyn8nWAc/l04/OTjGk8AAmomCEC6CHTU="),
             ("vun75584@gmail.com", "Vu Admin", "0901000013", "INOS-ADM-VUN75584", "PBKDF2$Vnok6wp2Yx7vHL6e1e0azA==.CrwiOUUdYiBQzvU44NhJuPyXQ9s7sqU9P5GhHweWIXs=")
         };
