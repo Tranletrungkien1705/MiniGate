@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% InvoiceTempGroupController.cs (8 POST actions) — Nhóm mẫu hóa đơn &amp; trường động (Invoice_TempGroup / RptSv_Invoice_TempGroup).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/InvoiceTempGroupController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/InvoiceTempGroupController.cs
 /// </summary>
 public class InvoiceTempGroupController : MgApiControllerBase
 {
@@ -18,20 +18,6 @@ public class InvoiceTempGroupController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/InvoiceTempGroup)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q)
-    {
-        var qry = Db.InvoiceTempGroups.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.InvoiceTGroupCode, kw) || EF.Functions.Like(x.InvoiceTGroupName, kw) || EF.Functions.Like(x.MST, kw));
-        }
-        ViewBag.Q = q ?? "";
-        ViewBag.Groups = await qry.OrderBy(x => x.InvoiceTGroupCode).Take(100).ToListAsync();
-        ViewBag.Fields = await Db.InvoiceTempGroupFields.AsNoTracking().OrderBy(x => x.InvoiceTGroupCode).Take(100).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1-4. WA_Invoice_TempGroup_Get / Create / Update / Delete
@@ -68,10 +54,10 @@ public class InvoiceTempGroupController : MgApiControllerBase
         catch (Exception ex) { return ServiceError(ex, new MgRT_Invoice_TempGroup(), CtrlName, actionName, tid); }
     }
 
-    [HttpPost] public Task<IActionResult> WA_Invoice_TempGroup_Create(MgRQ_Invoice_TempGroup? rq) => CreateCoreAsync(rq, nameof(WA_Invoice_TempGroup_Create), MgErr.Invoice_TempGroup_Create);
-    [HttpPost] public Task<IActionResult> WA_RptSv_Invoice_TempGroup_Create(MgRQ_Invoice_TempGroup? rq) => CreateCoreAsync(rq, nameof(WA_RptSv_Invoice_TempGroup_Create), MgErr.RptSv_Invoice_TempGroup_Create);
+    [HttpPost] public Task<IActionResult> WA_Invoice_TempGroup_Create(MgRQ_Invoice_TempGroup? rq) => CreatGatewayCoreAsync(rq, nameof(WA_Invoice_TempGroup_Create), MgErr.Invoice_TempGroup_Create);
+    [HttpPost] public Task<IActionResult> WA_RptSv_Invoice_TempGroup_Create(MgRQ_Invoice_TempGroup? rq) => CreatGatewayCoreAsync(rq, nameof(WA_RptSv_Invoice_TempGroup_Create), MgErr.RptSv_Invoice_TempGroup_Create);
 
-    private async Task<IActionResult> CreateCoreAsync(MgRQ_Invoice_TempGroup? bound, string actionName, string errCode)
+    private async Task<IActionResult> CreatGatewayCoreAsync(MgRQ_Invoice_TempGroup? bound, string actionName, string errCode)
     {
         var rq = await ReadRequestOrBoundAsync(bound);
         var (_, netId, _, _) = ExtractHeaders();
@@ -119,10 +105,10 @@ public class InvoiceTempGroupController : MgApiControllerBase
         catch (Exception ex) { return ServiceError(ex, new MgRT_Invoice_TempGroup(), CtrlName, actionName, tid); }
     }
 
-    [HttpPost] public Task<IActionResult> WA_Invoice_TempGroup_Update(MgRQ_Invoice_TempGroup? rq) => UpdateCoreAsync(rq, nameof(WA_Invoice_TempGroup_Update), MgErr.Invoice_TempGroup_Update);
-    [HttpPost] public Task<IActionResult> WA_RptSv_Invoice_TempGroup_Update(MgRQ_Invoice_TempGroup? rq) => UpdateCoreAsync(rq, nameof(WA_RptSv_Invoice_TempGroup_Update), MgErr.RptSv_Invoice_TempGroup_Update);
+    [HttpPost] public Task<IActionResult> WA_Invoice_TempGroup_Update(MgRQ_Invoice_TempGroup? rq) => UpdatGatewayCoreAsync(rq, nameof(WA_Invoice_TempGroup_Update), MgErr.Invoice_TempGroup_Update);
+    [HttpPost] public Task<IActionResult> WA_RptSv_Invoice_TempGroup_Update(MgRQ_Invoice_TempGroup? rq) => UpdatGatewayCoreAsync(rq, nameof(WA_RptSv_Invoice_TempGroup_Update), MgErr.RptSv_Invoice_TempGroup_Update);
 
-    private async Task<IActionResult> UpdateCoreAsync(MgRQ_Invoice_TempGroup? bound, string actionName, string errCode)
+    private async Task<IActionResult> UpdatGatewayCoreAsync(MgRQ_Invoice_TempGroup? bound, string actionName, string errCode)
     {
         var rq = await ReadRequestOrBoundAsync(bound);
         var (_, netId, _, _) = ExtractHeaders();
@@ -174,10 +160,10 @@ public class InvoiceTempGroupController : MgApiControllerBase
         catch (Exception ex) { return ServiceError(ex, new MgRT_Invoice_TempGroup(), CtrlName, actionName, tid); }
     }
 
-    [HttpPost] public Task<IActionResult> WA_Invoice_TempGroup_Delete(MgRQ_Invoice_TempGroup? rq) => DeleteCoreAsync(rq, nameof(WA_Invoice_TempGroup_Delete), MgErr.Invoice_TempGroup_Delete);
-    [HttpPost] public Task<IActionResult> WA_RptSv_Invoice_TempGroup_Delete(MgRQ_Invoice_TempGroup? rq) => DeleteCoreAsync(rq, nameof(WA_RptSv_Invoice_TempGroup_Delete), MgErr.RptSv_Invoice_TempGroup_Delete);
+    [HttpPost] public Task<IActionResult> WA_Invoice_TempGroup_Delete(MgRQ_Invoice_TempGroup? rq) => DeletGatewayCoreAsync(rq, nameof(WA_Invoice_TempGroup_Delete), MgErr.Invoice_TempGroup_Delete);
+    [HttpPost] public Task<IActionResult> WA_RptSv_Invoice_TempGroup_Delete(MgRQ_Invoice_TempGroup? rq) => DeletGatewayCoreAsync(rq, nameof(WA_RptSv_Invoice_TempGroup_Delete), MgErr.RptSv_Invoice_TempGroup_Delete);
 
-    private async Task<IActionResult> DeleteCoreAsync(MgRQ_Invoice_TempGroup? bound, string actionName, string errCode)
+    private async Task<IActionResult> DeletGatewayCoreAsync(MgRQ_Invoice_TempGroup? bound, string actionName, string errCode)
     {
         var rq = await ReadRequestOrBoundAsync(bound);
         var tid = GetNextTId();

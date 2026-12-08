@@ -8,7 +8,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% QContractController.cs (24 POST actions) — Hợp đồng điện tử, Kiểm duyệt, Ký số ESign, Gửi mail &amp; Dashboard.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/QContractController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/QContractController.cs
 /// </summary>
 public class QContractController : MgApiControllerBase
 {
@@ -28,27 +28,6 @@ public class QContractController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/QContract)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? contractStatus)
-    {
-        var qry = Db.ContractContracts.AsNoTracking().Where(x => x.FlagActive == "1");
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.ContractCode, kw) || EF.Functions.Like(x.ContractNo, kw) || EF.Functions.Like(x.ContractName, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(contractStatus))
-            qry = qry.Where(x => x.ContractStatus == contractStatus.Trim());
-
-        var contracts = await qry.OrderByDescending(x => x.Id).Take(100).ToListAsync();
-        ViewBag.Q = q ?? "";
-        ViewBag.ContractStatus = contractStatus ?? "";
-        ViewBag.Contracts = contracts;
-        ViewBag.ContractTypes = await Db.MstContractTypes.AsNoTracking().OrderBy(x => x.ContractType).ToListAsync();
-        ViewBag.Currencies = await Db.MstCurrencyExes.AsNoTracking().OrderBy(x => x.CurrencyCode).ToListAsync();
-        ViewBag.SendHists = await Db.ContractSendHists.AsNoTracking().OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1–3, 8–9. Contract Get / Save / GetWithoutLogin (public) / GetByLogin / Mst_ContractType_Get

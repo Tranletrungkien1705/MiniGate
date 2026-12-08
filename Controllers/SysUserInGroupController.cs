@@ -7,46 +7,13 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 SysUserInGroupController.cs (class Sys_UserInGroupController, 1 POST action) — Thành viên Nhóm người dùng (Sys_UserInGroup).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/SysUserInGroupController.cs &amp; System.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SysUserInGroupController.cs &amp; System.cs
 /// </summary>
 public class SysUserInGroupController : MgApiControllerBase
 {
     private const string CtrlName = "SysUserInGroup";
 
     public SysUserInGroupController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
-
-    [HttpGet("/SysUserInGroup")]
-    [HttpGet("/Sys_UserInGroup")]
-    public async Task<IActionResult> Index(string? q, string? groupCode, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.SysUserInGroups.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(groupCode))
-            qry = qry.Where(x => x.GroupCode == groupCode.Trim());
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.GroupCode, kw)
-                              || EF.Functions.Like(x.UserCode, kw)
-                              || EF.Functions.Like(x.su_UserName, kw));
-        }
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.GroupCode = groupCode ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderBy(x => x.GroupCode).ThenBy(x => x.UserCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        ViewBag.Groups = await Db.SysGroups.AsNoTracking().OrderBy(x => x.GroupCode).ToListAsync();
-        ViewBag.Users = await Db.SysUserAccounts.AsNoTracking().Where(x => x.FlagActive == "1").OrderBy(x => x.UserCode).ToListAsync();
-        return View();
-    }
 
     [HttpPost("/SysUserInGroup/WA_Sys_UserInGroup_Save")]
     [HttpPost("/Sys_UserInGroup/WA_Sys_UserInGroup_Save")]

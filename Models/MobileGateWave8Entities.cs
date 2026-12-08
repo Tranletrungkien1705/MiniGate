@@ -5,7 +5,7 @@ namespace MiniGate.Models;
 // ============================================================================
 // WAVE 8 ENTITIES: MstDepartment, MstDealer, MstNNTType, MstCustomerNNT, MstCustomerNNTType
 // (MstProvince, MstDistrict, MstGovTaxID dùng chung từ MobileGateWave6Entities.cs)
-// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Common\Models
+// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Common\Models
 // ============================================================================
 
 #region CỤM 32: MstDepartmentController.cs — Danh mục Phòng ban / Bộ phận

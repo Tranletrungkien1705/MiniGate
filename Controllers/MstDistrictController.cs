@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstDistrictController.cs (8 POST actions: Core + RptSv) — Danh mục Quận/Huyện (Mst_District).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MstDistrictController.cs &amp; Master.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstDistrictController.cs &amp; Master.cs
 /// </summary>
 public class MstDistrictController : MgApiControllerBase
 {
@@ -15,40 +15,6 @@ public class MstDistrictController : MgApiControllerBase
 
     public MstDistrictController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? provinceCode, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MstDistricts.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.DistrictCode, kw)
-                              || EF.Functions.Like(x.DistrictName, kw)
-                              || EF.Functions.Like(x.ProvinceCode, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(provinceCode))
-            qry = qry.Where(x => x.ProvinceCode == provinceCode.Trim());
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.ProvinceCode = provinceCode ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Provinces = await Db.MstProvinces.AsNoTracking().OrderBy(x => x.ProvinceCode).ToListAsync();
-        ViewBag.Items = await qry.OrderBy(x => x.ProvinceCode).ThenBy(x => x.DistrictCode)
-            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public Task<IActionResult> WA_Mst_District_Get(MgRQ_Mst_District? objRQ_Mst_District)

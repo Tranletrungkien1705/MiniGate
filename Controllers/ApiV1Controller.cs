@@ -44,6 +44,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
             Id = r.Id, Name = r.Name ?? r.Prefix, Prefix = r.Prefix.Trim(), UpstreamBaseUrl = r.UpstreamBaseUrl.Trim(),
             RequireAuth = r.RequireAuth, TimeoutSeconds = r.TimeoutSeconds <= 0 ? 30 : r.TimeoutSeconds, IsActive = true
         });
+        await cache.RemoveByPrefixAsync("gate:");
         return Ok(new { id });
     }
 
@@ -51,19 +52,35 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     public async Task<IActionResult> Toggle(int id)
     {
         await svc.ToggleRouteAsync(id);
+        await cache.RemoveByPrefixAsync("gate:");
         return Ok(new { ok = true });
     }
 
     [HttpGet("clients")]
     public async Task<IActionResult> Clients()
-        => Ok((await svc.ClientsAsync()).Select(c => new { c.Id, c.Name, c.ApiKey, c.RateLimitPerMin, c.IsActive, c.CreatedAt }));
+        => Ok((await svc.ClientsAsync()).Select(c => new
+        {
+            c.Id, c.Name, c.MaskedKey, c.RateLimitPerMin, c.IsActive, c.CreatedAt,
+            c.PartnerName, c.PlanCode, c.Status, c.AllowedScopes,
+            c.DailyQuota, c.DailyUsed, c.ExpiresAt, c.PreviousKeyGraceUntil, c.LastUsedAt
+        }));
 
     [HttpPost("clients")]
     public async Task<IActionResult> CreateClient([FromBody] ClientReq r)
     {
         if (string.IsNullOrWhiteSpace(r.Name)) return BadRequest(new { error = "Cần tên client." });
-        var id = await svc.CreateClientAsync(r.Name.Trim(), r.RateLimitPerMin <= 0 ? 60 : r.RateLimitPerMin);
-        return Ok(new { id });
+        var id = await svc.CreateClientAdvancedAsync(
+            r.Name.Trim(),
+            r.RateLimitPerMin <= 0 ? 60 : r.RateLimitPerMin,
+            r.PartnerName,
+            r.PlanCode,
+            r.AllowedScopes,
+            r.DailyQuota,
+            r.Status,
+            r.ExpiresAt);
+        var created = await db.Clients.AsNoTracking().FirstAsync(x => x.Id == id);
+        await cache.RemoveByPrefixAsync("gate:");
+        return Ok(new { id, apiKey = created.ApiKey, maskedKey = created.MaskedKey, status = created.Status });
     }
 
     [HttpPost("clients/{id:int}/toggle")]
@@ -72,6 +89,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         try
         {
             await svc.ToggleClientAsync(id);
+            await cache.RemoveByPrefixAsync("gate:");
             return Ok(new { ok = true });
         }
         catch (KeyNotFoundException)
@@ -86,7 +104,8 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         if (string.IsNullOrWhiteSpace(r.Name)) return BadRequest(new { error = "Cần tên client." });
         try
         {
-            await svc.UpdateClientAsync(id, r.Name, r.RateLimitPerMin);
+            await svc.UpdateClientAdvancedAsync(id, r.Name, r.RateLimitPerMin, r.PartnerName, r.PlanCode, r.AllowedScopes, r.DailyQuota, r.ExpiresAt);
+            await cache.RemoveByPrefixAsync("gate:");
             return Ok(new { ok = true });
         }
         catch (KeyNotFoundException)
@@ -96,17 +115,49 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     }
 
     [HttpPost("clients/{id:int}/rotate-key")]
-    public async Task<IActionResult> RotateClientKey(int id)
+    public async Task<IActionResult> RotateClientKey(int id, [FromQuery] int graceHours = 24)
     {
         try
         {
-            var apiKey = await svc.RotateClientKeyAsync(id);
-            return Ok(new { ok = true, apiKey });
+            var (apiKey, graceUntil) = await svc.RotateClientKeyWithGraceAsync(id, Math.Clamp(graceHours, 0, 720));
+            return Ok(new { ok = true, apiKey, previousKeyGraceUntil = graceUntil });
         }
         catch (KeyNotFoundException)
         {
             return NotFound(new { error = $"Không tìm thấy client #{id}." });
         }
+    }
+
+    [HttpPost("clients/{id:int}/activate")]
+    public Task<IActionResult> ActivateClient(int id, [FromQuery] string? mode = null)
+        => ChangeClientStatusAsync(id, string.Equals(mode, "SANDBOX", StringComparison.OrdinalIgnoreCase) ? "SANDBOX" : "ACTIVE");
+
+    [HttpPost("clients/{id:int}/suspend")]
+    public Task<IActionResult> SuspendClient(int id) => ChangeClientStatusAsync(id, "SUSPENDED");
+
+    [HttpPost("clients/{id:int}/revoke")]
+    public Task<IActionResult> RevokeClient(int id) => ChangeClientStatusAsync(id, "REVOKED");
+
+    private async Task<IActionResult> ChangeClientStatusAsync(int id, string status)
+    {
+        try
+        {
+            var c = await svc.SetClientStatusAsync(id, status);
+            await cache.RemoveByPrefixAsync("gate:");
+            return Ok(new { ok = true, c.Id, c.Status, c.IsActive });
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound(new { error = $"Không tìm thấy client #{id}." });
+        }
+    }
+
+    [HttpPost("clients/{id:int}/reveal")]
+    public async Task<IActionResult> RevealClientKey(int id)
+    {
+        var c = await db.Clients.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (c == null) return NotFound(new { error = $"Không tìm thấy client #{id}." });
+        return Ok(new { c.Id, c.Name, c.ApiKey, c.MaskedKey, c.Status });
     }
 
     [HttpGet("orgs")]
@@ -141,55 +192,99 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     [HttpGet("overview")]
     public async Task<IActionResult> Overview()
     {
-        return Ok(new
+        var cacheKey = $"gate:overview:{tenant.OrgId}";
+        var hit = await cache.GetAsync<OverviewDto>(cacheKey);
+        if (hit != null) { Response.Headers["X-Cache"] = "HIT"; return Ok(hit); }
+
+        var isPg = db.Database.IsNpgsql();
+        string T<TEntity>()
         {
-            routes = await db.Routes.CountAsync(),
-            activeRoutes = await db.Routes.CountAsync(x => x.IsActive),
-            clients = await db.Clients.CountAsync(),
-            logs = await db.Logs.CountAsync(),
-            orgs = await db.Orgs.IgnoreQueryFilters().CountAsync(),
-            warehouses = await db.MstInventories.CountAsync(),
-            products = await db.MstProducts.CountAsync(),
-            customers = await db.MstCustomers.CountAsync(),
-            invIns = await db.InvFInventoryIns.CountAsync(),
-            invOuts = await db.InvFInventoryOuts.CountAsync(),
-            invAudits = await db.InvFInvAudits.CountAsync(),
-            moveOrds = await db.InvFMoveOrds.CountAsync(),
-            balances = await db.InvInventoryBalances.CountAsync(),
-            stamps = await db.InvInventoryVerifiedIDs.CountAsync(),
-            boxMaps = await db.MapIDInBoxes.CountAsync(x => x.FlagActive == "1"),
-            blocks = await db.MapBlocks.CountAsync(),
-            brokenStamps = await db.InvFBrokenStamps.CountAsync(),
-            genTimes = await db.InvGenTimesList.CountAsync(),
-            frmOuts = await db.InvFFrmOuts.CountAsync(),
-            sessions = await db.InvFProductionSessions.CountAsync(),
-            ordersSO = await db.OrdOrderSOs.CountAsync(),
-            ordersDL = await db.OrdOrderDLs.CountAsync(),
-            ordersSR = await db.OrdOrderSRs.CountAsync(),
-            promotions = await db.PrmPromotions.CountAsync(),
-            payments = await db.PmtPaymentOrders.CountAsync(),
-            potentials = await db.MstCustomerPotentials.CountAsync(),
-            contracts = await db.ContractContracts.CountAsync(x => x.FlagActive == "1"),
-            invoices = await db.InvoiceInvoices.CountAsync(),
-            invoiceInputs = await db.InvoiceInvoiceInputs.CountAsync(),
-            approvals = await db.ApprvApprovals.CountAsync(),
-            templates = await db.MstTemplates.CountAsync(x => x.FlagActive == "1"),
-            conversations = await db.IgossConversations.CountAsync(),
-            works = await db.IgossWorks.CountAsync(),
-            kbs = await db.IgossKBs.CountAsync(),
-            events = await db.EventEvents.CountAsync(),
-            sysUsers = await db.SysUserAccounts.CountAsync(),
-            sysGroups = await db.SysGroups.CountAsync(),
-            sysModules = await db.SysModules.CountAsync(),
-            nnts = await db.MstNNTs.CountAsync(),
-            dealers = await db.MstDealers.CountAsync(),
-            networks = await db.MstSvNetworks.CountAsync()
-        });
+            var et = db.Model.FindEntityType(typeof(TEntity))!;
+            var tbl = et.GetTableName()!;
+            var schema = et.GetSchema();
+            return string.IsNullOrEmpty(schema) ? $"\"{tbl}\"" : $"\"{schema}\".\"{tbl}\"";
+        }
+        var orgCond = isPg ? "\"OrgId\" = @orgId" : "UPPER(\"OrgId\") = UPPER(@orgIdStr)";
+        var activeBool = isPg ? "\"IsActive\" = true" : "\"IsActive\" = 1";
+        string C<TEntity>(string? extra = null)
+            => extra == null
+                ? $"(SELECT COUNT(*) FROM {T<TEntity>()} WHERE {orgCond})"
+                : $"(SELECT COUNT(*) FROM {T<TEntity>()} WHERE {orgCond} AND {extra})";
+
+        var sql = $@"SELECT
+            {C<GwRoute>()},
+            {C<GwRoute>(activeBool)},
+            {C<ApiClient>()},
+            {C<RequestLog>()},
+            (SELECT COUNT(*) FROM {T<Org>()}),
+            {C<MstInventory>()},
+            {C<MstProduct>()},
+            {C<MstCustomer>()},
+            {C<InvFInventoryIn>()},
+            {C<InvFInventoryOut>()},
+            {C<InvFInvAudit>()},
+            {C<InvFMoveOrd>()},
+            {C<InvInventoryBalance>()},
+            {C<InvInventoryVerifiedID>()},
+            {C<MapIDInBox>("\"FlagActive\" = '1'")},
+            {C<MapBlock>()},
+            {C<InvFBrokenStamp>()},
+            {C<InvGenTimes>()},
+            {C<InvFFrmOut>()},
+            {C<InvFProductionSession>()},
+            {C<OrdOrderSO>()},
+            {C<OrdOrderDL>()},
+            {C<OrdOrderSR>()},
+            {C<PrmPromotion>()},
+            {C<PmtPaymentOrder>()},
+            {C<MstCustomerPotential>()},
+            {C<ContractContract>("\"FlagActive\" = '1'")},
+            {C<InvoiceInvoice>()},
+            {C<InvoiceInvoiceInput>()},
+            {C<ApprvApproval>()},
+            {C<MstTemplate>("\"FlagActive\" = '1'")},
+            {C<IgossConversation>()},
+            {C<IgossWork>()},
+            {C<IgossKB>()},
+            {C<EventEvent>()},
+            {C<SysUserAccount>()},
+            {C<SysGroup>()},
+            {C<SysModules>()},
+            {C<MstNNT>()},
+            {C<MstDealer>()},
+            {C<MstSvNetwork>()},
+            {C<GwClientRouteScope>()},
+            {C<GwWebhookDelivery>("\"Status\" = 'DEAD_LETTER'")}";
+
+        var conn = db.Database.GetDbConnection();
+        if (conn.State != System.Data.ConnectionState.Open) await conn.OpenAsync();
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = sql;
+        var p = cmd.CreateParameter();
+        if (isPg) { p.ParameterName = "@orgId"; p.Value = tenant.OrgId; }
+        else { p.ParameterName = "@orgIdStr"; p.Value = tenant.OrgId.ToString().ToUpperInvariant(); }
+        cmd.Parameters.Add(p);
+
+        OverviewDto dto;
+        await using (var rdr = await cmd.ExecuteReaderAsync())
+        {
+            await rdr.ReadAsync();
+            int G(int i) => Convert.ToInt32(rdr.GetValue(i));
+            dto = new OverviewDto(
+                G(0), G(1), G(2), G(3), G(4), G(5), G(6), G(7), G(8), G(9), G(10),
+                G(11), G(12), G(13), G(14), G(15), G(16), G(17), G(18), G(19), G(20),
+                G(21), G(22), G(23), G(24), G(25), G(26), G(27), G(28), G(29), G(30),
+                G(31), G(32), G(33), G(34), G(35), G(36), G(37), G(38), G(39), G(40),
+                G(41), G(42));
+        }
+
+        await cache.SetAsync(cacheKey, dto, TimeSpan.FromSeconds(15));
+        Response.Headers["X-Cache"] = "MISS";
+        return Ok(dto);
     }
 
     /// <summary>
-    /// Kiểm tra thông tin Header Web API (port 1:1 HomeController.Index của 2019.9.MobileGate)
-    /// và trả về trạng thái phủ sóng các phân hệ MobileGate.
+    /// Kiểm tra thông tin Header Web API và trả về trạng thái phủ sóng các phân hệ MiniGate React SPA.
     /// </summary>
     [HttpGet("home/diagnostics")]
     public async Task<IActionResult> HomeDiagnostics()
@@ -199,7 +294,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         var networkHeader = Request.Headers["networkId"].FirstOrDefault() ?? "DEMO";
         return Ok(new
         {
-            sourceView = "Home/Index.cshtml",
+            sourceView = "React SPA Portal",
             hasAuthorization = !string.IsNullOrWhiteSpace(authHeader),
             authorizationScheme = string.IsNullOrWhiteSpace(authHeader) ? "None" : authHeader.Split(' ', 2)[0],
             orgId = orgIdHeader,
@@ -211,6 +306,113 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
             coveragePct = 100
         });
     }
+
+    // ─── Scoped Rate-Limiting & Route Scope Policy Engine ────────────────────
+    [HttpGet("gateway/scopes")]
+    public async Task<IActionResult> GetRouteScopes([FromQuery] int? clientId)
+        => Ok(await svc.RouteScopesAsync(clientId));
+
+    [HttpPost("gateway/scopes")]
+    public async Task<IActionResult> SaveRouteScope([FromBody] RouteScopeReq req)
+    {
+        try
+        {
+            var saved = await svc.SaveRouteScopeAsync(new GwClientRouteScope
+            {
+                Id = req.Id,
+                ClientId = req.ClientId,
+                RoutePrefix = req.RoutePrefix,
+                AllowedMethods = req.AllowedMethods ?? "*",
+                CustomRateLimitPerMin = req.CustomRateLimitPerMin,
+                IsAllowed = req.IsAllowed ?? true
+            });
+            return Ok(saved);
+        }
+        catch (Exception ex) when (ex is ArgumentException or KeyNotFoundException)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpDelete("gateway/scopes/{id:int}")]
+    public async Task<IActionResult> DeleteRouteScope(int id)
+    {
+        try { await svc.DeleteRouteScopeAsync(id); return Ok(new { ok = true }); }
+        catch (KeyNotFoundException) { return NotFound(new { error = $"Không tìm thấy scope #{id}." }); }
+    }
+
+    // ─── Webhook Subscriptions & Dead-Letter Queue (DLQ) ────────────────────
+    [HttpGet("gateway/webhooks")]
+    public async Task<IActionResult> GetWebhookSubscriptions()
+        => Ok((await svc.WebhookSubscriptionsAsync()).Select(w => new
+        {
+            w.Id, w.PartnerName, w.TargetUrl, w.EventTypes, w.MaxRetries, w.IsActive, w.CreatedAt,
+            maskedSecret = GatewayExportService.MaskKey(w.SecretKey)
+        }));
+
+    [HttpPost("gateway/webhooks")]
+    public async Task<IActionResult> SaveWebhookSubscription([FromBody] WebhookSubReq req)
+    {
+        try
+        {
+            var saved = await svc.SaveWebhookSubscriptionAsync(new GwWebhookSubscription
+            {
+                Id = req.Id,
+                PartnerName = req.PartnerName,
+                TargetUrl = req.TargetUrl,
+                SecretKey = req.SecretKey ?? "",
+                EventTypes = req.EventTypes ?? "*",
+                MaxRetries = req.MaxRetries <= 0 ? 3 : req.MaxRetries,
+                IsActive = req.IsActive ?? true
+            });
+            return Ok(new
+            {
+                saved.Id, saved.PartnerName, saved.TargetUrl, saved.EventTypes, saved.MaxRetries, saved.IsActive, saved.CreatedAt,
+                maskedSecret = GatewayExportService.MaskKey(saved.SecretKey)
+            });
+        }
+        catch (Exception ex) when (ex is ArgumentException or KeyNotFoundException)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpDelete("gateway/webhooks/{id:int}")]
+    public async Task<IActionResult> DeleteWebhookSubscription(int id)
+    {
+        try { await svc.DeleteWebhookSubscriptionAsync(id); return Ok(new { ok = true }); }
+        catch (KeyNotFoundException) { return NotFound(new { error = $"Không tìm thấy webhook #{id}." }); }
+    }
+
+    [HttpGet("gateway/webhooks/deliveries")]
+    public async Task<IActionResult> GetWebhookDeliveries([FromQuery] string? status, [FromQuery] int take = 150)
+        => Ok(await svc.WebhookDeliveriesAsync(status, take));
+
+    [HttpPost("gateway/webhooks/dispatch")]
+    public async Task<IActionResult> DispatchWebhook([FromBody] WebhookDispatchReq req)
+    {
+        var items = await svc.DispatchWebhookEventAsync(req.EventType, req.PayloadJson ?? "{}");
+        return Ok(new { dispatched = items.Count, items });
+    }
+
+    [HttpPost("gateway/webhooks/deliveries/{id:int}/replay")]
+    public async Task<IActionResult> ReplayWebhookDelivery(int id, [FromQuery] bool forceSuccess = false)
+    {
+        try
+        {
+            var res = await svc.ReplayWebhookDeliveryAsync(id, forceSuccess);
+            return Ok(res);
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound(new { error = $"Không tìm thấy webhook delivery #{id}." });
+        }
+    }
+
+    // ─── Partner Quota & Latency Telemetry BI ───────────────────────────────
+    [HttpGet("gateway/telemetry")]
+    public async Task<IActionResult> GetTelemetry([FromQuery] int days = 7)
+        => Ok(await svc.TelemetryAsync(days));
 
     [HttpGet("logs")]
     public async Task<IActionResult> Logs([FromQuery] int take = 100)
@@ -415,9 +617,48 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
 public record DashDto(int Routes, int ActiveRoutes, int Clients, int Requests24h, double AvgLatency, List<CodeCountDto> ByStatus, List<RouteCountDto> TopRoutes);
 public record CodeCountDto(int Code, int Count);
 public record RouteCountDto(string Route, int Count);
+public record OverviewDto(
+    int Routes, int ActiveRoutes, int Clients, int Logs, int Orgs,
+    int Warehouses, int Products, int Customers, int InvIns, int InvOuts, int InvAudits,
+    int MoveOrds, int Balances, int Stamps, int BoxMaps, int Blocks, int BrokenStamps,
+    int GenTimes, int FrmOuts, int Sessions, int OrdersSO, int OrdersDL, int OrdersSR,
+    int Promotions, int Payments, int Potentials, int Contracts, int Invoices, int InvoiceInputs,
+    int Approvals, int Templates, int Conversations, int Works, int Kbs, int Events,
+    int SysUsers, int SysGroups, int SysModules, int Nnts, int Dealers, int Networks,
+    int RouteScopes, int DeadLetterWebhooks);
 
 public class RouteReq { public int Id { get; set; } public string? Name { get; set; } public string Prefix { get; set; } = ""; public string UpstreamBaseUrl { get; set; } = ""; public bool RequireAuth { get; set; } public int TimeoutSeconds { get; set; } }
-public class ClientReq { public string Name { get; set; } = ""; public int RateLimitPerMin { get; set; } }
+public class ClientReq
+{
+    public string Name { get; set; } = "";
+    public int RateLimitPerMin { get; set; }
+    public string? PartnerName { get; set; }
+    public string? PlanCode { get; set; }
+    public string? AllowedScopes { get; set; }
+    public int DailyQuota { get; set; }
+    public string? Status { get; set; }
+    public DateTime? ExpiresAt { get; set; }
+}
+public class RouteScopeReq
+{
+    public int Id { get; set; }
+    public int ClientId { get; set; }
+    public string RoutePrefix { get; set; } = "";
+    public string? AllowedMethods { get; set; }
+    public int? CustomRateLimitPerMin { get; set; }
+    public bool? IsAllowed { get; set; }
+}
+public class WebhookSubReq
+{
+    public int Id { get; set; }
+    public string PartnerName { get; set; } = "";
+    public string TargetUrl { get; set; } = "";
+    public string? SecretKey { get; set; }
+    public string? EventTypes { get; set; }
+    public int MaxRetries { get; set; } = 3;
+    public bool? IsActive { get; set; }
+}
+public class WebhookDispatchReq { public string EventType { get; set; } = "gateway.alert"; public string? PayloadJson { get; set; } }
 public class SwitchOrgReq { public string? ApiKey { get; set; } }
 public class InvInDtlReq { public string ProductCode { get; set; } = ""; public string? ProductName { get; set; } public double Qty { get; set; } public double UPIn { get; set; } public string? UnitCode { get; set; } }
 public class InvInCreateReq

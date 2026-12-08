@@ -1,17 +1,12 @@
 /**
  * DashboardPage.jsx — Bảng điều hành tổng quan & Fleet BI cho VinaCore API Gateway (MiniGate).
- * Bao gồm: Executive KPI cards, biểu đồ lưu lượng EnterpriseBarChart, phân bổ HTTP EnterpriseDonutChart,
- * lưới sức khỏe tuyến live, và chẩn đoán tình trạng các phân hệ vận hành.
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, fmtDateTime, fmtMoney } from '../api'
-import { Badge, Flash } from '../components/UiKit'
+import { api, fmtMoney } from '../api'
+import { Badge, Flash, TableExportButtons } from '../components/UiKit'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
 
-/**
- * Trang Tổng quan điều hành cổng API & Phân hệ MobileGate.
- */
 export function DashboardPage() {
   const [dash, setDash] = useState(null)
   const [ov, setOv] = useState(null)
@@ -19,7 +14,7 @@ export function DashboardPage() {
   const [routes, setRoutes] = useState([])
   const [diag, setDiag] = useState(null)
   const [days, setDays] = useState(7)
-  const [chartMode, setChartMode] = useState('day') // 'day' | 'route'
+  const [chartMode, setChartMode] = useState('day')
   const [cache, setCache] = useState('')
   const [err, setErr] = useState('')
 
@@ -101,32 +96,31 @@ export function DashboardPage() {
 
   return (
     <>
-      {/* port 1:1 Index.cshtml — Home/Index.cshtml (2019.9.MobileGate) */}
-      <div class="card" style={{ marginBottom: 18 }}>
+      <div className="card" style={{ marginBottom: 18 }}>
         <div className="toolbar" style={{ marginBottom: 0 }}>
           <div style={{ flex: 1 }}>
             <h1 style={{ margin: 0, fontSize: 21 }}>
               Trung tâm điều hành API Gateway &amp; Fleet BI
               {cache && <span className="pill" style={{ marginLeft: 8, verticalAlign: 'middle' }}>cache: {cache}</span>}
-              <span className="pill" style={{ marginLeft: 8, verticalAlign: 'middle' }}>port 1:1 Index.cshtml</span>
             </h1>
             <div className="muted" style={{ marginTop: 4 }}>
-              Giám sát lưu lượng cổng <code>/gw/*</code>, sức khỏe dịch vụ và toàn bộ các phân hệ nghiệp vụ hợp nhất
+              Giám sát lưu lượng cổng <code>/gw/*</code>, Scoped Rate-Limit, Webhook DLQ &amp; toàn bộ các phân hệ nghiệp vụ hợp nhất
             </div>
           </div>
-          <a href="/screens/email_guidoitac.html" className="btn ghost sm">Mẫu Email GuiDoiTac (1:1)</a>
-          <a href="/screens/index.html" className="btn ghost sm">Portal Index (1:1)</a>
-          <select value={days} onChange={e => setDays(Number(e.target.value))} style={{ width: 145 }}>
+          <Link to="/bi" className="btn ghost sm">Fleet BI &amp; P95</Link>
+          <Link to="/gateway/policies" className="btn ghost sm">Scope &amp; DLQ ({ov.deadLetterWebhooks ?? 0})</Link>
+          <Link to="/screens" className="btn ghost sm">Cổng SPA &amp; Email ĐT</Link>
+          <TableExportButtons />
+          <select value={days} onChange={e => setDays(Number(e.target.value))} style={{ width: 135 }}>
             <option value={1}>1 ngày qua</option>
             <option value={7}>7 ngày qua</option>
             <option value={30}>30 ngày qua</option>
             <option value={90}>90 ngày qua</option>
           </select>
-          <button type="button" className="btn sm ghost" onClick={() => loadAll(days)}>Làm mới</button>
+          <button type="button" className="btn sm gray" onClick={() => loadAll(days)}>Làm mới</button>
         </div>
       </div>
 
-      {/* Executive KPI Cards */}
       <div className="kpi-grid">
         <Link to="/routes" className="kpi">
           <div className="kpi-top">
@@ -142,13 +136,13 @@ export function DashboardPage() {
 
         <Link to="/clients" className="kpi">
           <div className="kpi-top">
-            <span className="kpi-label">API Clients &amp; Hạn mức</span>
+            <span className="kpi-label">API Clients &amp; Scopes</span>
             <span className="kpi-icon"><Icon name="key" size={16} /></span>
           </div>
           <div className="kpi-val">{dash.clients}</div>
           <div className="kpi-sub">
-            <span>Khóa xác thực Bearer/ApiKey</span>
-            <span className="delta-up">Quota bật</span>
+            <span>Scopes: {ov.routeScopes ?? 0} · Quota bật</span>
+            <span className="delta-up">Lifecycle</span>
           </div>
         </Link>
 
@@ -164,17 +158,17 @@ export function DashboardPage() {
           </div>
         </Link>
 
-        <div className="kpi">
+        <Link to="/bi" className="kpi">
           <div className="kpi-top">
-            <span className="kpi-label">Độ trễ trung bình</span>
+            <span className="kpi-label">Độ trễ TB / P95</span>
             <span className="kpi-icon"><Icon name="chart" size={16} /></span>
           </div>
-          <div className="kpi-val">{bi.totals?.avgLatencyMs ?? dash.avgLatency} <span className="muted" style={{ fontSize: 13 }}>ms</span></div>
+          <div className="kpi-val">{bi.totals?.avgLatencyMs ?? dash.avgLatency} / {bi.totals?.p95LatencyMs ?? 0} <span className="muted" style={{ fontSize: 12 }}>ms</span></div>
           <div className="kpi-sub">
-            <span>HTTP 5xx: {bi.totals?.serverErrors ?? 0}</span>
+            <span>5xx: {bi.totals?.serverErrors ?? 0} · DLQ: {ov.deadLetterWebhooks ?? 0}</span>
             <span className={(bi.totals?.serverErrors ?? 0) > 0 ? 'delta-down' : 'delta-up'}>SLA 99.9%</span>
           </div>
-        </div>
+        </Link>
 
         <Link to="/inventory" className="kpi">
           <div className="kpi-top">
@@ -225,7 +219,6 @@ export function DashboardPage() {
         </Link>
       </div>
 
-      {/* BI Charts Row */}
       <div className="charts-grid">
         <div className="card" style={{ marginBottom: 0 }}>
           <div className="card-header">
@@ -264,7 +257,6 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* Live Fleet Route Health Table & Cards */}
       <div className="card" style={{ marginTop: 18 }}>
         <div className="card-header">
           <div>
@@ -317,7 +309,6 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* System Diagnostics & Ecosystem Overview */}
       <div className="card">
         <div className="card-header">
           <div>
@@ -325,14 +316,14 @@ export function DashboardPage() {
             <div className="muted">Kiểm tra thông số xác thực phiên, Tenant hiện hành và độ sẵn sàng dịch vụ</div>
           </div>
           <div className="row" style={{ flex: 'none' }}>
-            <a href="/EmailContent/GuiDoiTac" target="_blank" rel="noreferrer" className="btn sm gray">Mẫu Email đối tác</a>
+            <Link to="/screens?tab=email" className="btn sm gray">Mẫu Email đối tác</Link>
           </div>
         </div>
         {diag && (
           <div className="dl">
+            <div className="dl-item"><span className="k">Kiến trúc giao diện</span><span className="v">{diag.sourceView}</span></div>
             <div className="dl-item"><span className="k">Authorization Header</span><span className="v">{diag.hasAuthorization ? `Có (${diag.authorizationScheme})` : 'Sẵn sàng (Guest/Cookie)'}</span></div>
-            <div className="dl-item"><span className="k">OrgId Header</span><span className="v mono">{diag.orgId}</span></div>
-            <div className="dl-item"><span className="k">NetworkId Header</span><span className="v mono">{diag.networkId}</span></div>
+            <div className="dl-item"><span className="k">OrgId / NetworkId</span><span className="v mono">{diag.orgId} / {diag.networkId}</span></div>
             <div className="dl-item"><span className="k">Trạng thái phủ phân hệ</span><span className="v" style={{ color: 'var(--ok)' }}>{diag.coveragePct}% Sẵn sàng</span></div>
           </div>
         )}

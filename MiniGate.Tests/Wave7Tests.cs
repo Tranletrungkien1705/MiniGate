@@ -282,7 +282,7 @@ public class Wave7Tests
         {
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
             Email_BatchSendEmail = new EmailBatchSendEmail { Subject = "Chào mừng Wave 7", BodyText = "Xin chào" },
-            Lst_Email_BatchSendEmailTo = new List<MgEmailToDto> { new() { EmailCode = "w7@idocnet.com" } }
+            Lst_Email_BatchSendEmailTo = new List<MgEmailToDto> { new() { EmailCode = "w7@vinacore.vn" } }
         }));
         Assert.True(okEmail.GetProperty("Success").GetBoolean());
         Assert.True(ParseResult(await em.WA_Email_BatchSendEmail_MstSv_Inos_User_Send(new MgRQ_Email_BatchSendEmail { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD" })).GetProperty("Success").GetBoolean());

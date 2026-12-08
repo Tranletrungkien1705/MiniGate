@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 RptSvMapDealerDiscountController.cs (1 POST action) — Ánh xạ mã giảm giá đại lý ReportServer (Map_DealerDiscount).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/RptSvMapDealerDiscountController.cs &amp; ReportServer.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/RptSvMapDealerDiscountController.cs &amp; ReportServer.cs
 /// </summary>
 public class RptSvMapDealerDiscountController : MgApiControllerBase
 {
@@ -15,33 +15,6 @@ public class RptSvMapDealerDiscountController : MgApiControllerBase
 
     public RptSvMapDealerDiscountController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MapDealerDiscounts.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.DLCode, kw) || EF.Functions.Like(x.DiscountCode, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderBy(x => x.DLCode).ThenBy(x => x.DiscountCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_RptSv_Map_DealerDiscount_Get(MgRQ_Map_DealerDiscount? objRQ_Map_DealerDiscount)

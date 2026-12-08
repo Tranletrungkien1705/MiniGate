@@ -6,7 +6,7 @@ namespace MiniGate.Models;
 // WAVE 7 ENTITIES: MstColumnConfig, MstCountry, Email, File, INOS, Msg
 // (MstBrand & InosLicOrgSolution dùng chung từ MobileGateWave3Entities.cs;
 //  InosUserProfile dùng chung từ MobileGateWave5Entities.cs)
-// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Common\Models
+// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Common\Models
 // ============================================================================
 
 #region CỤM 26: MstColumnConfigController.cs — Cấu hình cột bảng dữ liệu

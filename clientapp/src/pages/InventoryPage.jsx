@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api, fmtDateTime, fmtMoney, mgPost } from '../api'
-import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, paginateList } from '../components/UiKit'
+import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, TableExportButtons, paginateList } from '../components/UiKit'
 
 export function InventoryPage() {
   const [tab, setTab] = useState('in') // in | out | audit | move | balance
@@ -129,8 +129,9 @@ export function InventoryPage() {
     } catch (e) { setMsg({ ok: false, text: e.message }) }
   }
 
+  const [pageSize, setPageSize] = useState(15)
   const currentList = tab === 'in' ? ins : tab === 'out' ? outs : tab === 'audit' ? audits : tab === 'move' ? moves : balances
-  const { slice, total, safePage } = paginateList(currentList, page, 12)
+  const { slice, total, safePage } = paginateList(currentList, page, pageSize)
 
   return (
     <>
@@ -139,6 +140,7 @@ export function InventoryPage() {
           <h1 style={{ margin: 0 }}>Quản lý Kho — Nhập / Xuất / Kiểm kho / Điều chuyển</h1>
           <div className="muted" style={{ fontSize: 12.5 }}>Điều hành nghiệp vụ nhập xuất kho, kiểm kê định kỳ, điều chuyển nội bộ và tồn kho theo lô/serial</div>
         </div>
+        <TableExportButtons />
         <button type="button" className="btn" onClick={() => setCreateMode('in')}>+ Phiếu nhập kho</button>
         <button type="button" className="btn primary" onClick={() => setCreateMode('out')}>+ Phiếu xuất kho</button>
         <button type="button" className="btn ghost" onClick={() => setCreateMode('audit')}>+ Kiểm kho</button>
@@ -331,7 +333,7 @@ export function InventoryPage() {
           )}
         </div>
         <div style={{ padding: '0 14px 12px' }}>
-          <Pagination page={safePage} total={total} pageSize={12} onPage={setPage} />
+          <Pagination page={safePage} total={total} pageSize={pageSize} onPage={setPage} onPageSize={(sz) => { setPageSize(sz); setPage(1) }} />
         </div>
       </div>
 

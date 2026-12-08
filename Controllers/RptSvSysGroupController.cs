@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 RptSvSysGroupController.cs (4 POST actions) — Danh mục Nhóm người dùng ReportServer (RptSv_Sys_Group).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/RptSvSysGroupController.cs &amp; RptSv.System.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/RptSvSysGroupController.cs &amp; RptSv.System.cs
 /// </summary>
 public class RptSvSysGroupController : MgApiControllerBase
 {
@@ -15,33 +15,6 @@ public class RptSvSysGroupController : MgApiControllerBase
 
     public RptSvSysGroupController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.RptSvSysGroups.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.GroupCode, kw) || EF.Functions.Like(x.GroupName, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderBy(x => x.GroupCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_RptSv_Sys_Group_Get(MgRQ_RptSv_Sys_Group? objRQ_RptSv_Sys_Group)

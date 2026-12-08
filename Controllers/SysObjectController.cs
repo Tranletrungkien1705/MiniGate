@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 SysObjectController.cs (2 POST actions: Core + RptSv) — Đối tượng phân quyền (Sys_Object &amp; RptSv_Sys_Object).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/SysObjectController.cs &amp; System.cs &amp; RptSv.System.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SysObjectController.cs &amp; System.cs &amp; RptSv.System.cs
 /// </summary>
 public class SysObjectController : MgApiControllerBase
 {
@@ -15,64 +15,6 @@ public class SysObjectController : MgApiControllerBase
 
     public SysObjectController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, string? scope, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-        var useRptSv = string.Equals(scope, "rptsv", StringComparison.OrdinalIgnoreCase);
-
-        if (useRptSv)
-        {
-            var qry = Db.RptSvSysObjects.AsNoTracking().AsQueryable();
-            if (!string.IsNullOrWhiteSpace(q))
-            {
-                var kw = $"%{q.Trim()}%";
-                qry = qry.Where(x => EF.Functions.Like(x.ObjectCode, kw)
-                                  || EF.Functions.Like(x.ObjectName, kw)
-                                  || EF.Functions.Like(x.ServiceCode, kw));
-            }
-            if (!string.IsNullOrWhiteSpace(flagActive))
-                qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-            var total = await qry.CountAsync();
-            var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-            if (page > totalPages) page = totalPages;
-
-            ViewBag.RptItems = await qry.OrderBy(x => x.ObjectCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-            ViewBag.CoreItems = new List<SysObject>();
-            ViewBag.TotalPages = totalPages;
-            ViewBag.TotalCount = total;
-        }
-        else
-        {
-            var qry = Db.SysObjects.AsNoTracking().AsQueryable();
-            if (!string.IsNullOrWhiteSpace(q))
-            {
-                var kw = $"%{q.Trim()}%";
-                qry = qry.Where(x => EF.Functions.Like(x.ObjectCode, kw)
-                                  || EF.Functions.Like(x.ObjectName, kw)
-                                  || EF.Functions.Like(x.ServiceCode, kw));
-            }
-            if (!string.IsNullOrWhiteSpace(flagActive))
-                qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-            var total = await qry.CountAsync();
-            var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-            if (page > totalPages) page = totalPages;
-
-            ViewBag.CoreItems = await qry.OrderBy(x => x.ObjectCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-            ViewBag.RptItems = new List<RptSvSysObject>();
-            ViewBag.TotalPages = totalPages;
-            ViewBag.TotalCount = total;
-        }
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Scope = useRptSv ? "rptsv" : "core";
-        ViewBag.Page = page;
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Sys_Object_Get(MgRQ_Sys_Object? objRQ_Sys_Object)

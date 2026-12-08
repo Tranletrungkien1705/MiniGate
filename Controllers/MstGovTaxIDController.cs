@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstGovTaxIDController.cs (8 POST actions: Core + RptSv) — Danh mục Cơ quan thuế (Mst_GovTaxID).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MstGovTaxIDController.cs &amp; Master.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstGovTaxIDController.cs &amp; Master.cs
 /// </summary>
 public class MstGovTaxIDController : MgApiControllerBase
 {
@@ -15,41 +15,6 @@ public class MstGovTaxIDController : MgApiControllerBase
 
     public MstGovTaxIDController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? provinceCode, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MstGovTaxIDs.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.GovTaxID, kw)
-                              || EF.Functions.Like(x.GovTaxName, kw)
-                              || EF.Functions.Like(x.Address, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(provinceCode))
-            qry = qry.Where(x => x.ProvinceCode == provinceCode.Trim());
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.ProvinceCode = provinceCode ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Provinces = await Db.MstProvinces.AsNoTracking().OrderBy(x => x.ProvinceCode).ToListAsync();
-        ViewBag.Districts = await Db.MstDistricts.AsNoTracking().OrderBy(x => x.DistrictCode).ToListAsync();
-        ViewBag.Items = await qry.OrderBy(x => x.GovTaxIDBUCode).ThenBy(x => x.GovTaxID)
-            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public Task<IActionResult> WA_Mst_GovTaxID_Get(MgRQ_Mst_GovTaxID? objRQ_Mst_GovTaxID)

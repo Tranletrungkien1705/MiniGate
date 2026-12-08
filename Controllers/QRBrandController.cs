@@ -7,71 +7,12 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 QRBrandController.cs — 32 action POST lõi (Trạng thái QR, Kho, URL ProductCenter, Map thùng/Cặp/RFID, StorePoint, ExchangePoint, Đánh giá Rating, eTEM, Chủ đề thông báo, Box Add/Get/Out, NotifyUpdVersion).
-/// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Biz.Web\Controllers\QRBrandController.cs (15.554 dòng).
+/// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Biz.Web\Controllers\QRBrandController.cs (15.554 dòng).
 /// </summary>
 public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiControllerBase(db, cfg)
 {
     private const string CtrlName = "QRBrandController";
 
-    // ─── Trang quản trị / tra cứu trực quan Razor View (/QRBrand) ───
-    [HttpGet]
-    public async Task<IActionResult> Index(string? idNo, string? boxNo, string? userId, string? productCode, string? trackingCode)
-    {
-        var qStamps = Db.InvInventoryVerifiedIDs.AsQueryable();
-        var qBox = Db.MapIDInBoxes.Where(x => x.FlagActive == "1");
-        var qPoints = Db.RptSvNDStorePoints.AsQueryable();
-        var qExchange = Db.RptSvNDExchangePoints.AsQueryable();
-        var qRating = Db.RptSvNDRatingTimes.AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(idNo))
-        {
-            var id = idNo.Trim();
-            qStamps = qStamps.Where(x => x.IDNo == id);
-            qBox = qBox.Where(x => x.IDNo == id);
-        }
-        if (!string.IsNullOrWhiteSpace(boxNo))
-        {
-            var b = boxNo.Trim();
-            qStamps = qStamps.Where(x => x.BoxNo == b);
-            qBox = qBox.Where(x => x.BoxNo == b);
-        }
-        if (!string.IsNullOrWhiteSpace(userId))
-        {
-            var u = userId.Trim();
-            qPoints = qPoints.Where(x => x.UserID == u || x.PhoneNumber == u);
-            qExchange = qExchange.Where(x => x.UserID == u || x.PhoneNumber == u);
-            qRating = qRating.Where(x => x.UserID == u);
-        }
-        if (!string.IsNullOrWhiteSpace(productCode))
-        {
-            var p = productCode.Trim();
-            qStamps = qStamps.Where(x => x.ProductCode == p);
-            qRating = qRating.Where(x => x.ProductCode == p);
-        }
-        if (!string.IsNullOrWhiteSpace(trackingCode))
-        {
-            var tk = trackingCode.Trim();
-            qStamps = qStamps.Where(x => x.IDNo == tk || x.StampCode == tk || x.BoxNo == tk);
-        }
-
-        ViewBag.IdNo = idNo ?? "";
-        ViewBag.BoxNo = boxNo ?? "";
-        ViewBag.UserId = userId ?? "";
-        ViewBag.ProductCode = productCode ?? "";
-        ViewBag.TrackingCode = trackingCode ?? "";
-
-        ViewBag.Stamps = await qStamps.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.BoxMaps = await qBox.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.StorePoints = await qPoints.OrderByDescending(x => x.Id).Take(20).ToListAsync();
-        ViewBag.ExchangePoints = await qExchange.OrderByDescending(x => x.Id).Take(20).ToListAsync();
-        ViewBag.ProductRatings = await Db.RptSvNDProductRatings.OrderByDescending(x => x.RatingQty).Take(20).ToListAsync();
-        ViewBag.RatingTimes = await qRating.OrderByDescending(x => x.Id).Take(20).ToListAsync();
-        ViewBag.RatingStandards = await Db.MstRatingStandards.Where(x => x.FlagActive == "1").ToListAsync();
-        ViewBag.EtemLogs = await Db.EltsEtemQueryLogs.OrderByDescending(x => x.Id).Take(20).ToListAsync();
-        ViewBag.Topics = await Db.RptSvNDUserRegisterTopics.OrderByDescending(x => x.Id).Take(20).ToListAsync();
-        ViewBag.Versions = await Db.MstNotifyUpdVersions.OrderByDescending(x => x.Id).Take(10).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1, 2, 3. GetStatusQR / Mst_Inventory_Get / ProductCenter_ApiUrl_Get

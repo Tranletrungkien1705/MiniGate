@@ -6,7 +6,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 CommonController.cs (1 POST action) — Lấy thời gian chuẩn UTC từ cổng MobileGate.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/CommonController.cs &amp; Common.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/CommonController.cs &amp; Common.cs
 /// </summary>
 public class CommonController : MgApiControllerBase
 {
@@ -14,12 +14,6 @@ public class CommonController : MgApiControllerBase
 
     public CommonController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public IActionResult Index()
-    {
-        ViewBag.UtcNow = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.ffffff");
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Common_GetDTime(MgRQ_Common? objRQ_Common, string? strRQ_Map_IDInBox)

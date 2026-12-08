@@ -74,34 +74,56 @@ public static class Seeder
         }
         if (changed) await db.SaveChangesAsync();
 
-        // API Clients doanh nghiệp (7 clients, idempotent theo ApiKey)
-        var desiredClients = new (string Name, string ApiKey, int Rate)[]
+        // API Clients doanh nghiệp (7 clients, idempotent theo ApiKey + bổ sung lifecycle/quota)
+        var desiredClients = new (string Name, string ApiKey, int Rate, string Partner, string Plan, string Scopes, int Quota, int Used)[]
         {
-            ("Mobile App Demo (Android/iOS)", "gk_demo_mobile", 60),
-            ("Hệ thống ERP & Kế toán Bravo Sync", "gk_erp_bravo_sync", 120),
-            ("Cổng Đại lý DMS Toàn Quốc", "gk_dms_dealer_portal", 180),
-            ("Dịch vụ Ký số QContract ESign", "gk_qcontract_esign", 90),
-            ("Máy quét PDA Kho & Tem InBrand", "gk_inbrand_pda_scanner", 240),
-            ("Máy tính tiền & Hóa đơn POS", "gk_qinvoicelite_pos", 150),
-            ("Tổng đài CSKH iGoss Omnichannel", "gk_cskh_igoss_omnichannel", 100)
+            ("Mobile App Demo (Android/iOS)", "gk_demo_mobile", 60, "VinaCore Mobile App", "ENTERPRISE", "*", 100000, 12840),
+            ("Hệ thống ERP & Kế toán Bravo Sync", "gk_erp_bravo_sync", 120, "Bravo ERP Software", "ENTERPRISE", "sso,pim,wms,invoice,reconcile,trace", 250000, 48910),
+            ("Cổng Đại lý DMS Toàn Quốc", "gk_dms_dealer_portal", 180, "Hệ thống Đại lý Toàn quốc", "ENTERPRISE", "*", 300000, 91450),
+            ("Dịch vụ Ký số QContract ESign", "gk_qcontract_esign", 90, "QContract Digital Sign", "STANDARD", "contract,sign,sso,notify", 80000, 21340),
+            ("Máy quét PDA Kho & Tem InBrand", "gk_inbrand_pda_scanner", 240, "InBrand Logistics Ops", "ENTERPRISE", "wms,stamp,trace,origin,pim", 500000, 146200),
+            ("Máy tính tiền & Hóa đơn POS", "gk_qinvoicelite_pos", 150, "POS Qinvoice Network", "STANDARD", "invoice,tvan,sign,pay", 120000, 64320),
+            ("Tổng đài CSKH iGoss Omnichannel", "gk_cskh_igoss_omnichannel", 100, "iGoss Contact Center", "FREE", "cskh,notify,loyalty,booking", 25000, 18900)
         };
-        var existingClientKeys = await db.Clients.Select(c => c.ApiKey).ToListAsync();
-        var clientSet = new HashSet<string>(existingClientKeys, StringComparer.OrdinalIgnoreCase);
-        var addedClients = false;
+        var existingClients = await db.Clients.ToDictionaryAsync(c => c.ApiKey, StringComparer.OrdinalIgnoreCase);
+        var addedOrUpdatedClients = false;
         foreach (var dc in desiredClients)
         {
-            if (clientSet.Contains(dc.ApiKey)) continue;
+            if (existingClients.TryGetValue(dc.ApiKey, out var existingC))
+            {
+                if (string.IsNullOrWhiteSpace(existingC.PartnerName))
+                {
+                    existingC.PartnerName = dc.Partner;
+                    existingC.PlanCode = dc.Plan;
+                    existingC.Status = string.IsNullOrWhiteSpace(existingC.Status) ? (existingC.IsActive ? "ACTIVE" : "SUSPENDED") : existingC.Status;
+                    existingC.AllowedScopes = string.IsNullOrWhiteSpace(existingC.AllowedScopes) ? dc.Scopes : existingC.AllowedScopes;
+                    if (existingC.DailyQuota <= 0) existingC.DailyQuota = dc.Quota;
+                    if (existingC.DailyUsed == 0) existingC.DailyUsed = dc.Used;
+                    existingC.ExpiresAt ??= DateTime.Now.AddYears(1);
+                    existingC.LastUsedAt ??= DateTime.Now.AddMinutes(-5);
+                    addedOrUpdatedClients = true;
+                }
+                continue;
+            }
             db.Clients.Add(new ApiClient
             {
                 Name = dc.Name,
                 ApiKey = dc.ApiKey,
                 RateLimitPerMin = dc.Rate,
                 IsActive = true,
+                PartnerName = dc.Partner,
+                PlanCode = dc.Plan,
+                Status = "ACTIVE",
+                AllowedScopes = dc.Scopes,
+                DailyQuota = dc.Quota,
+                DailyUsed = dc.Used,
+                ExpiresAt = DateTime.Now.AddYears(1),
+                LastUsedAt = DateTime.Now.AddMinutes(-12),
                 CreatedAt = DateTime.Now.AddDays(-14)
             });
-            addedClients = true;
+            addedOrUpdatedClients = true;
         }
-        if (addedClients) await db.SaveChangesAsync();
+        if (addedOrUpdatedClients) await db.SaveChangesAsync();
 
         // Nhật ký lưu lượng qua cổng 7 ngày gần nhất (36 bản ghi, idempotent khi bảng Logs trống)
         if (!await db.Logs.AnyAsync())
@@ -165,6 +187,7 @@ public static class Seeder
         }
 
         await SeedMobileGateDataAsync(db);
+        await SeedGatewayEnterpriseAsync(db);
     }
 
     /// <summary>
@@ -369,7 +392,7 @@ public static class Seeder
                     InvCode = "KHO_TONG", InvCodeParent = "", InvBUCode = "KHO_TONG", InvBUPattern = "KHO_TONG/",
                     InvLevel = "1", InvLevelType = "ROOT", InvType = "MAIN", InvName = "Kho Tổng Hà Nội",
                     InvAddress = "KCN Thăng Long, Đông Anh, Hà Nội", InvContactName = "Nguyễn Văn Kho",
-                    InvContactPhone = "0901234567", InvContactEmail = "kho.hn@idocnet.vn",
+                    InvContactPhone = "0901234567", InvContactEmail = "kho.hn@vinacore.vn",
                     FlagActive = "1", FlagIn_Out = "1", Remark = "Kho nhập xuất chính", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
                 },
                 new MstInventory
@@ -377,7 +400,7 @@ public static class Seeder
                     InvCode = "KHO_HCM", InvCodeParent = "KHO_TONG", InvBUCode = "KHO_HCM", InvBUPattern = "KHO_TONG/KHO_HCM/",
                     InvLevel = "2", InvLevelType = "BRANCH", InvType = "SUB", InvName = "Kho Chi Nhánh TP.HCM",
                     InvAddress = "KCN Tân Bình, TP.HCM", InvContactName = "Trần Thị Miền Nam",
-                    InvContactPhone = "0907654321", InvContactEmail = "kho.hcm@idocnet.vn",
+                    InvContactPhone = "0907654321", InvContactEmail = "kho.hcm@vinacore.vn",
                     FlagActive = "1", FlagIn_Out = "1", Remark = "Kho phân phối miền Nam", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
                 });
         }
@@ -716,10 +739,10 @@ public static class Seeder
         {
             db.MstNNTs.Add(new MstNNT
             {
-                MST = "0101234567", OrgID = orgStr, NetworkID = netId, NNTFullName = "Công ty Cổ phần Công nghệ idocNet",
-                DLCode = "DL-IDOCNET-01", NNTAddress = "Tầng 6, Tòa nhà AC, Duy Tân, Cầu Giấy, Hà Nội",
+                MST = "0101234567", OrgID = orgStr, NetworkID = netId, NNTFullName = "Công ty Cổ phần Công nghệ VinaCore",
+                DLCode = "DL-VINACORE-01", NNTAddress = "Tầng 6, Tòa nhà AC, Duy Tân, Cầu Giấy, Hà Nội",
                 NNTPhone = "02439998888", PresentBy = "Nguyễn Văn A", ContactName = "Kiên Trần",
-                ContactPhone = "0901234567", ContactEmail = "support@idocnet.com", Website = "https://idocnet.com",
+                ContactPhone = "0901234567", ContactEmail = "support@vinacore.vn", Website = "https://vinacore.vn",
                 FlagActive = "1", RegisterStatus = "APPROVED", TCTStatus = "ACTIVE",
                 CreateDTimeUTC = nowUtc, CreateBy = "SYSTEM", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
             });
@@ -735,7 +758,7 @@ public static class Seeder
                 CustomerNNTAddress = "Số 18 Phạm Hùng, Cầu Giấy, Hà Nội", CustomerMST = "0101122334",
                 TotalValInvoice = 3700000, TotalValVAT = 370000, TotalValPmt = 4070000,
                 InvoicePDFFilePath = "/api/v1/eqr/invoice/INV20260001/pdf", InvoiceFilePathFull = "https://qinvoicelite.onrender.com/pdf/INV20260001.pdf",
-                NNTFullName = "Công ty Cổ phần Công nghệ idocNet", InvoiceStatus = "ISSUED",
+                NNTFullName = "Công ty Cổ phần Công nghệ VinaCore", InvoiceStatus = "ISSUED",
                 CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
             });
             db.InvoiceInvoiceDtls.Add(new InvoiceInvoiceDtl
@@ -758,7 +781,7 @@ public static class Seeder
                 CustomerNNTAddress = "Số 88 Giải Phóng, Hoàng Mai, Hà Nội", CustomerMST = "0109988776",
                 TotalValInvoice = 5550000, TotalValVAT = 555000, TotalValPmt = 6105000,
                 InvoicePDFFilePath = "/api/v1/eqr/invoice/INV20260002/pdf", InvoiceFilePathFull = "https://qinvoicelite.onrender.com/pdf/INV20260002.pdf",
-                NNTFullName = "Công ty Cổ phần Công nghệ idocNet", InvoiceStatus = "ALLOCATED",
+                NNTFullName = "Công ty Cổ phần Công nghệ VinaCore", InvoiceStatus = "ALLOCATED",
                 CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
             });
             db.InvoiceInvoiceDtls.Add(new InvoiceInvoiceDtl
@@ -850,7 +873,7 @@ public static class Seeder
                 PhoneNumber = "0901234567", ProgramNoSys = "PRG-LOYALTY-01", OrgID = orgStr, ProgramNo = "TICHDIEM2026",
                 NetworkID = netId, UserID = "kien", TotalValPoint = 1500, TotalValPointUsed = 300,
                 TotalValPointExpired = 0, TotalValPointAvail = 1200, ExpiryDTime = "2027-12-31",
-                FlagActive = "1", FlagGift = "1", MST = "0101234567", NNTFullName = "Công ty Cổ phần Công nghệ idocNet",
+                FlagActive = "1", FlagGift = "1", MST = "0101234567", NNTFullName = "Công ty Cổ phần Công nghệ VinaCore",
                 ProductCode = "PRD001", OrgID_PD = orgStr, LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
             });
             db.RptSvNDStorePointDtls.Add(new RptSvNDStorePointDtl
@@ -868,7 +891,7 @@ public static class Seeder
             db.RptSvNDExchangePoints.Add(new RptSvNDExchangePoint
             {
                 ExchangeNo = "EXC20260001", OrgID = orgStr, NetworkID = netId, PhoneNumber = "0901234567",
-                UserID = "kien", ValUsedPoint = 300, MST = "0101234567", NNTFullName = "Công ty Cổ phần Công nghệ idocNet",
+                UserID = "kien", ValUsedPoint = 300, MST = "0101234567", NNTFullName = "Công ty Cổ phần Công nghệ VinaCore",
                 ContentType = "Sử dụng điểm để đổi quà tặng", CreateDTimeUTC = nowUtc, CreateBy = "kien",
                 FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
             });
@@ -979,7 +1002,7 @@ public static class Seeder
         }
         if (!await db.IgossUsers.AnyAsync())
         {
-            db.IgossUsers.Add(new IgossUserEntity { UserId = 101, Name = "Kiên Nguyễn", Email = "kien@idocnet.com", Phone = "0901234567", IsAdmin = true, OrgID = orgStr });
+            db.IgossUsers.Add(new IgossUserEntity { UserId = 101, Name = "Kiên Nguyễn", Email = "kien@vinacore.vn", Phone = "0901234567", IsAdmin = true, OrgID = orgStr });
         }
         if (!await db.IgossTeams.AnyAsync())
         {
@@ -987,7 +1010,7 @@ public static class Seeder
         }
         if (!await db.IgossCompanies.AnyAsync())
         {
-            db.IgossCompanies.Add(new IgossCompany { CompanyId = 1, IgossOrgId = 1001, Name = "Công ty Cổ phần Công nghệ idocNet", TaxCode = "0101234567", OrgID = orgStr });
+            db.IgossCompanies.Add(new IgossCompany { CompanyId = 1, IgossOrgId = 1001, Name = "Công ty Cổ phần Công nghệ VinaCore", TaxCode = "0101234567", OrgID = orgStr });
         }
         if (!await db.IgossCustomers.AnyAsync())
         {
@@ -1034,7 +1057,7 @@ public static class Seeder
         if (!await db.IgossWorks.AnyAsync())
         {
             db.IgossWorks.Add(new IgossWork { WorkId = 5001, IgossOrgId = 1001, ConvId = 1001, TypeId = 1, WUId = 1, Idx = 1, Name = "Kiểm tra serial tem PRD001-0001", Description = "Đối chiếu nhật ký quét tem trên hệ thống", Status = "Open", Priority = "Normal", UserId = 101, TeamId = 1, StdTime = 30, CreateDTime = nowUtc, UpdateDTime = nowUtc, OrgID = orgStr });
-            db.IgossWorkMsgs.Add(new IgossWorkMsg { SessionId = 1, WorkId = 5001, Idx = 1, Detail = "Đã tiếp nhận và kiểm tra log quét.", UserId = 101, UserFullName = "Kiên Nguyễn", UserEmail = "kien@idocnet.com", Date = nowUtc[..10], Time = nowUtc[11..], CreateDTime = nowUtc, OrgID = orgStr });
+            db.IgossWorkMsgs.Add(new IgossWorkMsg { SessionId = 1, WorkId = 5001, Idx = 1, Detail = "Đã tiếp nhận và kiểm tra log quét.", UserId = 101, UserFullName = "Kiên Nguyễn", UserEmail = "kien@vinacore.vn", Date = nowUtc[..10], Time = nowUtc[11..], CreateDTime = nowUtc, OrgID = orgStr });
         }
         if (!await db.IgossKBCategories.AnyAsync())
         {
@@ -1215,8 +1238,8 @@ public static class Seeder
         if (!await db.InosLicOrgSolutions.AnyAsync())
         {
             db.InosLicOrgSolutions.AddRange(
-                new InosLicOrgSolution { SolutionCode = "DMS", Name = "Skycic DMS", Domain = "dms.idocnet.com", UserCode = "kien", FlagCurrentUser = "1" },
-                new InosLicOrgSolution { SolutionCode = "QCONTRACT", Name = "QContract Hợp đồng điện tử", Domain = "qcontract.idocnet.com", UserCode = "kien", FlagCurrentUser = "1" }
+                new InosLicOrgSolution { SolutionCode = "DMS", Name = "Skycic DMS", Domain = "dms.vinacore.vn", UserCode = "kien", FlagCurrentUser = "1" },
+                new InosLicOrgSolution { SolutionCode = "QCONTRACT", Name = "QContract Hợp đồng điện tử", Domain = "qcontract.vinacore.vn", UserCode = "kien", FlagCurrentUser = "1" }
             );
         }
 
@@ -1225,7 +1248,7 @@ public static class Seeder
         {
             db.SysUserAccounts.Add(new SysUserAccount
             {
-                UserCode = "kien", UserName = "Kien Nguyen", UserPassword = "123", EMail = "kien@idocnet.com",
+                UserCode = "kien", UserName = "Kien Nguyen", UserPassword = "123", EMail = "kien@vinacore.vn",
                 PhoneNo = "0901234567", NetworkID = netId, CustomerCodeSys = "CUS001", CustomerCode = "DL001",
                 CustomerName = "Công ty TNHH Auto Minh Phát", MST = "0101234567",
                 FlagSysAdmin = "1", FlagNNTAdmin = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
@@ -1254,8 +1277,8 @@ public static class Seeder
                 ContractDateUTC = nowUtc, EffDateStart = "2026-01-01", EffDateEnd = "2026-12-31",
                 CurrencyCode = "VND", CurrencyRate = 1, ValContract = 185000000, ValExchange = 185000000, ValRemain = 185000000,
                 ContractStatus = "WAITCHECK", EffStatus = "EFFECTIVE", FlagOrgCreate = "1", FlagActive = "1",
-                NNTFullName = "Công ty Cổ phần Công nghệ idocNet", ContactName = "Kiên Nguyễn",
-                UserNameCreate = "Kiên Nguyễn", PhoneNoCreate = "0901234567", EMailCreate = "support@idocnet.com",
+                NNTFullName = "Công ty Cổ phần Công nghệ VinaCore", ContactName = "Kiên Nguyễn",
+                UserNameCreate = "Kiên Nguyễn", PhoneNoCreate = "0901234567", EMailCreate = "support@vinacore.vn",
                 UserCodeCreate = "kien", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
             });
             db.ContractContractDtls.Add(new ContractContractDtl
@@ -1280,7 +1303,7 @@ public static class Seeder
             });
             db.ContractUserInContracts.Add(new ContractUserInContract
             {
-                ContractCode = "HD20260001", UserCode = "kien", UserName = "Kien Nguyen", EMail = "kien@idocnet.com",
+                ContractCode = "HD20260001", UserCode = "kien", UserName = "Kien Nguyen", EMail = "kien@vinacore.vn",
                 LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
             });
         }
@@ -1289,10 +1312,10 @@ public static class Seeder
             var hd1 = await db.ContractContracts.FirstOrDefaultAsync(x => x.ContractCode == "HD20260001");
             if (hd1 != null && string.IsNullOrWhiteSpace(hd1.NNTFullName))
             {
-                hd1.NNTFullName = "Công ty Cổ phần Công nghệ idocNet";
+                hd1.NNTFullName = "Công ty Cổ phần Công nghệ VinaCore";
                 hd1.UserNameCreate = "Kiên Nguyễn";
                 hd1.PhoneNoCreate = "0901234567";
-                hd1.EMailCreate = "support@idocnet.com";
+                hd1.EMailCreate = "support@vinacore.vn";
             }
         }
         if (!await db.ContractContracts.AnyAsync(x => x.ContractCode == "HD20260002"))
@@ -1305,8 +1328,8 @@ public static class Seeder
                 CurrencyCode = "VND", CurrencyRate = 1, ValContract = 48000000, ValExchange = 48000000, ValRemain = 0,
                 ContractStatus = "SIGNED", EffStatus = "EFFECTIVE", FlagOrgCreate = "1", FlagActive = "1",
                 ApprDTimeUTC = nowUtc, ApprBy = "kien", ConfirmDTimeUTC = nowUtc, ConfirmBy = "kien",
-                NNTFullName = "Công ty Cổ phần Công nghệ idocNet", ContactName = "Kiên Nguyễn",
-                UserNameCreate = "Kiên Nguyễn", PhoneNoCreate = "0901234567", EMailCreate = "support@idocnet.com",
+                NNTFullName = "Công ty Cổ phần Công nghệ VinaCore", ContactName = "Kiên Nguyễn",
+                UserNameCreate = "Kiên Nguyễn", PhoneNoCreate = "0901234567", EMailCreate = "support@vinacore.vn",
                 UserCodeCreate = "kien", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
             });
             db.ContractContractParties.Add(new ContractContractParty
@@ -1334,8 +1357,8 @@ public static class Seeder
                 CurrencyCode = "VND", CurrencyRate = 1, ValContract = 120000000, ValExchange = 120000000, ValRemain = 120000000,
                 ContractStatus = "APPROVED", EffStatus = "EFFECTIVE", FlagOrgCreate = "1", FlagActive = "1",
                 ApprDTimeUTC = nowUtc, ApprBy = "kien",
-                NNTFullName = "Công ty Cổ phần Công nghệ idocNet", ContactName = "Kiên Nguyễn",
-                UserNameCreate = "Kiên Nguyễn", PhoneNoCreate = "0901234567", EMailCreate = "support@idocnet.com",
+                NNTFullName = "Công ty Cổ phần Công nghệ VinaCore", ContactName = "Kiên Nguyễn",
+                UserNameCreate = "Kiên Nguyễn", PhoneNoCreate = "0901234567", EMailCreate = "support@vinacore.vn",
                 UserCodeCreate = "kien", CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
             });
             db.ContractContractParties.Add(new ContractContractParty
@@ -1377,7 +1400,7 @@ public static class Seeder
                 InvoiceNo = "0000125", InvoiceDateUTC = nowUtc, CustomerNNTCode = "SUP001", CustomerNNTName = "Nhà cung cấp Hyundai Mobis VN",
                 CustomerMST = "2300998877", CurrencyCode = "VND", CurrencyRate = 1,
                 TotalValInvoice = 12000000, TotalValVAT = 1200000, TotalValPmt = 13200000,
-                InvoiceStatus = "PENDING", NNTFullName = "Công ty CP Công nghệ idocNet",
+                InvoiceStatus = "PENDING", NNTFullName = "Công ty CP Công nghệ VinaCore",
                 CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
             });
             db.InvoiceInvoiceInputDtls.Add(new InvoiceInvoiceInputDtl
@@ -1392,7 +1415,7 @@ public static class Seeder
         {
             db.MstSvSysUsers.Add(new MstSvSysUser
             {
-                UserCode = "kien", UserName = "Kien Nguyen (MstSv)", UserPassword = "123", UserEmail = "kien@idocnet.com",
+                UserCode = "kien", UserName = "Kien Nguyen (MstSv)", UserPassword = "123", UserEmail = "kien@vinacore.vn",
                 CreateDTimeUTC = nowUtc, EffDTimeUTC = nowUtc, FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
             });
         }
@@ -1531,7 +1554,7 @@ public static class Seeder
             db.RptSvSysAccesses.Add(new RptSvSysAccess { GroupCode = "RPT_ADMIN", ObjectCode = "RPT_SUMMARY_01", so_ObjectCode = "RPT_SUMMARY_01", so_ObjectName = "Báo cáo tổng hợp user", so_ServiceCode = "RPTSV", so_FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
         }
 
-        // --- Wave 5: ETemNN, Ecore, InBrandApp, InternalNews, InvoiceTempGroup, InvoiceTempInvoice ---
+        // --- Wave 5: ETemNN, GatewayCore, InBrandApp, InternalNews, InvoiceTempGroup, InvoiceTempInvoice ---
         if (!await db.MstCTEs.AnyAsync())
         {
             db.MstCTEs.AddRange(
@@ -1566,18 +1589,18 @@ public static class Seeder
         }
         if (!await db.MstGLNs.AnyAsync())
         {
-            db.MstGLNs.Add(new MstGLN { GLNCode = "8930000001001", GLNName = "Trung tâm đóng gói idocNet Hà Nội", GPSLat = "21.0285", GPSLong = "105.8542", FlagActive = "1", ELTSGLNId = "elts-gln-1001", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.MstGLNs.Add(new MstGLN { GLNCode = "8930000001001", GLNName = "Trung tâm đóng gói VinaCore Hà Nội", GPSLat = "21.0285", GPSLong = "105.8542", FlagActive = "1", ELTSGLNId = "elts-gln-1001", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
         }
         if (!await db.MstOrgIDMapGLNs.AnyAsync())
         {
-            db.MstOrgIDMapGLNs.Add(new MstOrgIDMapGLN { OrgID = orgStr, GLNCode = "8930000001001", mg_GLNCode = "8930000001001", mg_GLNName = "Trung tâm đóng gói idocNet Hà Nội", mg_GPSLat = "21.0285", mg_GPSLong = "105.8542", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
+            db.MstOrgIDMapGLNs.Add(new MstOrgIDMapGLN { OrgID = orgStr, GLNCode = "8930000001001", mg_GLNCode = "8930000001001", mg_GLNName = "Trung tâm đóng gói VinaCore Hà Nội", mg_GPSLat = "21.0285", mg_GPSLong = "105.8542", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
         }
         if (!await db.EventEvents.AnyAsync())
         {
             db.EventEvents.Add(new EventEvent
             {
                 EventNo = "EVT20260001", NetworkID = netId, OrgID = orgStr, CTECode = "CTE_PLANTING",
-                GLNOrgCode = "8930000001001", GLNOrgName = "Trung tâm đóng gói idocNet Hà Nội", GPSLat = "21.0285", GPSLong = "105.8542",
+                GLNOrgCode = "8930000001001", GLNOrgName = "Trung tâm đóng gói VinaCore Hà Nội", GPSLat = "21.0285", GPSLong = "105.8542",
                 EventStatus = "ACTIVE", ELTSEventId = "elts-evt-20260001", CTEDesc = "Gieo trồng & chăm sóc vùng nguyên liệu", OrgName = "Demo Gate", NetworkName = "DEMO",
                 BlockChainKeyEventIdCurr = "BC_KEY_20260001", CreateDTimeUTC = nowUtc, CreateBy = "kien", LUDTimeUTC = nowUtc, LUBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
             });
@@ -1592,7 +1615,7 @@ public static class Seeder
         {
             db.InosUserProfiles.Add(new InosUserProfile
             {
-                InosUserId = "INOS-1001", UserCode = "kien", Email = "kien@idocnet.com", Name = "Kien Nguyen", Phone = "0901234567",
+                InosUserId = "INOS-1001", UserCode = "kien", Email = "kien@vinacore.vn", Name = "Kien Nguyen", Phone = "0901234567",
                 Language = "vi", TimeZone = 7, Password = "123", VerificationCode = "123456", RefreshToken = "rt_demo_kien", AccessToken = "gk_demo_mobile",
                 OrgID = orgStr, NetworkID = netId, FlagActive = "1", FlagDeleted = "0", CreateDTimeUTC = nowUtc, LogLUDTimeUTC = nowUtc
             });
@@ -1650,7 +1673,7 @@ public static class Seeder
             {
                 TInvoiceCode = "TPL_INV_2026_01", NetworkID = netId, MST = "0101234567", PaymentMethodCode = "TM/CK",
                 InvoiceType = "01GTKT", TInvoiceName = "Mẫu Hóa đơn GTGT C26TAA", FormNo = "1", Sign = "C26TAA",
-                EffDateStart = "2026-01-01", EffDateEnd = "2026-12-31", NNTName = "Công ty TNHH idocNet", NNTAddress = "Hà Nội",
+                EffDateStart = "2026-01-01", EffDateEnd = "2026-12-31", NNTName = "Công ty TNHH VinaCore", NNTAddress = "Hà Nội",
                 InvoiceTGroupCode = "TG_01GTKT_TT78", StartInvoiceNo = 1, EndInvoiceNo = 1000, QtyUsed = 120, QtyCancel = 2,
                 TInvoiceStatus = "ISSUED", FlagActive = "1", mit_InvoiceType = "01GTKT", mit_InvoiceTypeName = "Hóa đơn giá trị gia tăng",
                 itg_InvoiceTGroupCode = "TG_01GTKT_TT78", itg_InvoiceTGroupName = "Nhóm mẫu Hóa đơn GTGT chuẩn TT78", itg_TTType = "TT78",
@@ -1700,7 +1723,7 @@ public static class Seeder
         {
             db.MstSvInosUsers.Add(new MstSvInosUser
             {
-                MST = "0101234567", Email = "kien@idocnet.com", Name = "Kien Nguyen", Password = "hashed_demo_secret",
+                MST = "0101234567", Email = "kien@vinacore.vn", Name = "Kien Nguyen", Password = "hashed_demo_secret",
                 Language = "vi", TimeZone = "7", UUID = "uuid-inos-kien-01", InosUserId = "INOS_U_001",
                 FlagEmailActivate = "1", FlagAdmin = "1", FlagEmailSend = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
             });
@@ -1710,9 +1733,9 @@ public static class Seeder
         {
             db.MstSvInosOrgs.Add(new MstSvInosOrg
             {
-                MST = "0101234567", InosOrgId = orgStr, ParentId = "0", Name = "Công ty TNHH idocNet",
+                MST = "0101234567", InosOrgId = orgStr, ParentId = "0", Name = "Công ty TNHH VinaCore",
                 BizType = "DOANH_NGHIEP", BizField = "CNTT", OrgSize = "MEDIUM", ContactName = "Kien Nguyen",
-                Email = "contact@idocnet.com", PhoneNo = "02437778888", Description = "Tổ chức gốc MobileGate",
+                Email = "contact@vinacore.vn", PhoneNo = "02437778888", Description = "Tổ chức gốc MobileGate",
                 Enable = "1", CurrentUserRole = "OWNER", FlagActive = "1", OrderId = "ORD_INOS_001",
                 imbt_BizType = "DOANH_NGHIEP", imbt_BizTypeName = "Doanh nghiệp tư nhân",
                 imbf_BizFieldCode = "CNTT", imbf_BizFieldName = "Công nghệ thông tin",
@@ -1771,7 +1794,7 @@ public static class Seeder
             {
                 OrgID = orgStr, CustomerCodeSys = "PTN_001", NetworkID = netId, CustomerCode = "DL_HN_01",
                 CustomerName = "Đại lý Hà Nội 01", AreaCode = "MB", CustomerMobilePhone = "0901234567",
-                ContactEmail = "partner01@idocnet.com", CustomerAddress = "Hà Nội", MST = "0109998887",
+                ContactEmail = "partner01@vinacore.vn", CustomerAddress = "Hà Nội", MST = "0109998887",
                 PartnerLevel = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
             });
         }
@@ -1895,7 +1918,7 @@ public static class Seeder
             });
             db.EmailBatchSendEmailDtls.Add(new EmailBatchSendEmailDtl
             {
-                BatchNo = "EMAIL20260001", RecipientType = "TO", EmailCode = "customer@idocnet.com", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
+                BatchNo = "EMAIL20260001", RecipientType = "TO", EmailCode = "customer@vinacore.vn", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
             });
         }
 
@@ -1951,7 +1974,7 @@ public static class Seeder
             {
                 SessionId = 2001, Idx = 1, Detail = "Chào mừng đến với kênh trao đổi nội bộ MobileGate!",
                 Activ = "Normal", Status = "Normal", IsPinned = true, UserId = 1001, UserFullName = "Kien Nguyen",
-                UserEmail = "kien@idocnet.com", Date = ymd, Time = hm, CreateDTime = nowUtc, OrgID = orgStr
+                UserEmail = "kien@vinacore.vn", Date = ymd, Time = hm, CreateDTime = nowUtc, OrgID = orgStr
             });
             db.MsgAttachments.Add(new MsgAttachment
             {
@@ -2269,7 +2292,7 @@ public static class Seeder
             db.OSInosOrgs.Add(new OSInosOrg
             {
                 ParentId = "0", Name = "Công ty TNHH Giải pháp Demo", BizType = "TNHH", BizField = "CNTT", OrgSize = "MEDIUM",
-                ContactName = "Nguyễn Văn Kiên", Email = "kien@idocnet.com", PhoneNo = "0901234567",
+                ContactName = "Nguyễn Văn Kiên", Email = "kien@vinacore.vn", PhoneNo = "0901234567",
                 Description = "Tổ chức gốc Inos Demo", Enable = "1", CurrentUserRole = "OWNER",
                 FlagActive = "1", FlagNetworkExist = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
             });
@@ -2313,7 +2336,7 @@ public static class Seeder
         {
             db.OSInosUsers.Add(new OSInosUser
             {
-                Name = "Kien Admin", Email = "kien@idocnet.com", Language = "vi", TimeZone = 7,
+                Name = "Kien Admin", Email = "kien@vinacore.vn", Language = "vi", TimeZone = 7,
                 Password = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("123456")),
                 VerificationCode = "888888", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
             });
@@ -2372,6 +2395,128 @@ public static class Seeder
                 UnitPrice = 1000000, Qty = 1, ValInvoice = 1000000, ValTax = 100000,
                 InvoiceDtlStatus = "ACTIVE", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
             });
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedGatewayEnterpriseAsync(AppDbContext db)
+    {
+        var clients = await db.Clients.AsNoTracking().OrderBy(c => c.Id).ToListAsync();
+        if (clients.Count == 0) return;
+
+        if (!await db.ClientRouteScopes.AnyAsync())
+        {
+            var byKey = clients.ToDictionary(c => c.ApiKey, StringComparer.OrdinalIgnoreCase);
+            var scopes = new List<GwClientRouteScope>();
+            void AddScope(string apiKey, string prefix, string methods, int? customRate, bool allowed = true)
+            {
+                if (!byKey.TryGetValue(apiKey, out var c)) return;
+                scopes.Add(new GwClientRouteScope
+                {
+                    ClientId = c.Id,
+                    ClientName = c.Name,
+                    RoutePrefix = prefix,
+                    AllowedMethods = methods,
+                    CustomRateLimitPerMin = customRate,
+                    IsAllowed = allowed,
+                    CreatedAt = DateTime.Now.AddDays(-10)
+                });
+            }
+            AddScope("gk_erp_bravo_sync", "invoice", "GET,POST", 200);
+            AddScope("gk_erp_bravo_sync", "wms", "GET,POST", 180);
+            AddScope("gk_erp_bravo_sync", "reconcile", "GET,POST", 120);
+            AddScope("gk_qcontract_esign", "contract", "GET,POST", 150);
+            AddScope("gk_qcontract_esign", "sign", "POST", 100);
+            AddScope("gk_inbrand_pda_scanner", "stamp", "GET,POST", 360);
+            AddScope("gk_inbrand_pda_scanner", "wms", "GET,POST", 300);
+            AddScope("gk_qinvoicelite_pos", "invoice", "GET,POST", 250);
+            AddScope("gk_qinvoicelite_pos", "tvan", "POST", 120);
+            AddScope("gk_cskh_igoss_omnichannel", "cskh", "GET,POST", 160);
+            AddScope("gk_cskh_igoss_omnichannel", "contract", "*", 0, allowed: false);
+            if (scopes.Count > 0) db.ClientRouteScopes.AddRange(scopes);
+        }
+
+        if (!await db.WebhookSubscriptions.AnyAsync())
+        {
+            var s1 = new GwWebhookSubscription
+            {
+                PartnerName = "Bravo ERP Financial Webhook",
+                TargetUrl = "https://mock.vinacore.vn/hooks/erp-bravo",
+                SecretKey = "whsec_bravo_2026_demo",
+                EventTypes = "invoice.issued,reconcile.completed",
+                MaxRetries = 3,
+                IsActive = true,
+                CreatedAt = DateTime.Now.AddDays(-7)
+            };
+            var s2 = new GwWebhookSubscription
+            {
+                PartnerName = "QContract Signing Notifier",
+                TargetUrl = "https://mock.vinacore.vn/hooks/qcontract-sign",
+                SecretKey = "whsec_qcontract_2026_demo",
+                EventTypes = "contract.signed,contract.cancelled",
+                MaxRetries = 3,
+                IsActive = true,
+                CreatedAt = DateTime.Now.AddDays(-6)
+            };
+            var s3 = new GwWebhookSubscription
+            {
+                PartnerName = "WMS & InBrand Trace Callback",
+                TargetUrl = "https://mock.vinacore.vn/hooks/wms-trace-fail",
+                SecretKey = "whsec_wms_2026_demo",
+                EventTypes = "wms.stock_low,stamp.activated,gateway.alert",
+                MaxRetries = 3,
+                IsActive = true,
+                CreatedAt = DateTime.Now.AddDays(-5)
+            };
+            db.WebhookSubscriptions.AddRange(s1, s2, s3);
+            await db.SaveChangesAsync();
+
+            if (!await db.WebhookDeliveries.AnyAsync())
+            {
+                db.WebhookDeliveries.AddRange(
+                    new GwWebhookDelivery
+                    {
+                        SubscriptionId = s1.Id, PartnerName = s1.PartnerName, EventType = "invoice.issued",
+                        TargetUrl = s1.TargetUrl, PayloadJson = "{\"invoiceCode\":\"INV20260001\",\"total\":16500000}",
+                        SignatureHmac = "sha256=89b4e312ac01d7798842aa", AttemptCount = 1, MaxRetries = 3,
+                        Status = "DELIVERED", LastHttpStatus = 200, DeliveredAt = DateTime.Now.AddHours(-6),
+                        CreatedAt = DateTime.Now.AddHours(-6)
+                    },
+                    new GwWebhookDelivery
+                    {
+                        SubscriptionId = s2.Id, PartnerName = s2.PartnerName, EventType = "contract.signed",
+                        TargetUrl = s2.TargetUrl, PayloadJson = "{\"contractCode\":\"HD20260001\",\"status\":\"SIGNED\"}",
+                        SignatureHmac = "sha256=41cd900f2377bb12008a", AttemptCount = 1, MaxRetries = 3,
+                        Status = "DELIVERED", LastHttpStatus = 200, DeliveredAt = DateTime.Now.AddHours(-3),
+                        CreatedAt = DateTime.Now.AddHours(-3)
+                    },
+                    new GwWebhookDelivery
+                    {
+                        SubscriptionId = s3.Id, PartnerName = s3.PartnerName, EventType = "gateway.alert",
+                        TargetUrl = s3.TargetUrl, PayloadJson = "{\"route\":\"/gw/reconcile\",\"httpStatus\":502,\"latencyMs\":285}",
+                        SignatureHmac = "sha256=f923ab7811de90cc4311", AttemptCount = 3, MaxRetries = 3,
+                        Status = "DEAD_LETTER", LastHttpStatus = 503, LastError = "Upstream webhook timeout after 3 retries (HTTP 503)",
+                        CreatedAt = DateTime.Now.AddHours(-2)
+                    },
+                    new GwWebhookDelivery
+                    {
+                        SubscriptionId = s3.Id, PartnerName = s3.PartnerName, EventType = "stamp.activated",
+                        TargetUrl = s3.TargetUrl, PayloadJson = "{\"idNo\":\"TEM2026000002\",\"boxNo\":\"BOX_001\"}",
+                        SignatureHmac = "sha256=a190bc32fe0198ad7712", AttemptCount = 3, MaxRetries = 3,
+                        Status = "DEAD_LETTER", LastHttpStatus = 502, LastError = "Bad Gateway from partner endpoint",
+                        CreatedAt = DateTime.Now.AddMinutes(-45)
+                    },
+                    new GwWebhookDelivery
+                    {
+                        SubscriptionId = s1.Id, PartnerName = s1.PartnerName, EventType = "reconcile.completed",
+                        TargetUrl = s1.TargetUrl, PayloadJson = "{\"batch\":\"REC-2026-04\",\"matched\":42}",
+                        SignatureHmac = "sha256=7741de9011ab22ff9012", AttemptCount = 1, MaxRetries = 3,
+                        Status = "RETRYING", LastHttpStatus = 504, LastError = "Scheduled exponential backoff (+120s)",
+                        NextRetryAt = DateTime.Now.AddMinutes(2), CreatedAt = DateTime.Now.AddMinutes(-10)
+                    }
+                );
+            }
         }
 
         await db.SaveChangesAsync();

@@ -4,7 +4,7 @@ namespace MiniGate.Models;
 // WAVE 9 DTOs (RQ / RT) cho 8 controller MobileGate:
 // MstNNT, MstGovIDType, MstInvoiceType, MstPaymentMethods,
 // MstVATRate, MstInvoiceNNTType, MstUserBlackList, SysGroup
-// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Common\Models
+// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Common\Models
 // ============================================================================
 
 #region 1. MstNNT DTOs

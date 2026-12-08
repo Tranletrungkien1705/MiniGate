@@ -383,7 +383,7 @@ public class Wave3AndAuditFixTests
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
             Contract_Contract = new ContractContract { ContractName = "HĐ Wave3 Test", ContractType = "SALES", ValContract = 10000000, ValExchange = 10000000 },
             Lst_Contract_Checker = new() { new ContractChecker { UserCode = "kien", Idx = 1, FlagChecker = "1", FlagCheck = "0" } },
-            Lst_Contract_ContractParty = new() { new ContractContractParty { PartyCode = "PARTY_B", CustomerName = "Khách Test", CustomerEmail = "test@idocnet.vn" } }
+            Lst_Contract_ContractParty = new() { new ContractContractParty { PartyCode = "PARTY_B", CustomerName = "Khách Test", CustomerEmail = "test@vinacore.vn" } }
         }));
         Assert.True(saveRes.GetProperty("Success").GetBoolean());
         var code = saveRes.GetProperty("Data").GetProperty("Lst_Contract_Contract")[0].GetProperty("ContractCode").GetString()!;

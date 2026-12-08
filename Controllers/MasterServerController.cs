@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MasterServerController.cs (8 POST actions) — Xác thực MasterServer, Inos User/Org, OrgInNetwork, Sequence &amp; Hệ thống ngoài.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MasterServerController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MasterServerController.cs
 /// </summary>
 public class MasterServerController : MgApiControllerBase
 {
@@ -50,28 +50,6 @@ public class MasterServerController : MgApiControllerBase
         LogLUBy = u.LogLUBy
     };
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q)
-    {
-        var qUsers = Db.MstSvSysUsers.AsNoTracking().AsQueryable();
-        var qInosUsers = Db.MstSvInosUsers.AsNoTracking().AsQueryable();
-        var qOrgs = Db.MstSvInosOrgs.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qUsers = qUsers.Where(x => EF.Functions.Like(x.UserCode, kw) || EF.Functions.Like(x.UserName, kw));
-            qInosUsers = qInosUsers.Where(x => EF.Functions.Like(x.Email, kw) || EF.Functions.Like(x.MST, kw));
-            qOrgs = qOrgs.Where(x => EF.Functions.Like(x.MST, kw) || EF.Functions.Like(x.Name, kw));
-        }
-
-        ViewBag.Q = q ?? "";
-        ViewBag.SysUsers = (await qUsers.OrderBy(x => x.UserCode).Take(50).ToListAsync()).Select(RedactSysUser).ToList();
-        ViewBag.InosUsers = (await qInosUsers.OrderBy(x => x.Email).Take(50).ToListAsync()).Select(RedactInosUser).ToList();
-        ViewBag.InosOrgs = await qOrgs.OrderBy(x => x.InosOrgId).Take(50).ToListAsync();
-        ViewBag.OrgInNetworks = await Db.MstSvOrgInNetworks.AsNoTracking().OrderBy(x => x.OrgID).Take(50).ToListAsync();
-        ViewBag.SysOutSides = await Db.MapNetworkSysOutSides.AsNoTracking().OrderBy(x => x.NetworkID).Take(50).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_MstSv_Sys_User_Login(MgRQ_MstSv_Sys_User_W6? objRQ_MstSv_Sys_User)

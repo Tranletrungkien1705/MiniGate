@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 OS_InvoiceInvoiceTempcontroller.cs / OSInvoiceInvoiceTempController (4 POST actions) — Hóa đơn tạm hệ thống ngoài.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/OS_InvoiceInvoiceTempcontroller.cs &amp; Invoice.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/OS_InvoiceInvoiceTempcontroller.cs &amp; Invoice.cs
 /// </summary>
 public class OSInvoiceInvoiceTempController : MgApiControllerBase
 {
@@ -15,36 +15,6 @@ public class OSInvoiceInvoiceTempController : MgApiControllerBase
 
     public OSInvoiceInvoiceTempController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? signStatus, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.OSInvoiceInvoiceTemps.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var pat = Wave12Helper.EscapeLikePattern(q);
-            qry = qry.Where(x => EF.Functions.Like(x.InvoiceCode, pat, "\\")
-                              || EF.Functions.Like(x.MST, pat, "\\")
-                              || EF.Functions.Like(x.CustomerNNTName, pat, "\\")
-                              || EF.Functions.Like(x.RefNo, pat, "\\"));
-        }
-        if (!string.IsNullOrWhiteSpace(signStatus))
-            qry = qry.Where(x => x.SignStatus == signStatus.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.SignStatus = signStatus ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_OS_Invoice_InvoiceTemp_Get(MgRQ_OS_Invoice_InvoiceTemp? objRQ_OS_Invoice_InvoiceTemp)

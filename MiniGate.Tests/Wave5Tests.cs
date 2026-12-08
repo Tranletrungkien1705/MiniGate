@@ -13,7 +13,7 @@ using Xunit;
 namespace MiniGate.Tests;
 
 /// <summary>
-/// Kiểm thử đơn vị Wave 5 (8 controllers: ETemNN, Ecore, InBrandApp, InternalNews,
+/// Kiểm thử đơn vị Wave 5 (8 controllers: ETemNN, GatewayCore, InBrandApp, InternalNews,
 /// InvoiceInvoice, InvoiceInvoiceInput, InvoiceTempGroup, InvoiceTempInvoice)
 /// và Audit Fix Queue Wave 4 (SysUser multi-tenant, Qinvoice AllocatedInv/Cancel/CANCELED/filters + 6 cột Dtl).
 /// </summary>
@@ -225,16 +225,16 @@ public class Wave5Tests
     }
 
     [Fact]
-    public async Task Ecore_Security_EmptyPassword_Blacklist_And_Lifecycle()
+    public async Task GatewayCore_Security_EmptyPassword_Blacklist_And_Lifecycle()
     {
         var (db, cfg, conn) = CreateEnv();
         await using var _ = db; await using var __ = conn;
-        var ec = AttachAuth(new EcoreController(db, cfg));
+        var ec = AttachAuth(new GatewayCoreController(db, cfg));
 
         // 1. Negative: empty password rejected
         var emptyLogin = ParseResult(await ec.Inos_RequestToken(new MgRQ_Inos_Sys_User { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = "kien", Password = "" }));
         Assert.False(emptyLogin.GetProperty("Success").GetBoolean());
-        Assert.Equal(MgErr.Ecore_Inos_RequestToken, emptyLogin.GetProperty("ErrorData").GetProperty("ErrorCode").GetString());
+        Assert.Equal(MgErr.GatewayCore_Inos_RequestToken, emptyLogin.GetProperty("ErrorData").GetProperty("ErrorCode").GetString());
 
         // 2. Negative: blacklisted user blocked
         var blk = ParseResult(await ec.WA_Mst_UserBlackList_Save(new MgRQ_Mst_UserBlackList

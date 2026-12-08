@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MGProductCenterController.cs (2 POST actions) — Tra cứu Hàng hóa &amp; Khách hàng cho MobileGate ProductCenter.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MGProductCenterController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MGProductCenterController.cs
 /// </summary>
 public class MGProductCenterController : MgApiControllerBase
 {
@@ -15,30 +15,6 @@ public class MGProductCenterController : MgApiControllerBase
 
     public MGProductCenterController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive)
-    {
-        var qPrd = Db.MstProducts.AsNoTracking().AsQueryable();
-        var qCust = Db.MstCustomers.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qPrd = qPrd.Where(x => EF.Functions.Like(x.ProductCode, kw) || EF.Functions.Like(x.ProductName, kw));
-            qCust = qCust.Where(x => EF.Functions.Like(x.CustomerCode, kw) || EF.Functions.Like(x.CustomerName, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-        {
-            qPrd = qPrd.Where(x => x.FlagActive == flagActive.Trim());
-            qCust = qCust.Where(x => x.FlagActive == flagActive.Trim());
-        }
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Products = await qPrd.OrderBy(x => x.ProductCode).Take(50).ToListAsync();
-        ViewBag.Customers = await qCust.OrderBy(x => x.CustomerCode).Take(50).ToListAsync();
-        ViewBag.BOMs = await Db.PrdBOMs.AsNoTracking().Take(30).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> Mst_Product_Get(MgRQ_LQDMS_Product? objRQ_Mst_Product)

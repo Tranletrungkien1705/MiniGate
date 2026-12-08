@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstColumnConfigController.cs (4 POST actions) — Cấu hình định dạng cột bảng (Mst_ColumnConfig).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MstColumnConfigController.cs &amp; Master.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstColumnConfigController.cs &amp; Master.cs
 /// </summary>
 public class MstColumnConfigController : MgApiControllerBase
 {
@@ -15,23 +15,6 @@ public class MstColumnConfigController : MgApiControllerBase
 
     public MstColumnConfigController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive)
-    {
-        var qry = Db.MstColumnConfigs.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.TableName, kw) || EF.Functions.Like(x.ColumnName, kw) || EF.Functions.Like(x.ColumnDesc, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Items = await qry.OrderBy(x => x.TableName).ThenBy(x => x.ColumnName).Take(100).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Mst_ColumnConfig_Get(MgRQ_Mst_ColumnConfig? objRQ_Mst_ColumnConfig)

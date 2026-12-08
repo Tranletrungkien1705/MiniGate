@@ -8,7 +8,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% iGossController.cs (53 POST actions) — Hội thoại CSKH, Công việc, Chat, KB, Khách hàng & Menu.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/iGossController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/iGossController.cs
 /// </summary>
 public class iGossController : MgApiControllerBase
 {
@@ -48,38 +48,6 @@ public class iGossController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/iGoss)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, int? statusId, string? workStatus)
-    {
-        var qConv = Db.IgossConversations.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qConv = qConv.Where(x => EF.Functions.Like(x.Title, kw) || EF.Functions.Like(x.LastMessageSumary, kw) || EF.Functions.Like(x.Tags, kw));
-        }
-        if (statusId.HasValue && statusId.Value > 0)
-            qConv = qConv.Where(x => x.StatusId == statusId.Value);
-
-        var qWork = Db.IgossWorks.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qWork = qWork.Where(x => EF.Functions.Like(x.Name, kw) || EF.Functions.Like(x.Description, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(workStatus))
-            qWork = qWork.Where(x => x.Status == workStatus.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.StatusId = statusId;
-        ViewBag.WorkStatus = workStatus ?? "";
-        ViewBag.Conversations = await qConv.OrderByDescending(x => x.ConvId).Take(100).ToListAsync();
-        ViewBag.Works = await qWork.OrderByDescending(x => x.WorkId).Take(100).ToListAsync();
-        ViewBag.KBs = await Db.IgossKBs.AsNoTracking().OrderByDescending(x => x.KBId).Take(50).ToListAsync();
-        ViewBag.ConvStatuses = await Db.IgossConvStatuses.AsNoTracking().OrderBy(x => x.StatusId).ToListAsync();
-        ViewBag.ConvTypes = await Db.IgossConvTypes.AsNoTracking().OrderBy(x => x.TypeId).ToListAsync();
-        ViewBag.Customers = await Db.IgossCustomers.AsNoTracking().OrderBy(x => x.CustomerId).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1–17. Hội thoại (Conversation) & Tin nhắn (ConvMessage)

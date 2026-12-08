@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 EmailController.cs (2 POST actions) — Gửi Email hàng loạt &amp; Email kích hoạt tài khoản Inos.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/EmailController.cs &amp; Email.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/EmailController.cs &amp; Email.cs
 /// </summary>
 public class EmailController : MgApiControllerBase
 {
@@ -15,24 +15,6 @@ public class EmailController : MgApiControllerBase
 
     public EmailController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? status)
-    {
-        var qry = Db.EmailBatchSendEmails.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.BatchNo, kw) || EF.Functions.Like(x.Subject, kw) || EF.Functions.Like(x.TEmailCode, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(status))
-            qry = qry.Where(x => x.BatchStatus == status.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Status = status ?? "";
-        ViewBag.Items = await qry.OrderByDescending(x => x.Id).Take(100).ToListAsync();
-        ViewBag.Details = await Db.EmailBatchSendEmailDtls.AsNoTracking().OrderByDescending(x => x.Id).Take(200).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Email_BatchSendEmail_SaveAndSend(MgRQ_Email_BatchSendEmail? objRQ_Email_BatchSendEmail)

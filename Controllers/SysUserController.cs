@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% SysUserController.cs (10 POST actions) — Quản lý Tài khoản hệ thống, Đăng nhập, Đổi mật khẩu & Phân nhóm.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/SysUserController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SysUserController.cs
 /// </summary>
 public class SysUserController : MgApiControllerBase
 {
@@ -49,24 +49,6 @@ public class SysUserController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/SysUser)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive)
-    {
-        var qry = Db.SysUserAccounts.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.UserCode, kw) || EF.Functions.Like(x.UserName, kw) || EF.Functions.Like(x.EMail, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Users = (await qry.OrderBy(x => x.UserCode).Take(100).ToListAsync()).Select(Redact).ToList();
-        ViewBag.Groups = await Db.SysGroups.AsNoTracking().OrderBy(x => x.GroupCode).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1. WA_Sys_User_Login

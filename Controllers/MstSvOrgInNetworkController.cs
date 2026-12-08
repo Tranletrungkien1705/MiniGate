@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstSvOrgInNetworkController.cs (1 POST action) — Khởi tạo tổ chức trong mạng Network (MstSv_OrgInNetwork).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MstSvOrgInNetworkController.cs &amp; MasterServer.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstSvOrgInNetworkController.cs &amp; MasterServer.cs
 /// </summary>
 public class MstSvOrgInNetworkController : MgApiControllerBase
 {
@@ -15,37 +15,6 @@ public class MstSvOrgInNetworkController : MgApiControllerBase
 
     public MstSvOrgInNetworkController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MstSvOrgInNetworks.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.NetworkID, kw)
-                              || EF.Functions.Like(x.OrgID, kw)
-                              || EF.Functions.Like(x.MST, kw)
-                              || EF.Functions.Like(x.OrgIDSln, kw)
-                              || EF.Functions.Like(x.OrgParent, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderBy(x => x.NetworkID).ThenBy(x => x.OrgID).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_MstSv_OrgInNetwork_Create(MgRQ_MstSv_OrgInNetwork? objRQ_MstSv_OrgInNetwork)

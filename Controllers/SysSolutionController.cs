@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 SysSolutionController.cs (2 POST actions: Core + RptSv) — Danh mục Giải pháp Hệ thống (Sys_Solution).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/SysSolutionController.cs &amp; System.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SysSolutionController.cs &amp; System.cs
 /// </summary>
 public class SysSolutionController : MgApiControllerBase
 {
@@ -15,33 +15,6 @@ public class SysSolutionController : MgApiControllerBase
 
     public SysSolutionController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.SysSolutions.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.SolutionCode, kw) || EF.Functions.Like(x.SolutionName, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderBy(x => x.SolutionCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Sys_Solution_Get(MgRQ_Sys_Solution? objRQ_Sys_Solution)

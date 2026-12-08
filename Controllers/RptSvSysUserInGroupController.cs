@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 RptSvSysUserInGroupController.cs (1 POST action) — Thành viên Nhóm người dùng ReportServer (RptSv_Sys_UserInGroup).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/RptSvSysUserInGroupController.cs &amp; RptSv.System.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/RptSvSysUserInGroupController.cs &amp; RptSv.System.cs
 /// </summary>
 public class RptSvSysUserInGroupController : MgApiControllerBase
 {
@@ -15,37 +15,6 @@ public class RptSvSysUserInGroupController : MgApiControllerBase
 
     public RptSvSysUserInGroupController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? groupCode, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.RptSvSysUserInGroups.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(groupCode))
-            qry = qry.Where(x => x.GroupCode == groupCode.Trim());
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.GroupCode, kw)
-                              || EF.Functions.Like(x.UserCode, kw)
-                              || EF.Functions.Like(x.su_UserName, kw));
-        }
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.GroupCode = groupCode ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderBy(x => x.GroupCode).ThenBy(x => x.UserCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        ViewBag.Groups = await Db.RptSvSysGroups.AsNoTracking().OrderBy(x => x.GroupCode).ToListAsync();
-        ViewBag.Users = await Db.RptSvSysUsers.AsNoTracking().Where(x => x.FlagActive == "1").OrderBy(x => x.UserCode).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_RptSv_Sys_UserInGroup_Save(MgRQ_RptSv_Sys_UserInGroup? objRQ_RptSv_Sys_UserInGroup)

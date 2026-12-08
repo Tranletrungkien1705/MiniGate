@@ -1,9 +1,9 @@
 /**
  * App.jsx — Khung ứng dụng điều hành 2 tầng cho VinaCore API Gateway & Hub (MiniGate).
  * Kiến trúc 2 tầng chuẩn Enterprise:
- * - Thanh đỉnh 56px (.ecore-topbar) màu Slate Enterprise (#1e293b) với 5 phân hệ cấp 1, nút Ctrl+K và liên kết Portal.
- * - Thanh bên trái nền trắng (.ecore-sidebar) có thể thu gọn, chỉ hiển thị màn hình con thuộc phân hệ đang chọn.
- * - Thanh ngữ cảnh (.ecore-subbar) chứa Breadcrumb động, Tenant và Token xác thực phiên.
+ * - Thanh đỉnh 56px (.mg-topbar) màu Slate Enterprise (#1e293b) với 5 phân hệ cấp 1, Excel/PDF, Ctrl+K và Portal.
+ * - Thanh bên trái nền trắng (.mg-sidebar) có thể thu gọn, chỉ hiển thị màn hình con thuộc phân hệ đang chọn.
+ * - Thanh ngữ cảnh (.mg-subbar) chứa Breadcrumb động, Tenant và Token xác thực phiên.
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -11,6 +11,9 @@ import { api, downloadExportFile, getBearerToken, setBearerToken } from './api'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
 import { DashboardPage } from './pages/DashboardPage'
 import { ClientsPage, LogsPage, OrgsPage, PlaygroundPage, RoutesPage } from './pages/GatewayPages'
+import { FleetBiPage } from './pages/FleetBiPage'
+import { PortalScreensPage } from './pages/PortalScreensPage'
+import { GatewayPolicyWebhooksPage } from './pages/GatewayPolicyWebhooksPage'
 import { InventoryPage } from './pages/InventoryPage'
 import { EqrTracePage, InBrandPage } from './pages/InBrandEqrPages'
 import { ApprovalsPage, DmsPage, QContractPage, QinvoicePage } from './pages/CommercePages'
@@ -22,24 +25,26 @@ const MODULES = [
     label: 'Tổng quan',
     icon: 'dashboard',
     items: [
-      { to: '/', label: 'Tổng quan & Fleet BI', tag: 'KPI', icon: 'dashboard', end: true },
-      { to: '/logs', label: 'Nhật ký lưu lượng', tag: 'Logs', icon: 'activity' }
+      { to: '/', label: 'Tổng quan & Điều hành', tag: 'KPI', icon: 'dashboard', end: true },
+      { to: '/bi', label: 'Fleet BI & Telemetry P95', tag: 'BI', icon: 'chart' },
+      { to: '/logs', label: 'Nhật ký lưu lượng /gw', tag: 'Logs', icon: 'activity' }
     ]
   },
   {
     id: 'gateway',
-    label: 'Cổng kết nối & API',
+    label: 'Cổng kết nối',
     icon: 'gateway',
     items: [
       { to: '/routes', label: 'Tuyến định tuyến', tag: 'Routes', icon: 'gateway' },
-      { to: '/clients', label: 'API Client & Hạn mức', tag: 'Keys', icon: 'key' },
+      { to: '/clients', label: 'API Client & Key Lifecycle', tag: 'Keys', icon: 'key' },
+      { to: '/gateway/policies', label: 'Scope & Webhook DLQ', tag: 'Policy', icon: 'shield' },
       { to: '/playground', label: 'Thử nghiệm /gw', tag: 'Proxy', icon: 'terminal' },
       { to: '/api-hub', label: 'Trung tâm API Nghiệp vụ', tag: 'Hub', icon: 'globe' }
     ]
   },
   {
     id: 'supply',
-    label: 'Kho & Tem truy xuất',
+    label: 'Kho & Tem',
     icon: 'warehouse',
     items: [
       { to: '/inventory', label: 'Kho & Tồn kho', tag: 'Kho', icon: 'warehouse' },
@@ -49,7 +54,7 @@ const MODULES = [
   },
   {
     id: 'commerce',
-    label: 'Thương mại & Hóa đơn',
+    label: 'Thương mại',
     icon: 'order',
     items: [
       { to: '/dms', label: 'DMS & LQDMS Bán hàng', tag: 'Đơn hàng', icon: 'order' },
@@ -60,12 +65,13 @@ const MODULES = [
   },
   {
     id: 'admin',
-    label: 'Quản trị & Hệ thống',
+    label: 'Quản trị',
     icon: 'settings',
     items: [
       { to: '/igoss', label: 'iGoss CSKH & Công việc', tag: 'CSKH', icon: 'users' },
       { to: '/master-data', label: 'Danh mục & Tài khoản', tag: 'Danh mục', icon: 'settings' },
-      { to: '/orgs', label: 'Tổ chức (Tenant)', tag: 'Orgs', icon: 'building' }
+      { to: '/orgs', label: 'Tổ chức (Tenant)', tag: 'Orgs', icon: 'building' },
+      { to: '/screens', label: 'Cổng SPA & Mẫu Email', tag: 'Portal', icon: 'globe' }
     ]
   }
 ]
@@ -74,10 +80,6 @@ function matchItem(item, pathname) {
   return item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(item.to + '/')
 }
 
-/**
- * Bố cục khung chính 2 tầng Enterprise (Top Navbar + Light Collapsible Sub-Sidebar + Subbar + Workspace).
- * @param {{ orgName: string }} props
- */
 function ShellLayout({ orgName }) {
   const [navFilter, setNavFilter] = useState('')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -151,38 +153,38 @@ function ShellLayout({ orgName }) {
   }
 
   return (
-    <div className="ecore-shell">
-      <header className="ecore-topbar">
-        <Link to="/" className="ecore-brand">
-          <div className="ecore-brand-mark">MG</div>
+    <div className="mg-shell">
+      <header className="mg-topbar">
+        <Link to="/" className="mg-brand">
+          <div className="mg-brand-mark">MG</div>
           <div>
-            <div className="ecore-brand-name">MiniGate</div>
-            <div className="ecore-brand-sub">Enterprise API Gateway</div>
+            <div className="mg-brand-name">MiniGate</div>
+            <div className="mg-brand-sub">API Gateway</div>
           </div>
         </Link>
 
-        <nav className="ecore-top-tabs" aria-label="Phân hệ chính">
+        <nav className="mg-top-tabs" aria-label="Phân hệ chính">
           {MODULES.map(mod => {
             const isActive = mod.id === activeModule.id
             return (
               <button
                 key={mod.id}
                 type="button"
-                className={`ecore-top-tab ${isActive ? 'active' : ''}`}
+                className={`mg-top-tab ${isActive ? 'active' : ''}`}
                 onClick={() => handleModuleSelect(mod)}
                 aria-current={isActive ? 'page' : undefined}
               >
-                <Icon name={mod.icon} size={15} />
+                <Icon name={mod.icon} size={14} />
                 <span>{mod.label}</span>
               </button>
             )
           })}
         </nav>
 
-        <div className="ecore-top-right">
+        <div className="mg-top-right">
           <button
             type="button"
-            className="ecore-top-btn"
+            className="mg-top-btn"
             style={{ background: '#0f766e', borderColor: '#14b8a6' }}
             disabled={!!exporting}
             onClick={() => handleExport('xlsx')}
@@ -192,7 +194,7 @@ function ShellLayout({ orgName }) {
           </button>
           <button
             type="button"
-            className="ecore-top-btn"
+            className="mg-top-btn"
             style={{ background: '#0369a1', borderColor: '#38bdf8' }}
             disabled={!!exporting}
             onClick={() => handleExport('pdf')}
@@ -202,19 +204,19 @@ function ShellLayout({ orgName }) {
           </button>
           <button
             type="button"
-            className="ecore-top-btn"
+            className="mg-top-btn"
             onClick={() => setCmdOpen(true)}
             title="Tìm nhanh chức năng (Ctrl+K)"
           >
             <Icon name="search" size={14} />
             <span>Tìm nhanh</span>
-            <span className="ecore-kbd">Ctrl+K</span>
+            <span className="mg-kbd">Ctrl+K</span>
           </button>
           <a
             href="https://minisso.onrender.com/portal"
             target="_blank"
             rel="noreferrer"
-            className="ecore-top-btn"
+            className="mg-top-btn"
             title="Mở MiniSSO Portal"
           >
             <span>Portal</span>
@@ -223,13 +225,13 @@ function ShellLayout({ orgName }) {
         </div>
       </header>
 
-      <div className="ecore-body">
-        <aside className={`ecore-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} aria-label="Menu phân hệ con">
-          <div className="ecore-sidebar-head">
-            <span className="ecore-sidebar-title" title={activeModule.label}>{activeModule.label}</span>
+      <div className="mg-body">
+        <aside className={`mg-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} aria-label="Menu phân hệ con">
+          <div className="mg-sidebar-head">
+            <span className="mg-sidebar-title" title={activeModule.label}>{activeModule.label}</span>
             <button
               type="button"
-              className="ecore-collapse-btn"
+              className="mg-collapse-btn"
               onClick={() => setSidebarCollapsed(v => !v)}
               title={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
               aria-label={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
@@ -238,7 +240,7 @@ function ShellLayout({ orgName }) {
             </button>
           </div>
 
-          <div className="ecore-sidebar-search">
+          <div className="mg-sidebar-search">
             <input
               value={navFilter}
               onChange={e => setNavFilter(e.target.value)}
@@ -247,18 +249,18 @@ function ShellLayout({ orgName }) {
             />
           </div>
 
-          <nav className="ecore-subnav">
+          <nav className="mg-subnav">
             {visibleSubItems.map(it => (
               <NavLink
                 key={it.to}
                 to={it.to}
                 end={it.end}
                 title={it.label}
-                className={({ isActive }) => `ecore-sublink ${isActive ? 'active' : ''}`}
+                className={({ isActive }) => `mg-sublink ${isActive ? 'active' : ''}`}
               >
                 <Icon name={it.icon} size={15} />
                 <span>{it.label}</span>
-                {it.tag && <span className="ecore-sub-badge">{it.tag}</span>}
+                {it.tag && <span className="mg-sub-badge">{it.tag}</span>}
               </NavLink>
             ))}
             {visibleSubItems.length === 0 && (
@@ -268,14 +270,14 @@ function ShellLayout({ orgName }) {
             )}
           </nav>
 
-          <div className="ecore-sidebar-foot">
-            <span>MiniGate v2.0</span>
+          <div className="mg-sidebar-foot">
+            <span>MiniGate v2.1</span>
             <span className="mono" style={{ fontSize: 10.5, color: 'var(--brand)' }}>VinaCore</span>
           </div>
         </aside>
 
-        <div className="ecore-main">
-          <div className="ecore-subbar">
+        <div className="mg-main">
+          <div className="mg-subbar">
             <div className="breadcrumb">
               <span>MiniGate</span>
               <span>›</span>
@@ -318,9 +320,6 @@ function ShellLayout({ orgName }) {
   )
 }
 
-/**
- * Thành phần gốc định tuyến toàn bộ SPA MiniGate.
- */
 export default function App() {
   const [orgName, setOrgName] = useState('Demo Gate')
 
@@ -332,8 +331,11 @@ export default function App() {
     <Routes>
       <Route path="/" element={<ShellLayout orgName={orgName} />}>
         <Route index element={<DashboardPage />} />
+        <Route path="bi" element={<FleetBiPage />} />
+        <Route path="screens" element={<PortalScreensPage />} />
         <Route path="routes" element={<RoutesPage />} />
         <Route path="clients" element={<ClientsPage />} />
+        <Route path="gateway/policies" element={<GatewayPolicyWebhooksPage />} />
         <Route path="logs" element={<LogsPage />} />
         <Route path="playground" element={<PlaygroundPage />} />
         <Route path="orgs" element={<OrgsPage onOrgChanged={setOrgName} />} />
@@ -347,6 +349,7 @@ export default function App() {
         <Route path="igoss" element={<IgossPage />} />
         <Route path="master-data" element={<MasterDataPage />} />
         <Route path="api-hub" element={<ApiHubPage />} />
+        <Route path="*" element={<DashboardPage />} />
       </Route>
     </Routes>
   )

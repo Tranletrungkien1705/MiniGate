@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstInvoiceNNTTypeController.cs (1 POST action) — Danh mục Loại người nộp thuế hóa đơn (Mst_InvoiceNNTType).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MstInvoiceNNTTypeController.cs &amp; Master.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstInvoiceNNTTypeController.cs &amp; Master.cs
 /// </summary>
 public class MstInvoiceNNTTypeController : MgApiControllerBase
 {
@@ -15,33 +15,6 @@ public class MstInvoiceNNTTypeController : MgApiControllerBase
 
     public MstInvoiceNNTTypeController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MstInvoiceNNTTypes.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.InvoiceNNTTypeCode, kw) || EF.Functions.Like(x.Desc, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderBy(x => x.InvoiceNNTTypeCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Mst_InvoiceNNTType_Get(MgRQ_Mst_InvoiceNNTType? objRQ_Mst_InvoiceNNTType)

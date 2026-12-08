@@ -8,54 +8,12 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 EQRController.cs — 47 action POST lõi (Đợt sinh tem, EQR nhập/xuất, Box/Block DVP, Phiên SX, Lệnh xuất FrmOut, Hóa đơn/NNT, Tem hỏng, Tồn kho).
-/// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Biz.Web\Controllers\EQRController.cs (23.428 dòng).
+/// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Biz.Web\Controllers\EQRController.cs (23.428 dòng).
 /// </summary>
 public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControllerBase(db, cfg)
 {
     private const string CtrlName = "EQRController";
 
-    // ─── Trang quản trị / tra cứu trực quan Razor View (/EQR) ───
-    [HttpGet]
-    public async Task<IActionResult> Index(string? genTimesNo, string? productCode, string? status, string? fromDate, string? toDate, string? blockNo, string? fOutStatus)
-    {
-        var qGen = Db.InvGenTimesList.AsQueryable();
-        if (!string.IsNullOrWhiteSpace(genTimesNo)) qGen = qGen.Where(x => EF.Functions.Like(x.GenTimesNo, $"%{genTimesNo.Trim()}%"));
-        if (!string.IsNullOrWhiteSpace(productCode)) qGen = qGen.Where(x => x.ProductCode == productCode.Trim());
-        if (!string.IsNullOrWhiteSpace(status)) qGen = qGen.Where(x => x.Status == status.Trim());
-        if (!string.IsNullOrWhiteSpace(fromDate)) qGen = qGen.Where(x => string.Compare(x.CreateDTimeUTC, fromDate.Trim()) >= 0);
-        if (!string.IsNullOrWhiteSpace(toDate)) qGen = qGen.Where(x => string.Compare(x.CreateDTimeUTC, toDate.Trim() + " 23:59:59") <= 0);
-
-        var qStamps = Db.InvInventoryVerifiedIDs.AsQueryable();
-        if (!string.IsNullOrWhiteSpace(productCode)) qStamps = qStamps.Where(x => x.ProductCode == productCode.Trim());
-        if (!string.IsNullOrWhiteSpace(status)) qStamps = qStamps.Where(x => x.Status == status.Trim());
-
-        var qSameBlocks = Db.DvpPackBlockSamePrds.AsQueryable();
-        if (!string.IsNullOrWhiteSpace(blockNo)) qSameBlocks = qSameBlocks.Where(x => EF.Functions.Like(x.BlockNo, $"%{blockNo.Trim()}%"));
-        if (!string.IsNullOrWhiteSpace(productCode)) qSameBlocks = qSameBlocks.Where(x => x.ProductCode == productCode.Trim());
-
-        var qFrmOuts = Db.InvFFrmOuts.AsQueryable();
-        if (!string.IsNullOrWhiteSpace(fOutStatus)) qFrmOuts = qFrmOuts.Where(x => x.FOutStatus == fOutStatus.Trim());
-
-        ViewBag.GenTimesNo = genTimesNo ?? "";
-        ViewBag.ProductCode = productCode ?? "";
-        ViewBag.Status = status ?? "";
-        ViewBag.FromDate = fromDate ?? "";
-        ViewBag.ToDate = toDate ?? "";
-        ViewBag.BlockNo = blockNo ?? "";
-        ViewBag.FOutStatus = fOutStatus ?? "";
-
-        ViewBag.GenTimes = await qGen.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.Stamps = await qStamps.OrderByDescending(x => x.Id).Take(40).ToListAsync();
-        ViewBag.SameBlocks = await qSameBlocks.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.MixBlocks = await Db.DvpPackBlockMixPrds.OrderByDescending(x => x.Id).Take(20).ToListAsync();
-        ViewBag.Sessions = await Db.InvFProductionSessions.OrderByDescending(x => x.Id).Take(20).ToListAsync();
-        ViewBag.FrmOuts = await qFrmOuts.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.Invoices = await Db.InvoiceInvoices.OrderByDescending(x => x.Id).Take(20).ToListAsync();
-        ViewBag.NNTs = await Db.MstNNTs.OrderByDescending(x => x.Id).Take(20).ToListAsync();
-        ViewBag.BrokenStamps = await Db.InvFBrokenStamps.OrderByDescending(x => x.Id).Take(20).ToListAsync();
-        ViewBag.Products = await Db.MstProducts.OrderBy(x => x.ProductCode).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1. WA_Inv_GenTimes_Get (EQRController.cs:34)

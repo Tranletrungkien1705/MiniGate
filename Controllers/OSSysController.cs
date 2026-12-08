@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 OSSysController.cs (1 POST action) — Đồng bộ xóa hóa đơn sang hệ thống ngoài 3A.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/OSSysController.cs &amp; OS.Sys.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/OSSysController.cs &amp; OS.Sys.cs
 /// </summary>
 public class OSSysController : MgApiControllerBase
 {
@@ -15,30 +15,6 @@ public class OSSysController : MgApiControllerBase
 
     public OSSysController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.InvoiceInvoices.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var pat = Wave12Helper.EscapeLikePattern(q);
-            qry = qry.Where(x => EF.Functions.Like(x.InvoiceCode, pat, "\\") || EF.Functions.Like(x.MST, pat, "\\") || EF.Functions.Like(x.InvoiceNo, pat, "\\"));
-        }
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_OS_Sys_AT_3A_Invoice_Delete(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice)

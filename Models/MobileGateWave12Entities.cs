@@ -4,7 +4,7 @@ namespace MiniGate.Models;
 
 // ============================================================================
 // WAVE 12 FINAL ENTITIES (14 bảng mới — 100% cột vật lý từ V10)
-// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Common\Models
+// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Common\Models
 // ============================================================================
 
 #region 1. RptSvRptInvoiceSummary01Controller.cs — Tổng hợp sử dụng hóa đơn theo tháng (RptSv_Rpt_InvoiceSummary_01)

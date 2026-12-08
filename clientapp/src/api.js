@@ -28,20 +28,39 @@ async function reqJson(url, opts = {}) {
 }
 
 export const api = {
-  // Gateway & BI
+  // Gateway Core, Lifecycle, Scope, Webhooks & Telemetry BI
   dashboard: () => reqJson(`${V1_BASE}/dashboard`),
   overview: () => reqJson(`${V1_BASE}/overview`),
   homeDiagnostics: () => reqJson(`${V1_BASE}/home/diagnostics`),
   partnerEmailPreview: (contractCode, partyCode = '') => reqJson(`${V1_BASE}/qcontract/partner-email-preview?contractCode=${encodeURIComponent(contractCode || '')}&partyCode=${encodeURIComponent(partyCode || '')}`),
   biSummary: (days = 7) => reqJson(`/api/bi/summary?days=${days}`),
+  telemetry: (days = 7) => reqJson(`${V1_BASE}/gateway/telemetry?days=${days}`),
+
   routes: () => reqJson(`${V1_BASE}/routes`),
   saveRoute: (b) => reqJson(`${V1_BASE}/routes`, { method: 'POST', body: b }),
   toggleRoute: (id) => reqJson(`${V1_BASE}/routes/${id}/toggle`, { method: 'POST' }),
+
   clients: () => reqJson(`${V1_BASE}/clients`),
   createClient: (b) => reqJson(`${V1_BASE}/clients`, { method: 'POST', body: b }),
   updateClient: (id, b) => reqJson(`${V1_BASE}/clients/${id}`, { method: 'PUT', body: b }),
-  rotateClientKey: (id) => reqJson(`${V1_BASE}/clients/${id}/rotate-key`, { method: 'POST' }),
+  rotateClientKey: (id, graceHours = 24) => reqJson(`${V1_BASE}/clients/${id}/rotate-key?graceHours=${graceHours}`, { method: 'POST' }),
   toggleClient: (id) => reqJson(`${V1_BASE}/clients/${id}/toggle`, { method: 'POST' }),
+  activateClient: (id, mode = 'ACTIVE') => reqJson(`${V1_BASE}/clients/${id}/activate?mode=${encodeURIComponent(mode)}`, { method: 'POST' }),
+  suspendClient: (id) => reqJson(`${V1_BASE}/clients/${id}/suspend`, { method: 'POST' }),
+  revokeClient: (id) => reqJson(`${V1_BASE}/clients/${id}/revoke`, { method: 'POST' }),
+  revealClientKey: (id) => reqJson(`${V1_BASE}/clients/${id}/reveal`, { method: 'POST' }),
+
+  routeScopes: (clientId = '') => reqJson(`${V1_BASE}/gateway/scopes${clientId ? `?clientId=${clientId}` : ''}`),
+  saveRouteScope: (b) => reqJson(`${V1_BASE}/gateway/scopes`, { method: 'POST', body: b }),
+  deleteRouteScope: (id) => reqJson(`${V1_BASE}/gateway/scopes/${id}`, { method: 'DELETE' }),
+
+  webhookSubscriptions: () => reqJson(`${V1_BASE}/gateway/webhooks`),
+  saveWebhookSubscription: (b) => reqJson(`${V1_BASE}/gateway/webhooks`, { method: 'POST', body: b }),
+  deleteWebhookSubscription: (id) => reqJson(`${V1_BASE}/gateway/webhooks/${id}`, { method: 'DELETE' }),
+  webhookDeliveries: (status = '', take = 150) => reqJson(`${V1_BASE}/gateway/webhooks/deliveries?status=${encodeURIComponent(status)}&take=${take}`),
+  dispatchWebhook: (b) => reqJson(`${V1_BASE}/gateway/webhooks/dispatch`, { method: 'POST', body: b }),
+  replayWebhookDelivery: (id, forceSuccess = false) => reqJson(`${V1_BASE}/gateway/webhooks/deliveries/${id}/replay?forceSuccess=${forceSuccess}`, { method: 'POST' }),
+
   logs: (take = 200) => reqJson(`${V1_BASE}/logs?take=${take}`),
   orgs: () => reqJson(`${V1_BASE}/orgs`),
   registerOrg: (name) => reqJson('/api/orgs/register', { method: 'POST', body: { Name: name } }),
@@ -125,6 +144,9 @@ export async function callGw(method, prefix, path, apiKey, bodyText) {
     status: res.status,
     ms: Math.round(performance.now() - t0),
     route: res.headers.get('X-Gateway-Route') || '',
+    rateLimit: res.headers.get('X-RateLimit-Limit') || '',
+    rateRemaining: res.headers.get('X-RateLimit-Remaining') || '',
+    corrId: res.headers.get('X-Correlation-ID') || '',
     body: body.slice(0, 4000)
   }
 }
@@ -148,9 +170,9 @@ export function statusCss(val) {
     return 'secondary'
   }
   const s = String(val || '').toUpperCase()
-  if (['APPROVE', 'APPROVED', 'ISSUED', 'SIGNED', 'FINISHED', 'DONE', 'PROCESSED', 'CONFIRMED', 'ACTIVE', 'PUBLIC', '1', 'TRUE', 'BẬT'].includes(s)) return 'success'
-  if (['CANCEL', 'CANCELED', 'CANCELLED', 'REJECT', 'REJECTED', 'DELETED', 'NG', 'LOCKED', '0', 'FALSE', 'TẮT'].includes(s)) return 'danger'
-  if (['PENDING', 'WAITCHECK', 'ALLOCATED', 'PROCESSING', 'OPEN', 'NEW'].includes(s)) return 'warning'
-  if (['IN', 'OUT', 'SO', 'DL', 'SR'].includes(s)) return 'info'
+  if (['OK', 'ACTIVE', 'DONE', 'DELIVERED', 'SIGNED', 'FINISHED', 'APPROVED', 'ISSUED', '1', 'TRUE', 'SUCCESS', 'HEALTHY', 'ALLOWED'].includes(s)) return 'success'
+  if (['PENDING', 'WAITCHECK', 'ROTATING', 'RETRYING', 'SANDBOX', 'ALLOCATED', 'INPROGRESS', 'WARNING', 'DEGRADED'].includes(s)) return 'warning'
+  if (['FAIL', 'ERROR', 'DEAD_LETTER', 'REVOKED', 'CANCEL', 'CANCELED', 'DENIED', 'BROKEN'].includes(s)) return 'danger'
+  if (['SUSPENDED', 'INACTIVE', '0', 'FALSE', 'OFF'].includes(s)) return 'dark'
   return 'secondary'
 }

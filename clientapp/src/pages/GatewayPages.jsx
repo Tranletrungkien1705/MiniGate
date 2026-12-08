@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api, callGw, fmtDateTime } from '../api'
-import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, paginateList } from '../components/UiKit'
+import { api, callGw, fmtDateTime, fmtMoney } from '../api'
+import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, TableExportButtons, paginateList } from '../components/UiKit'
 export { DashboardPage } from './DashboardPage'
 
 export function RoutesPage() {
@@ -9,6 +9,7 @@ export function RoutesPage() {
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [edit, setEdit] = useState(null)
   const [detail, setDetail] = useState(null)
   const [msg, setMsg] = useState(null)
@@ -34,12 +35,13 @@ export function RoutesPage() {
     }
     return true
   })
-  const { slice, total, safePage } = paginateList(filtered, page, 12)
+  const { slice, total, safePage } = paginateList(filtered, page, pageSize)
 
   return (
     <>
       <div className="toolbar">
         <h1 style={{ margin: 0, flex: 1 }}>Tuyến định tuyến Gateway (Routes)</h1>
+        <TableExportButtons />
         <button type="button" className="btn" onClick={() => setEdit({ id: 0, name: '', prefix: '', upstreamBaseUrl: '', requireAuth: false, timeoutSeconds: 30 })}>+ Thêm tuyến</button>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
@@ -83,7 +85,9 @@ export function RoutesPage() {
             </tbody>
           </table>
         </div>
-        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={12} onPage={setPage} /></div>
+        <div style={{ padding: '0 14px 12px' }}>
+          <Pagination page={safePage} total={total} pageSize={pageSize} onPage={setPage} onPageSize={(sz) => { setPageSize(sz); setPage(1) }} />
+        </div>
       </div>
 
       {detail && (
@@ -147,10 +151,17 @@ function RouteModal({ r, onClose, onSaved }) {
 export function ClientsPage() {
   const [rows, setRows] = useState([])
   const [name, setName] = useState('')
-  const [rate, setRate] = useState(60)
+  const [partnerName, setPartnerName] = useState('')
+  const [planCode, setPlanCode] = useState('STANDARD')
+  const [statusMode, setStatusMode] = useState('ACTIVE')
+  const [rate, setRate] = useState(120)
+  const [dailyQuota, setDailyQuota] = useState(100000)
+  const [allowedScopes, setAllowedScopes] = useState('*')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [editClient, setEditClient] = useState(null)
+  const [issuedSecret, setIssuedSecret] = useState(null)
   const [msg, setMsg] = useState(null)
 
   const load = () => api.clients().then(r => setRows(r.data || [])).catch(e => setMsg({ ok: false, text: e.message }))
@@ -160,70 +171,160 @@ export function ClientsPage() {
     e.preventDefault()
     if (!name.trim()) { setMsg({ ok: false, text: 'Cần nhập tên ứng dụng Client.' }); return }
     try {
-      await api.createClient({ name: name.trim(), rateLimitPerMin: Number(rate) || 60 })
+      const r = await api.createClient({
+        name: name.trim(),
+        partnerName: partnerName.trim() || name.trim(),
+        planCode,
+        status: statusMode,
+        rateLimitPerMin: Number(rate) || 60,
+        dailyQuota: Number(dailyQuota) || 50000,
+        allowedScopes: allowedScopes.trim() || '*'
+      })
+      setIssuedSecret({ name: name.trim(), apiKey: r.data?.apiKey })
       setName('')
-      setMsg({ ok: true, text: 'Đã cấp API Key mới cho Client.' })
+      setPartnerName('')
+      setMsg({ ok: true, text: `Đã cấp API Key mới (${r.data?.status || statusMode}) cho "${name.trim()}".` })
       load()
     } catch (ex) { setMsg({ ok: false, text: ex.message }) }
   }
 
-  const toggle = async (id) => {
+  const changeState = async (c, action) => {
     try {
-      await api.toggleClient(id)
-      setMsg({ ok: true, text: 'Đã cập nhật trạng thái API Client.' })
+      if (action === 'activate') await api.activateClient(c.id, 'ACTIVE')
+      else if (action === 'suspend') await api.suspendClient(c.id)
+      else if (action === 'revoke') await api.revokeClient(c.id)
+      setMsg({ ok: true, text: `Đã cập nhật trạng thái Client "${c.name}".` })
       load()
     } catch (ex) { setMsg({ ok: false, text: ex.message }) }
   }
 
-  const filtered = rows.filter(c => !q.trim() || `${c.name} ${c.apiKey}`.toLowerCase().includes(q.trim().toLowerCase()))
-  const { slice, total, safePage } = paginateList(filtered, page, 12)
+  const filtered = rows.filter(c =>
+    !q.trim() || `${c.name} ${c.partnerName || ''} ${c.maskedKey || ''} ${c.status || ''} ${c.allowedScopes || ''}`.toLowerCase().includes(q.trim().toLowerCase())
+  )
+  const { slice, total, safePage } = paginateList(filtered, page, pageSize)
 
   return (
     <>
-      <h1>API Client &amp; Hạn mức (Rate Limit)</h1>
+      <div className="toolbar">
+        <div style={{ flex: 1 }}>
+          <h1 style={{ margin: 0 }}>API Client, Vòng đời Khóa &amp; Hạn mức (Rate Limit)</h1>
+          <div className="muted">Quản lý vòng đời SANDBOX → ACTIVE → ROTATING (Grace 24h) → SUSPENDED → REVOKED và Daily Quota</div>
+        </div>
+        <TableExportButtons />
+      </div>
+
       <Flash msg={msg} onClose={() => setMsg(null)} />
+
+      {issuedSecret && (
+        <div className="flash ok" style={{ flexWrap: 'wrap' }}>
+          <span>API Key mới cấp cho <b>{issuedSecret.name}</b> (chỉ hiển thị một lần): <code>{issuedSecret.apiKey}</code></span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button type="button" className="btn xs gray" onClick={() => navigator.clipboard?.writeText(issuedSecret.apiKey)}>Sao chép</button>
+            <button type="button" className="btn xs gray" onClick={() => setIssuedSecret(null)}>Ẩn</button>
+          </div>
+        </div>
+      )}
+
       <div className="card">
         <form onSubmit={add} className="row">
-          <Field label="Tên ứng dụng Client"><input value={name} onChange={e => setName(e.target.value)} placeholder="VD: Mobile App POS / ERP Sync" /></Field>
-          <Field label="Rate limit (request / phút)" style={{ maxWidth: 200 }}><input type="number" min={1} value={rate} onChange={e => setRate(e.target.value)} /></Field>
+          <Field label="Tên ứng dụng Client"><input value={name} onChange={e => setName(e.target.value)} placeholder="VD: ERP Bravo Sync" /></Field>
+          <Field label="Đối tác / Partner"><input value={partnerName} onChange={e => setPartnerName(e.target.value)} placeholder="Bravo Software" /></Field>
+          <Field label="Gói cước" style={{ maxWidth: 135 }}>
+            <select value={planCode} onChange={e => setPlanCode(e.target.value)}>
+              <option value="FREE">FREE</option>
+              <option value="STANDARD">STANDARD</option>
+              <option value="ENTERPRISE">ENTERPRISE</option>
+            </select>
+          </Field>
+          <Field label="Chế độ khởi tạo" style={{ maxWidth: 135 }}>
+            <select value={statusMode} onChange={e => setStatusMode(e.target.value)}>
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="SANDBOX">SANDBOX</option>
+            </select>
+          </Field>
+          <Field label="Rate / phút" style={{ maxWidth: 110 }}><input type="number" min={1} value={rate} onChange={e => setRate(e.target.value)} /></Field>
+          <Field label="Daily Quota" style={{ maxWidth: 130 }}><input type="number" min={100} value={dailyQuota} onChange={e => setDailyQuota(e.target.value)} /></Field>
+          <Field label="Scopes"><input value={allowedScopes} onChange={e => setAllowedScopes(e.target.value)} placeholder="* hoặc sso,invoice" /></Field>
           <div style={{ flex: 'none' }}><button type="submit" className="btn">+ Cấp API Key</button></div>
         </form>
       </div>
+
       <div className="card">
-        <Field label="Lọc danh sách Client">
-          <input value={q} onChange={e => { setQ(e.target.value); setPage(1) }} placeholder="Tìm theo tên hoặc API Key..." />
+        <Field label="Lọc danh sách API Client">
+          <input value={q} onChange={e => { setQ(e.target.value); setPage(1) }} placeholder="Tìm theo tên, đối tác, gói cước, trạng thái hoặc scopes..." />
         </Field>
       </div>
+
       <div className="card" style={{ padding: 0 }}>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Tên ứng dụng</th><th>API Key</th><th className="right">Rate Limit</th><th>Ngày tạo</th><th>Trạng thái</th><th className="right">Thao tác</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Client / Đối tác</th>
+                <th>Key (Masked)</th>
+                <th>Gói &amp; Scope</th>
+                <th className="right">Rate Limit</th>
+                <th>Quota ngày</th>
+                <th>Trạng thái</th>
+                <th className="right">Vòng đời Key</th>
+              </tr>
+            </thead>
             <tbody>
-              {slice.map(c => (
-                <tr key={c.id} className="clickable" onClick={() => setEditClient({ ...c })}>
-                  <td style={{ fontWeight: 600 }}>{c.name}</td>
-                  <td><code>{c.apiKey}</code></td>
-                  <td className="right tnum">{c.rateLimitPerMin}/phút</td>
-                  <td className="muted" style={{ fontSize: 12 }}>{fmtDateTime(c.createdAt)}</td>
-                  <td><Badge text={c.isActive ? 'Hoạt động' : 'Đã khóa'} css={c.isActive ? 'success' : 'dark'} /></td>
-                  <td className="right nowrap" onClick={e => e.stopPropagation()}>
-                    <button type="button" className="btn ghost xs" onClick={() => setEditClient({ ...c })}>Chi tiết / Sửa</button>{' '}
-                    <button type="button" className="btn gray xs" onClick={() => toggle(c.id)}>{c.isActive ? 'Khóa' : 'Mở khóa'}</button>
-                  </td>
-                </tr>
-              ))}
-              {slice.length === 0 && <tr><td colSpan={6} className="muted">Chưa có API Client.</td></tr>}
+              {slice.map(c => {
+                const pct = c.dailyQuota > 0 ? Math.min(100, Math.round((c.dailyUsed || 0) * 100 / c.dailyQuota)) : 0
+                return (
+                  <tr key={c.id} className="clickable" onClick={() => setEditClient({ ...c })}>
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{c.name}</div>
+                      <div className="muted" style={{ fontSize: 11.5 }}>{c.partnerName || c.name}</div>
+                    </td>
+                    <td><code>{c.maskedKey}</code></td>
+                    <td>
+                      <span className="pill">{c.planCode || 'STANDARD'}</span>{' '}
+                      <code style={{ fontSize: 11 }}>{c.allowedScopes || '*'}</code>
+                    </td>
+                    <td className="right tnum">{c.rateLimitPerMin}/phút</td>
+                    <td className="tnum" style={{ minWidth: 135 }}>
+                      <div style={{ fontSize: 11.5 }}>{fmtMoney(c.dailyUsed)} / {fmtMoney(c.dailyQuota)} ({pct}%)</div>
+                      <div style={{ height: 5, background: '#e2e8f0', borderRadius: 99, marginTop: 3, overflow: 'hidden' }}>
+                        <div style={{ width: `${pct}%`, height: '100%', background: pct > 85 ? '#dc2626' : '#059669' }} />
+                      </div>
+                    </td>
+                    <td><Badge text={c.status || (c.isActive ? 'ACTIVE' : 'SUSPENDED')} /></td>
+                    <td className="right nowrap" onClick={e => e.stopPropagation()}>
+                      <button type="button" className="btn ghost xs" onClick={() => setEditClient({ ...c })}>Chi tiết</button>{' '}
+                      {(c.status === 'SUSPENDED' || c.status === 'SANDBOX' || !c.isActive) && c.status !== 'REVOKED' && (
+                        <button type="button" className="btn success xs" onClick={() => changeState(c, 'activate')}>Kích hoạt</button>
+                      )}{' '}
+                      {c.isActive && c.status !== 'SUSPENDED' && c.status !== 'REVOKED' && (
+                        <button type="button" className="btn gray xs" onClick={() => changeState(c, 'suspend')}>Tạm khóa</button>
+                      )}{' '}
+                      {c.status !== 'REVOKED' && (
+                        <button type="button" className="btn danger xs" onClick={() => changeState(c, 'revoke')}>Thu hồi</button>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+              {slice.length === 0 && <tr><td colSpan={7} className="muted">Chưa có API Client.</td></tr>}
             </tbody>
           </table>
         </div>
-        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={12} onPage={setPage} /></div>
+        <div style={{ padding: '0 14px 12px' }}>
+          <Pagination page={safePage} total={total} pageSize={pageSize} onPage={setPage} onPageSize={(sz) => { setPageSize(sz); setPage(1) }} />
+        </div>
       </div>
 
       {editClient && (
         <ClientDetailModal
           client={editClient}
           onClose={() => setEditClient(null)}
-          onSaved={(text) => { setEditClient(null); setMsg({ ok: true, text }); load() }}
+          onSaved={(text, rotatedKey) => {
+            if (rotatedKey) setIssuedSecret({ name: editClient.name, apiKey: rotatedKey })
+            setEditClient(null)
+            setMsg({ ok: true, text })
+            load()
+          }}
         />
       )}
     </>
@@ -232,8 +333,14 @@ export function ClientsPage() {
 
 function ClientDetailModal({ client, onClose, onSaved }) {
   const [name, setName] = useState(client.name)
+  const [partnerName, setPartnerName] = useState(client.partnerName || client.name)
+  const [planCode, setPlanCode] = useState(client.planCode || 'STANDARD')
+  const [allowedScopes, setAllowedScopes] = useState(client.allowedScopes || '*')
   const [rate, setRate] = useState(client.rateLimitPerMin)
-  const [apiKey, setApiKey] = useState(client.apiKey)
+  const [dailyQuota, setDailyQuota] = useState(client.dailyQuota || 50000)
+  const [displayKey, setDisplayKey] = useState(client.maskedKey)
+  const [revealed, setRevealed] = useState(false)
+  const [graceHours, setGraceHours] = useState(24)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -243,22 +350,39 @@ function ClientDetailModal({ client, onClose, onSaved }) {
     if (!name.trim()) { setErr('Cần nhập tên ứng dụng Client.'); return }
     setBusy(true); setErr('')
     try {
-      await api.updateClient(client.id, { name: name.trim(), rateLimitPerMin: Number(rate) || 60 })
-      onSaved(`Đã cập nhật hạn mức & thông tin Client "${name.trim()}".`)
+      await api.updateClient(client.id, {
+        name: name.trim(),
+        partnerName: partnerName.trim(),
+        planCode,
+        allowedScopes: allowedScopes.trim() || '*',
+        rateLimitPerMin: Number(rate) || 60,
+        dailyQuota: Number(dailyQuota) || 50000
+      })
+      onSaved(`Đã cập nhật cấu hình Client "${name.trim()}".`)
+    } catch (ex) { setErr(ex.message) } finally { setBusy(false) }
+  }
+
+  const revealKey = async () => {
+    setBusy(true); setErr('')
+    try {
+      const r = await api.revealClientKey(client.id)
+      setDisplayKey(r.data.apiKey)
+      setRevealed(true)
     } catch (ex) { setErr(ex.message) } finally { setBusy(false) }
   }
 
   const rotateKey = async () => {
     setBusy(true); setErr('')
     try {
-      const r = await api.rotateClientKey(client.id)
-      setApiKey(r.data.apiKey)
-      onSaved(`Đã xoay vòng API Key mới cho "${name.trim()}".`)
+      const r = await api.rotateClientKey(client.id, graceHours)
+      setDisplayKey(r.data.apiKey)
+      setRevealed(true)
+      onSaved(`Đã xoay vòng API Key mới cho "${name.trim()}" (Grace window: ${graceHours}h).`, r.data.apiKey)
     } catch (ex) { setErr(ex.message) } finally { setBusy(false) }
   }
 
   const copyKey = () => {
-    navigator.clipboard?.writeText(apiKey).catch(() => {})
+    navigator.clipboard?.writeText(displayKey).catch(() => {})
     setCopied(true)
     setTimeout(() => setCopied(false), 1800)
   }
@@ -267,21 +391,39 @@ function ClientDetailModal({ client, onClose, onSaved }) {
     <Modal title={`Chi tiết API Client — ${client.name}`} size="wide" onClose={onClose}>
       {err && <Flash msg={{ ok: false, text: err }} />}
       <div className="dl">
-        <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><Badge text={client.isActive ? 'Hoạt động' : 'Đã khóa'} css={client.isActive ? 'success' : 'dark'} /></span></div>
-        <div className="dl-item"><span className="k">Ngày tạo</span><span className="v">{fmtDateTime(client.createdAt)}</span></div>
+        <div className="dl-item"><span className="k">Trạng thái Lifecycle</span><span className="v"><Badge text={client.status || (client.isActive ? 'ACTIVE' : 'SUSPENDED')} /></span></div>
+        <div className="dl-item"><span className="k">Hạn hiệu lực / Grace Key cũ</span><span className="v">{fmtDateTime(client.expiresAt)}</span></div>
         <div className="dl-item" style={{ gridColumn: 'span 2' }}>
           <span className="k">API Key (Header X-Api-Key)</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
-            <code style={{ wordBreak: 'break-all' }}>{apiKey}</code>
-            <button type="button" className="btn xs gray" onClick={copyKey}>{copied ? 'Đã sao chép ✓' : 'Sao chép'}</button>
-            <button type="button" className="btn xs warning" disabled={busy} onClick={rotateKey}>Xoay vòng Key mới</button>
+            <code style={{ wordBreak: 'break-all' }}>{displayKey}</code>
+            {!revealed && <button type="button" className="btn xs ghost" disabled={busy} onClick={revealKey}>Hiện Key</button>}
+            {revealed && <button type="button" className="btn xs gray" onClick={copyKey}>{copied ? 'Đã sao chép ✓' : 'Sao chép'}</button>}
+            <select value={graceHours} onChange={e => setGraceHours(Number(e.target.value))} style={{ width: 120, padding: '3px 6px', fontSize: 12 }}>
+              <option value={0}>Cắt key cũ ngay</option>
+              <option value={24}>Grace 24 giờ</option>
+              <option value={72}>Grace 72 giờ</option>
+            </select>
+            <button type="button" className="btn xs warning" disabled={busy} onClick={rotateKey}>Xoay vòng Key</button>
           </div>
         </div>
       </div>
       <form onSubmit={save}>
-        <div className="row" style={{ marginBottom: 12 }}>
+        <div className="row" style={{ marginBottom: 10 }}>
           <Field label="Tên ứng dụng Client"><input value={name} onChange={e => setName(e.target.value)} /></Field>
-          <Field label="Rate limit (request / phút)" style={{ maxWidth: 220 }}><input type="number" min={1} max={100000} value={rate} onChange={e => setRate(e.target.value)} /></Field>
+          <Field label="Tên đối tác"><input value={partnerName} onChange={e => setPartnerName(e.target.value)} /></Field>
+          <Field label="Gói cước" style={{ maxWidth: 150 }}>
+            <select value={planCode} onChange={e => setPlanCode(e.target.value)}>
+              <option value="FREE">FREE</option>
+              <option value="STANDARD">STANDARD</option>
+              <option value="ENTERPRISE">ENTERPRISE</option>
+            </select>
+          </Field>
+        </div>
+        <div className="row" style={{ marginBottom: 12 }}>
+          <Field label="Allowed Scopes (* hoặc ds prefix)"><input value={allowedScopes} onChange={e => setAllowedScopes(e.target.value)} /></Field>
+          <Field label="Rate limit (/phút)" style={{ maxWidth: 160 }}><input type="number" min={1} max={100000} value={rate} onChange={e => setRate(e.target.value)} /></Field>
+          <Field label="Daily Quota (req/ngày)" style={{ maxWidth: 180 }}><input type="number" min={100} value={dailyQuota} onChange={e => setDailyQuota(e.target.value)} /></Field>
         </div>
         <div className="modal-foot" style={{ margin: '12px -20px -18px' }}>
           <button type="button" className="btn gray" onClick={onClose}>Đóng</button>
@@ -297,6 +439,7 @@ export function LogsPage() {
   const [q, setQ] = useState('')
   const [cls, setCls] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [selectedLog, setSelectedLog] = useState(null)
   const [err, setErr] = useState('')
 
@@ -313,12 +456,13 @@ export function LogsPage() {
     }
     return true
   })
-  const { slice, total, safePage } = paginateList(filtered, page, 15)
+  const { slice, total, safePage } = paginateList(filtered, page, pageSize)
 
   return (
     <>
       <div className="toolbar">
         <h1 style={{ margin: 0, flex: 1 }}>Nhật ký Request qua cổng (/gw)</h1>
+        <TableExportButtons />
         <button type="button" className="btn sm gray" onClick={load}>Làm mới</button>
       </div>
       {err && <Flash msg={{ ok: false, text: err }} />}
@@ -358,7 +502,9 @@ export function LogsPage() {
             </tbody>
           </table>
         </div>
-        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={15} onPage={setPage} /></div>
+        <div style={{ padding: '0 14px 12px' }}>
+          <Pagination page={safePage} total={total} pageSize={pageSize} onPage={setPage} onPageSize={(sz) => { setPageSize(sz); setPage(1) }} />
+        </div>
       </div>
 
       {selectedLog && (
@@ -380,9 +526,9 @@ export function LogsPage() {
               {selectedLog.statusCode >= 500
                 ? 'Yêu cầu gặp lỗi phía dịch vụ đích hoặc timeout.'
                 : selectedLog.statusCode === 429
-                  ? 'Yêu cầu vượt quá hạn mức Rate Limit của Client.'
+                  ? 'Yêu cầu vượt quá hạn mức Rate Limit / Daily Quota của Client.'
                   : selectedLog.statusCode >= 400
-                    ? 'Yêu cầu bị từ chối do thiếu khóa X-Api-Key hoặc sai đường dẫn.'
+                    ? 'Yêu cầu bị từ chối do thiếu X-Api-Key, vi phạm Scope hoặc sai đường dẫn.'
                     : 'Yêu cầu được định tuyến và phản hồi bình thường qua Gateway.'}
             </span>
           </div>
@@ -398,7 +544,7 @@ export function PlaygroundPage() {
   const [res, setRes] = useState(null)
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
-  const [picker, setPicker] = useState(null) // 'route' | 'client'
+  const [picker, setPicker] = useState(null)
 
   useEffect(() => {
     const qp = searchParams.get('prefix')
@@ -438,7 +584,7 @@ export function PlaygroundPage() {
             <input value={f.path} onChange={e => setF({ ...f, path: e.target.value })} placeholder="healthz" />
           </Field>
           <Field label="X-Api-Key (nếu tuyến yêu cầu)">
-            <PickerInput value={f.apiKey} onChange={v => setF({ ...f, apiKey: v })} placeholder="gk_demo_mobile" onPick={() => setPicker('client')} />
+            <PickerInput value={f.apiKey} onChange={v => setF({ ...f, apiKey: v })} placeholder="Chọn API Client Key..." onPick={() => setPicker('client')} />
           </Field>
         </div>
         {['POST', 'PUT'].includes(f.method) && (
@@ -458,6 +604,8 @@ export function PlaygroundPage() {
             <Badge text={`HTTP ${res.status}`} css={res.status >= 500 ? 'danger' : res.status >= 400 ? 'warning' : 'success'} />
             <span className="pill">{res.ms} ms</span>
             {res.route && <span className="pill">X-Gateway-Route: {res.route}</span>}
+            {res.rateLimit && <span className="pill">RateLimit: {res.rateRemaining}/{res.rateLimit}</span>}
+            {res.corrId && <span className="pill">CorrID: {res.corrId}</span>}
             <code style={{ marginLeft: 'auto' }}>{res.url}</code>
           </div>
           <pre className="json">{res.body || '(Empty response body)'}</pre>
@@ -482,11 +630,18 @@ export function PlaygroundPage() {
           title="Chọn API Client Key"
           columns={[
             { label: 'Tên Client', key: 'name' },
-            { label: 'API Key', key: 'apiKey', render: r => <code>{r.apiKey}</code> },
+            { label: 'Key (Masked)', key: 'maskedKey', render: r => <code>{r.maskedKey}</code> },
+            { label: 'Trạng thái', key: 'status' },
             { label: 'Rate Limit', key: 'rateLimitPerMin' }
           ]}
           loadItems={async () => (await api.clients()).data || []}
-          onSelect={c => { setF(s => ({ ...s, apiKey: c.apiKey })); setPicker(null) }}
+          onSelect={async c => {
+            try {
+              const r = await api.revealClientKey(c.id)
+              setF(s => ({ ...s, apiKey: r.data.apiKey }))
+            } catch (ex) { setErr(ex.message) }
+            setPicker(null)
+          }}
           onClose={() => setPicker(null)}
         />
       )}

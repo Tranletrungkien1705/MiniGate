@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstCountryController.cs (4 POST actions) — Danh mục Quốc gia (Mst_Country).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MstCountryController.cs &amp; Master.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstCountryController.cs &amp; Master.cs
 /// </summary>
 public class MstCountryController : MgApiControllerBase
 {
@@ -15,23 +15,6 @@ public class MstCountryController : MgApiControllerBase
 
     public MstCountryController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive)
-    {
-        var qry = Db.MstCountries.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.CountryCode, kw) || EF.Functions.Like(x.CountryName, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Items = await qry.OrderBy(x => x.CountryCode).Take(100).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Mst_Country_Get(MgRQ_Mst_Country? objRQ_Mst_Country)

@@ -360,7 +360,7 @@ public class Wave10Tests
         Assert.Equal(MgErr.MstSv_Mst_Network_Gen_NetworkGenFinish, GetSysErrCode(repeatGen));
 
         dbA.MstNNTs.Add(new MstNNT { MST = "0107778889", NNTFullName = "NNT New Gen", OrgID = "ORG_777", FlagActive = "1", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
-        dbA.MstSvInosUsers.Add(new MstSvInosUser { MST = "0107778889", Email = "newgen@idocnet.com", Name = "New Gen", FlagActive = "1", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
+        dbA.MstSvInosUsers.Add(new MstSvInosUser { MST = "0107778889", Email = "newgen@vinacore.vn", Name = "New Gen", FlagActive = "1", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
         dbA.MstSvInosOrgs.Add(new MstSvInosOrg { MST = "0107778889", InosOrgId = "ORG_777", Name = "Org New Gen", FlagActive = "1", LogLUDTimeUTC = "2026-01-01", LogLUBy = "TEST" });
         await dbA.SaveChangesAsync();
 

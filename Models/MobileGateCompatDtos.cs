@@ -3,18 +3,18 @@ namespace MiniGate.Models;
 // ============================================================================
 // Port 1:1 MobileGate Envelope, Constants, RQ/RT DTOs
 // Nguồn canonical:
-//   - idN.MobileGate.Common/Models/JsonResult.cs
-//   - idN.MobileGate.Common/Models/WARQBase.cs, WARTBase.cs, c_K_DT_Sys.cs
-//   - idN.MobileGate.Constants/Error.DMS.Chain.cs, Error.idN.InBrand.cs
+//   - MG.MobileGate.Common/Models/JsonResult.cs
+//   - MG.MobileGate.Common/Models/WARQBase.cs, WARTBase.cs, c_K_DT_Sys.cs
+//   - MG.MobileGate.Constants/Error.DMS.Chain.cs, Error.MG.InBrand.cs
 // ============================================================================
 
 public static class MgErr
 {
-    public const string CmSys_GatewayAuthenticateFailed = "ErridN.MobileGate.CmSys_GatewayAuthenticateFailed";
-    public const string CmSys_InvalidTid = "ErridN.MobileGate.CmSys_InvalidTid";
-    public const string CmSys_InvalidOutSite = "ErridN.MobileGate.CmSys_InvalidOutSite";
+    public const string CmSys_GatewayAuthenticateFailed = "ErrMG.MobileGate.CmSys_GatewayAuthenticateFailed";
+    public const string CmSys_InvalidTid = "ErrMG.MobileGate.CmSys_InvalidTid";
+    public const string CmSys_InvalidOutSite = "ErrMG.MobileGate.CmSys_InvalidOutSite";
 
-    // InventoryController errors (idN.MobileGate.Constants/Error.idN.InBrand.cs)
+    // InventoryController errors (MG.MobileGate.Constants/Error.MG.InBrand.cs)
     public const string InvF_InventoryIn_NotFound = "ErroriNOSInBrand.WAS_InvF_InventoryIn_Get";
     public const string InvF_InventoryIn_InvalidStatus = "ErroriNOSInventory.WAS_InvF_InventoryIn_Appr";
     public const string InvF_InventoryIn_InvalidInput = "ErroriNOSInventory.WAS_InvF_InventoryIn_Save";
@@ -29,7 +29,7 @@ public static class MgErr
     public const string InvF_MoveOrd_InvalidStatus = "ErroriNOSInventory.WAS_InvF_MoveOrd_Appr";
     public const string InvF_MoveOrd_InvalidInput = "ErroriNOSInventory.WAS_InvF_MoveOrd_Save";
 
-    // InBrandController errors (idN.MobileGate.Constants/Error.idN.InBrand.cs & Error.idN.TVANMasterServer.cs)
+    // InBrandController errors (MG.MobileGate.Constants/Error.MG.InBrand.cs & Error.MG.TVANMasterServer.cs)
     public const string InBrand_IDNoNotFound = "ErroriNOSInBrand.WAS_RptSv_Inv_InventoryVerifiedID_Get";
     public const string InBrand_InvalidPIN = "ErridInBrand.WAS_RptSv_WarrantyDateStartFromPIN_Activate";
     public const string InBrand_WarrantyAlreadyActivated = "ErridInBrand.WAS_RptSv_WarrantyDateStartFromPIN_Activate";
@@ -43,7 +43,7 @@ public static class MgErr
     public const string InBrand_DeviceNotFound = "ErridInBrand.WAS_Mst_Device_GetByDeviceID";
     public const string InBrand_NetworkNotFound = "ErridNTVAN.MstSv_Mst_Network_CheckDB_NetworkNotFound";
 
-    // Wave 2: EQRController & QRBrandController errors (idN.MobileGate.Constants/Error.idN.InBrand.cs)
+    // Wave 2: EQRController & QRBrandController errors (MG.MobileGate.Constants/Error.MG.InBrand.cs)
     public const string GenTimes_NotFound = "ErroriNOSInBrand.WAS_Inv_GenTimes_Get";
     public const string InvID_AddMultiFailed = "ErroriNOSInventory.WAS_Inv_InventoryVerifiedID_AddMulti_ForGenInvFIn";
     public const string Box_NotFound = "ErroriNOSInventory.WAS_Inv_InventoryVerifiedID_UpdCanFromBox";
@@ -62,7 +62,7 @@ public static class MgErr
     public const string ProductionSession_Invalid = "ErroriNOSDMS.WAS_Inbrand_InvF_ProductionSession_Add";
     public const string BlockBySession_Invalid = "ErroriNOSDMS.WAS_Map_BlockBySession_Add";
 
-    // Wave 3: DMSController errors (idN.MobileGate.Constants/Error.idN.InBrand.cs)
+    // Wave 3: DMSController errors (MG.MobileGate.Constants/Error.MG.InBrand.cs)
     public const string DMS_Prm_Promotion_Get = "ErroriNOSDMS.DMS_WA_Prm_Promotion_Get";
     public const string DMS_Ord_Order_CalcPrm = "ErroriNOSDMS.DMS_WA_Ord_Order_CalcPrm";
     public const string DMS_Ord_OrderDL_Save = "ErroriNOSDMS.WAS_Ord_OrderDL_Save";
@@ -80,7 +80,7 @@ public static class MgErr
     public const string DMS_Pmt_PaymentOrder_Save = "ErroriNOSDMS.DMS_WA_Pmt_PaymentOrder_Save";
     public const string DMS_Pmt_PaymentOrder_Process = "ErroriNOSDMS.DMS_WA_Pmt_PaymentOrder_Process";
 
-    // Wave 3: QContractController errors (idN.MobileGate.Constants/Error.idN.InBrand.cs)
+    // Wave 3: QContractController errors (MG.MobileGate.Constants/Error.MG.InBrand.cs)
     public const string QContract_Contract_Get = "ErroriNOSQContract.WAS_Contract_Contract_Get";
     public const string QContract_Contract_Save = "ErroriNOSQContract.WAS_Contract_Contract_Save";
     public const string QContract_Checker_Accept = "ErroriNOSQContract.WAS_Contract_Checker_Accept";
@@ -93,7 +93,7 @@ public static class MgErr
     public const string QContract_SendMail = "ErroriNOSInventory.WAS_Contract_SendMail";
     public const string QContract_SendParty = "ErroriNOSInventory.WAS_Contract_SendParty";
 
-    // Wave 3: iGossController errors (idN.MobileGate.Constants/Error.idN.iGoss.cs)
+    // Wave 3: iGossController errors (MG.MobileGate.Constants/Error.MG.iGoss.cs)
     public const string IGoss_CustomerGet = "ErrorAppr.WAS_iGoss_CustomerGet";
     public const string IGoss_CompanyGet = "ErrorIGoss.WAS_iGoss_CompanyGet";
     public const string IGoss_AssistantMenuIconGet = "ErrorIGoss.WAS_iGoss_AssistantMenuIconGet";
@@ -105,9 +105,9 @@ public static class MgErr
     public const string IGoss_ShortcutDelete = "ErrorIGoss.WAS_iGoss_ShortcutDelete";
     public const string IGoss_ShortcutGet = "ErrorIGoss.WAS_iGoss_ShortcutGet";
     public const string IGoss_ShortcutGetAll = "ErrorIGoss.WAS_iGoss_ShortcutGetAll";
-    public const string IGoss_Common = "ErridN.MobileGate.WAS_Inos_GetUser";
+    public const string IGoss_Common = "ErrMG.MobileGate.WAS_Inos_GetUser";
 
-    // Wave 4: QinvoiceController errors (Error.idN.TVAN.cs & Error.DMS.Chain.cs)
+    // Wave 4: QinvoiceController errors (Error.MG.TVAN.cs & Error.DMS.Chain.cs)
     public const string Qinvoice_Invoice_Get = "ErridNTVAN.WAS_Mobigate_Invoice_Invoice_Get";
     public const string Qinvoice_Invoice_NotFound = "ErridNTVAN.Invoice_Invoice_CheckDB_InvoiceNotFound";
     public const string Qinvoice_Invoice_Save = "ErridNTVAN.WAS_MobileGate_Invoice_Invoice_Save";
@@ -132,7 +132,7 @@ public static class MgErr
     public const string Apprv_Mst_ApprovalType_Get = "ErrorAppr.WAS_MobiGate_Mst_ApprovalType_Get";
     public const string Apprv_Sys_User_Get = "ErrorAppr.WAS_MobiGate_Sys_User_Get";
 
-    // Wave 4: SysUserController errors (Error.DMS.Chain.cs & Error.DMS.Chain.Bank.cs & Error.idN.TVAN.cs)
+    // Wave 4: SysUserController errors (Error.DMS.Chain.cs & Error.DMS.Chain.Bank.cs & Error.MG.TVAN.cs)
     public const string Sys_User_Login = "ErridNTVAN.WAS_Sys_User_Login";
     public const string Sys_User_Login_InvalidPassword = "ErridNTVANBank.Sys_User_Login_InvalidPassword";
     public const string Sys_User_UserCodeNotFound = "ErridNTVANBank.Sys_User_CheckDB_UserCodeNotFound";
@@ -158,7 +158,7 @@ public static class MgErr
     public const string RptSv_Sys_Modules_Update = "ErridNTVAN.WAS_RptSv_Sys_Modules_Update";
     public const string RptSv_Sys_Modules_Delete = "ErridNTVAN.WAS_RptSv_Sys_Modules_Delete";
 
-    // Wave 4: RptSvSysUserController errors (Error.idN.TVANReportServer.cs)
+    // Wave 4: RptSvSysUserController errors (Error.MG.TVANReportServer.cs)
     public const string RptSv_Sys_User_Login = "ErridNTVAN.WAS_RptSv_Sys_User_Login";
     public const string RptSv_Sys_User_Login_InvalidPassword = "ErridNTVAN.RptSv_Sys_User_Login_InvalidPassword";
     public const string RptSv_Sys_User_Get = "ErridNTVAN.WAS_RptSv_Sys_User_Get";
@@ -170,15 +170,15 @@ public static class MgErr
     public const string RptSv_Sys_User_Delete = "ErridNTVAN.WAS_RptSv_Sys_User_Delete";
     public const string Rpt_RptSvSysUserSummary_01 = "ErridNTVAN.Rpt_RptSvSysUserSummary_01";
 
-    // Wave 4: SeqController errors (Error.idN.TVAN.cs & Error.DMS.Chain.cs & Error.DMS.Chain.Bank.cs)
-    public const string Seq_Common_Get_TranNo = "ErridN.MobileGate.WAS_Seq_Common_Get_TranNo";
-    public const string Seq_TCTTranNo_Get = "ErridN.MobileGate.WAS_Seq_TCTTranNo_Get";
-    public const string Seq_Common_Get = "ErridN.MobileGate.WAS_Seq_Common_Get";
-    public const string Seq_Common_MyGet_InvalidSequenceType = "ErridN.MobileGate.Seq_Common_MyGet_InvalidSequenceType";
-    public const string Seq_InvoiceCode_Get = "ErridN.MobileGate.WAS_Seq_InvoiceCode_Get";
-    public const string Seq_FormNo_Get = "ErridN.MobileGate.WAS_Seq_FormNo_Get";
+    // Wave 4: SeqController errors (Error.MG.TVAN.cs & Error.DMS.Chain.cs & Error.DMS.Chain.Bank.cs)
+    public const string Seq_Common_Get_TranNo = "ErrMG.MobileGate.WAS_Seq_Common_Get_TranNo";
+    public const string Seq_TCTTranNo_Get = "ErrMG.MobileGate.WAS_Seq_TCTTranNo_Get";
+    public const string Seq_Common_Get = "ErrMG.MobileGate.WAS_Seq_Common_Get";
+    public const string Seq_Common_MyGet_InvalidSequenceType = "ErrMG.MobileGate.Seq_Common_MyGet_InvalidSequenceType";
+    public const string Seq_InvoiceCode_Get = "ErrMG.MobileGate.WAS_Seq_InvoiceCode_Get";
+    public const string Seq_FormNo_Get = "ErrMG.MobileGate.WAS_Seq_FormNo_Get";
 
-    // Wave 5: ETemNNController errors (Error.idN.ETemNN.cs & Error.idN.ElasticSearch.cs)
+    // Wave 5: ETemNNController errors (Error.MG.ETemNN.cs & Error.MG.ElasticSearch.cs)
     public const string ETemNN_ELTS_Event_Event_Search = "ErridNTVAN.WAS_ELTS_Event_Event_Search";
     public const string ETemNN_ELTS_Event_EventSpec_SearchByELTSEventId = "ErridNTVAN.WAS_ELTS_Event_EventSpec_SearchByELTSEventId";
     public const string ETemNN_ELTS_Event_EventSpec_GetByKDEValue = "ErridNTVAN.WAS_ELTS_Event_EventSpec_GetByKDEValue";
@@ -197,28 +197,28 @@ public static class MgErr
     public const string ETemNN_Mst_GLN_Get = "ErridNTVAN.WAS_Mst_GLN_Get";
     public const string ETemNN_Mst_OrgIDMapGLN_Get = "ErridNTVAN.WAS_Mst_OrgIDMapGLN_Get";
 
-    // Wave 5: EcoreController errors (Error.idN.Ecore.cs & Error.idN.TVAN.cs)
-    public const string Ecore_Inos_GetCurrentUser = "ErridN.MobileGate.WAS_Inos_GetCurrentUser";
-    public const string Ecore_Inos_RequestToken = "ErridN.MobileGate.WAS_Inos_RequestToken";
-    public const string Ecore_Inos_InitToken = "ErridN.MobileGate.WAS_Inos_InitToken";
-    public const string Ecore_Inos_GetUser = "ErridN.MobileGate.WAS_Inos_GetUser";
-    public const string Ecore_Inos_CheckUserExist_Invalid = "ErridN.MobileGate.Inos_CheckUserExist_UserCodeInvalid";
-    public const string Ecore_Inos_CheckUserExist_Deleted = "ErridN.MobileGate.Inos_CheckUserExist_UserCodeDeleted";
-    public const string Ecore_Inos_RegisterMobile = "ErridN.MobileGate.WAS_Inos_RegisterMobile";
-    public const string Ecore_Inos_ActivateMobile = "ErridN.MobileGate.WAS_Inos_ActivateMobile";
-    public const string Ecore_Inos_ActivateMobile_EmailActivated = "ErridN.MobileGate.Inos_ActivateMobile_EmailActivated";
-    public const string Ecore_Inos_SendForgotPasswordEmail = "ErridN.MobileGate.WAS_Inos_SendForgotPasswordEmail";
-    public const string Ecore_Inos_SendForgotPasswordEmail_NotExist = "ErridN.MobileGate.Inos_SendForgotPasswordEmail_EmailNotExist";
-    public const string Ecore_Inos_SendForgotPassword_NotExist = "ErridN.MobileGate.Inos_SendForgotPassword_UserCodeNotExist";
-    public const string Ecore_Inos_ResetPassword = "ErridN.MobileGate.WAS_Inos_ResetPassword";
-    public const string Ecore_Inos_ResetPassword_InvalidCode = "ErridN.MobileGate.Inos_ActivateMobile_EmailOrCodeInvalid";
-    public const string Ecore_Inos_GetUserOrg = "ErridN.MobileGate.WAS_Inos_GetUserOrg";
-    public const string Ecore_Inos_EditProfile = "ErridN.MobileGate.WAS_Inos_EditProfile";
-    public const string Ecore_Inos_RegisterFirebaseAccount = "WAS_Inos_RegisterFirebaseAccount";
-    public const string Ecore_Inos_RemoveFirebaseAccount = "WAS_Inos_RemoveFirebaseAccount";
-    public const string Ecore_Mst_UserBlackList_Save = "ErridNTVAN.WAS_Mst_UserBlackList_Save";
+    // Wave 5: GatewayCoreController errors (Error.MG.GatewayCore.cs & Error.MG.TVAN.cs)
+    public const string GatewayCore_Inos_GetCurrentUser = "ErrMG.MobileGate.WAS_Inos_GetCurrentUser";
+    public const string GatewayCore_Inos_RequestToken = "ErrMG.MobileGate.WAS_Inos_RequestToken";
+    public const string GatewayCore_Inos_InitToken = "ErrMG.MobileGate.WAS_Inos_InitToken";
+    public const string GatewayCore_Inos_GetUser = "ErrMG.MobileGate.WAS_Inos_GetUser";
+    public const string GatewayCore_Inos_CheckUserExist_Invalid = "ErrMG.MobileGate.Inos_CheckUserExist_UserCodeInvalid";
+    public const string GatewayCore_Inos_CheckUserExist_Deleted = "ErrMG.MobileGate.Inos_CheckUserExist_UserCodeDeleted";
+    public const string GatewayCore_Inos_RegisterMobile = "ErrMG.MobileGate.WAS_Inos_RegisterMobile";
+    public const string GatewayCore_Inos_ActivateMobile = "ErrMG.MobileGate.WAS_Inos_ActivateMobile";
+    public const string GatewayCore_Inos_ActivateMobile_EmailActivated = "ErrMG.MobileGate.Inos_ActivateMobile_EmailActivated";
+    public const string GatewayCore_Inos_SendForgotPasswordEmail = "ErrMG.MobileGate.WAS_Inos_SendForgotPasswordEmail";
+    public const string GatewayCore_Inos_SendForgotPasswordEmail_NotExist = "ErrMG.MobileGate.Inos_SendForgotPasswordEmail_EmailNotExist";
+    public const string GatewayCore_Inos_SendForgotPassword_NotExist = "ErrMG.MobileGate.Inos_SendForgotPassword_UserCodeNotExist";
+    public const string GatewayCore_Inos_ResetPassword = "ErrMG.MobileGate.WAS_Inos_ResetPassword";
+    public const string GatewayCore_Inos_ResetPassword_InvalidCode = "ErrMG.MobileGate.Inos_ActivateMobile_EmailOrCodeInvalid";
+    public const string GatewayCore_Inos_GetUserOrg = "ErrMG.MobileGate.WAS_Inos_GetUserOrg";
+    public const string GatewayCore_Inos_EditProfile = "ErrMG.MobileGate.WAS_Inos_EditProfile";
+    public const string GatewayCore_Inos_RegisterFirebaseAccount = "WAS_Inos_RegisterFirebaseAccount";
+    public const string GatewayCore_Inos_RemoveFirebaseAccount = "WAS_Inos_RemoveFirebaseAccount";
+    public const string GatewayCore_Mst_UserBlackList_Save = "ErridNTVAN.WAS_Mst_UserBlackList_Save";
 
-    // Wave 5: InBrandAppController errors (Error.idN.InBrand.cs)
+    // Wave 5: InBrandAppController errors (Error.MG.InBrand.cs)
     public const string InBrandApp_Seq_Common_Get = "ErroriNOSDMS.InBrandapp_Seq_Common_Get";
     public const string InBrandApp_Ord_OrderSOEndUser_Save = "ErroriNOSDMS.WAS_Ord_OrderSOEndUser_Save";
     public const string InBrandApp_Ord_OrderSOEndUser_Get = "ErroriNOSDMS.Ord_OrderSOEndUser_Get";
@@ -228,11 +228,11 @@ public static class MgErr
     public const string InBrandApp_UpdPhoneNoUserFromPIN = "ErroriNOSInventory.WA_RptSv_InvID_UpdPhoneNoUserFromPIN";
     public const string InBrandApp_UpdGPSLocationFromPIN = "ErroriNOSInventory.WA_RptSv_UpdGPSLocationFromPIN";
 
-    // Wave 5: InternalNewsController errors (Error.idN.InternalNews.cs)
+    // Wave 5: InternalNewsController errors (Error.MG.InternalNews.cs)
     public const string InternalNews_CategoryNews_Get = "ErridNTVAN.WAS_MobiGate_Mst_CategoryNews_Get";
     public const string InternalNews_InternalNews_Get = "ErridNTVAN.WAS_MobiGate_Mst_InternalNews_Get";
 
-    // Wave 5: InvoiceInvoice / InvoiceInvoiceInput / InvoiceTempGroup / InvoiceTempInvoice errors (Error.idN.TVAN.cs)
+    // Wave 5: InvoiceInvoice / InvoiceInvoiceInput / InvoiceTempGroup / InvoiceTempInvoice errors (Error.MG.TVAN.cs)
     public const string Invoice_Invoice_Get = "ErridNTVAN.Invoice_Invoice_Get";
     public const string Invoice_Invoice_GetNoSession = "ErridNTVAN.WAS_Invoice_Invoice_GetNoSession";
     public const string Invoice_Invoice_Save_Root = "ErridNTVAN.WAS_Invoice_Invoice_Save_Root";
@@ -277,14 +277,14 @@ public static class MgErr
     public const string Invoice_TempInvoice_StatusNotMatched = "ErridNTVAN.Invoice_TempInvoice_CheckDB_StatusNotMatched";
     public const string Invoice_TempInvoice_Issued_InvalidRange = "ErridNTVAN.Invoice_TempInvoice_IssuedX_InvalidEndInvoiceNoAndStatrInvoiceNo";
 
-    // Wave 6: InvoicelicenseController errors (Error.idN.TVAN.cs)
+    // Wave 6: InvoicelicenseController errors (Error.MG.TVAN.cs)
     public const string Invoice_license_Get = "ErridNTVAN.WAS_Invoice_license_Get";
     public const string Invoice_license_IncreaseQty = "ErridNTVAN.WAS_Invoice_license_IncreaseQty";
     public const string Invoice_license_InvalidQty = "ErridNTVAN.Invoice_license_IncreaseQtyX_InvalidQty";
     public const string Invoice_licenseCreHist_Get = "ErridNTVAN.WAS_Invoice_licenseCreHist_Get";
     public const string Invoice_licenseCreHist_GetAndSave = "ErridNTVAN.WAS_Invoice_licenseCreHist_GetAndSave";
 
-    // Wave 6: InvoiceCustomFieldController errors (Error.idN.TVAN.cs)
+    // Wave 6: InvoiceCustomFieldController errors (Error.MG.TVAN.cs)
     public const string Invoice_CustomField_Get = "ErridNTVAN.WAS_Invoice_CustomField_Get";
     public const string Invoice_CustomField_Create = "ErridNTVAN.WAS_Invoice_CustomField_Create";
     public const string Invoice_CustomField_Update = "ErridNTVAN.WAS_Invoice_CustomField_Update";
@@ -293,7 +293,7 @@ public static class MgErr
     public const string Invoice_CustomField_Exist = "ErridNTVAN.Invoice_CustomField_CheckDB_CustomFieldExist";
     public const string Invoice_CustomField_InvalidCode = "ErridNTVAN.Invoice_CustomField_Create_InvalidInvoiceCustomFieldCode";
 
-    // Wave 6: InvoiceDtlCustomFieldController errors (Error.idN.TVAN.cs)
+    // Wave 6: InvoiceDtlCustomFieldController errors (Error.MG.TVAN.cs)
     public const string Invoice_DtlCustomField_Get = "ErridNTVAN.WAS_Invoice_DtlCustomField_Get";
     public const string Invoice_DtlCustomField_Create = "ErridNTVAN.WAS_Invoice_DtlCustomField_Create";
     public const string Invoice_DtlCustomField_Update = "ErridNTVAN.WAS_Invoice_DtlCustomField_Update";
@@ -302,7 +302,7 @@ public static class MgErr
     public const string Invoice_DtlCustomField_Exist = "ErridNTVAN.Invoice_DtlCustomField_CheckDB_CustomFieldExist";
     public const string Invoice_DtlCustomField_InvalidCode = "ErridNTVAN.Invoice_DtlCustomField_Create_InvalidInvoiceDtlCustomFieldCode";
 
-    // Wave 6: InvoiceTempCustomFieldController errors (Error.idN.TVAN.cs / Error.idN.TVAN.VN.cs)
+    // Wave 6: InvoiceTempCustomFieldController errors (Error.MG.TVAN.cs / Error.MG.TVAN.VN.cs)
     public const string Invoice_TempCustomField_Get = "ErridNTVAN.WAS_Invoice_TempCustomField_Get";
     public const string Invoice_TempCustomField_Create = "ErridNTVAN.WAS_Invoice_TempCustomField_Create";
     public const string Invoice_TempCustomField_Update = "ErridNTVAN.WAS_Invoice_TempCustomField_Update";
@@ -313,7 +313,7 @@ public static class MgErr
     // Wave 6: MapDealerDiscountController errors (Error.DMS.Chain.cs)
     public const string Map_DealerDiscount_Get = "ErridNTVAN.WAS_Map_DealerDiscount_Get";
 
-    // Wave 6: MasterServerController errors (Error.idN.TVANMasterServer.cs & Error.idN.OS.MstSvTVAN.cs)
+    // Wave 6: MasterServerController errors (Error.MG.TVANMasterServer.cs & Error.MG.OS.MstSvTVAN.cs)
     public const string MstSv_Sys_User_Login = "ErridNTVAN.WAS_MstSv_Sys_User_Login";
     public const string MstSv_Sys_User_Login_InvalidPassword = "ErridNTVAN.MstSv_Sys_User_Login_InvalidPassword";
     public const string MstSv_Sys_User_NotFound = "ErridNTVAN.MstSv_Sys_User_CheckDB_UserNotFound";
@@ -327,7 +327,7 @@ public static class MgErr
     public const string MstSv_OrgInNetwork_NotFound = "ErridNTVAN.MstSv_OrgInNetwork_CheckDB_OrgInNetworkNotFound";
     public const string Map_Network_SysOutSide_GetBySysOS = "ErridNTVAN.WAS_Map_Network_SysOutSide_GetBySysOS";
 
-    // Wave 6: LQDMSController & MGProductCenterController errors (Error.idN.InBrand.cs & Error.idN.TVAN.cs)
+    // Wave 6: LQDMSController & MGProductCenterController errors (Error.MG.InBrand.cs & Error.MG.TVAN.cs)
     public const string LQDMS_Mst_Customer_Create = "ErridNTVAN.WAS_OS_MstSvPrdCenter_Mst_Customer_Create";
     public const string LQDMS_Mst_Customer_Update = "ErridNTVAN.WAS_OS_MstSvPrdCenter_Mst_Customer_Update";
     public const string LQDMS_Mst_Customer_Delete = "ErridNTVAN.WAS_OS_MstSvPrdCenter_Mst_Customer_Delete";
@@ -359,7 +359,7 @@ public static class MgErr
     public const string LQDMS_Mst_GovTaxID_Get = "ErridNTVAN.WAS_Mst_GovTaxID_Get";
     public const string LQDMS_iNOS_Mst_BizField_Get = "ErridNTVAN.WAS_iNOS_Mst_BizField_Get";
 
-    // Wave 7: MstBrand, MstColumnConfig, MstCountry, Common, Email, INOS, Msg (Error.idN.TVAN.cs, Error.DMS.Chain.cs, Error.idN.InBrand.cs, Error.idN.TVANMasterServer.cs)
+    // Wave 7: MstBrand, MstColumnConfig, MstCountry, Common, Email, INOS, Msg (Error.MG.TVAN.cs, Error.DMS.Chain.cs, Error.MG.InBrand.cs, Error.MG.TVANMasterServer.cs)
     public const string Mst_Brand_Get = "ErridNTVAN.WAS_Mst_Brand_Get";
     public const string Mst_Brand_Create = "ErridNTVAN.WAS_Mst_Brand_Create";
     public const string Mst_Brand_Update = "ErridNTVAN.WAS_Mst_Brand_Update";
@@ -390,7 +390,7 @@ public static class MgErr
     public const string Mst_Country_InvalidName_Create = "ErridNTVAN.Mst_Country_Create_InvalidCountryName";
     public const string Mst_Country_InvalidName_Update = "ErridNTVAN.Mst_Country_Update_InvalidCountryName";
 
-    public const string Common_GetDTime = "ErridN.MobileGate.WAS_Cm_GetDTime";
+    public const string Common_GetDTime = "ErrMG.MobileGate.WAS_Cm_GetDTime";
 
     public const string Email_BatchSendEmail_SaveAndSend = "ErridNTVAN.WAS_Email_BatchSendEmail_SaveAndSend";
     public const string Email_BatchSendEmail_MstSv_Inos_User_Send = "ErridNTVAN.WAS_Email_BatchSendEmail_MstSv_Inos_User_Send";
@@ -401,7 +401,7 @@ public static class MgErr
     public const string Inos_UpdateNotificationStatus = "ErroriNOS.WAS_Inos_UpdateNotificationStatus";
     public const string Inos_GetOrg = "ErridNTVAN.WAS_Inos_GetOrg";
 
-    // Wave 8: MstDepartment, MstDealer, MstProvince, MstDistrict, MstGovTaxID, MstNNTType, MstCustomerNNT, MstCustomerNNTType (Error.idN.TVAN.cs & Error.DMS.Chain.cs)
+    // Wave 8: MstDepartment, MstDealer, MstProvince, MstDistrict, MstGovTaxID, MstNNTType, MstCustomerNNT, MstCustomerNNTType (Error.MG.TVAN.cs & Error.DMS.Chain.cs)
     public const string Mst_Department_Get = "ErridNTVAN.WAS_Mst_Department_Get";
     public const string Mst_Department_Create = "ErridNTVAN.WAS_Mst_Department_Create";
     public const string Mst_Department_Update = "ErridNTVAN.WAS_Mst_Department_Update";

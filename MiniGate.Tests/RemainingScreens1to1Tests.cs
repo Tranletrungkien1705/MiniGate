@@ -13,7 +13,7 @@ using Xunit;
 namespace MiniGate.Tests;
 
 /// <summary>
-/// Kiểm thử đơn vị cho 2 màn hình còn lại của 2019.9.MobileGate (EmailContent/GuiDoiTac.cshtml &amp; Home/Index.cshtml)
+/// Kiểm thử đơn vị cho API Email đối tác QContract, Diagnostics SPA Portal,
 /// cùng dữ liệu seed doanh nghiệp mở rộng và tính idempotent trên SQLite.
 /// </summary>
 public class RemainingScreens1to1Tests
@@ -69,19 +69,13 @@ public class RemainingScreens1to1Tests
         Assert.Contains("01/2026/HĐMB", preview!.Subject);
         Assert.Contains("Công ty TNHH Auto Minh Phát", preview.HtmlBody);
         Assert.Contains("HD20260001", preview.HtmlBody);
-        Assert.Contains("port 1:1 GuiDoiTac.cshtml — Contract_Contract", preview.HtmlBody);
+        Assert.Contains("VinaCore", preview.HtmlBody);
 
-        var ctrl = new EmailContentController(db, emailSvc);
+        var ctrl = new EmailContentController(emailSvc);
         var http = new DefaultHttpContext();
         http.Request.Scheme = "https";
         http.Request.Host = new HostString("minigate.test");
         ctrl.ControllerContext = new ControllerContext { HttpContext = http };
-
-        var viewRes = await ctrl.GuiDoiTac("HD20260001", null, CancellationToken.None) as ViewResult;
-        Assert.NotNull(viewRes);
-        Assert.Equal("~/Views/EmailContent/GuiDoiTac.cshtml", viewRes!.ViewName);
-        var model = Assert.IsType<ContractContract>(viewRes.Model);
-        Assert.Equal("HD20260001", model.ContractCode);
 
         var apiRes = await ctrl.PartnerEmailPreview("HD20260001", null, CancellationToken.None) as OkObjectResult;
         Assert.NotNull(apiRes);
@@ -123,7 +117,7 @@ public class RemainingScreens1to1Tests
 
         var res = Assert.IsType<OkObjectResult>(await apiCtrl.HomeDiagnostics());
         var root = JsonDocument.Parse(JsonSerializer.Serialize(res.Value)).RootElement;
-        Assert.Equal("Home/Index.cshtml", root.GetProperty("sourceView").GetString());
+        Assert.Equal("React SPA Portal", root.GetProperty("sourceView").GetString());
         Assert.True(root.GetProperty("hasAuthorization").GetBoolean());
         Assert.Equal("1001", root.GetProperty("orgId").GetString());
         Assert.Equal(100, root.GetProperty("coveragePct").GetInt32());

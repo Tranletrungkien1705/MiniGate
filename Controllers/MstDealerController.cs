@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstDealerController.cs (8 POST actions: Core + RptSv) — Danh mục Đại lý (Mst_Dealer).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MstDealerController.cs &amp; Master.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstDealerController.cs &amp; Master.cs
 /// </summary>
 public class MstDealerController : MgApiControllerBase
 {
@@ -15,38 +15,6 @@ public class MstDealerController : MgApiControllerBase
 
     public MstDealerController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MstDealers.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.DLCode, kw)
-                              || EF.Functions.Like(x.DLName, kw)
-                              || EF.Functions.Like(x.DLEmail, kw)
-                              || EF.Functions.Like(x.DLPhoneNo, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Provinces = await Db.MstProvinces.AsNoTracking().OrderBy(x => x.ProvinceCode).ToListAsync();
-        ViewBag.Items = await qry.OrderBy(x => x.DLBUCode).ThenBy(x => x.DLCode)
-            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public Task<IActionResult> WA_Mst_Dealer_Get(MgRQ_Mst_Dealer? objRQ_Mst_Dealer)

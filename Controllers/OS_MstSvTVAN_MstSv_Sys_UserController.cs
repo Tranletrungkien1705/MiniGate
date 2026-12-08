@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 OS_MstSvTVAN_MstSv_Sys_UserController.cs (1 POST action) — Đăng nhập MasterServer OutSide TVAN.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/OS_MstSvTVAN_MstSv_Sys_UserController.cs &amp; OS_MstServerTVAN20.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/OS_MstSvTVAN_MstSv_Sys_UserController.cs &amp; OS_MstServerTVAN20.cs
 /// </summary>
 public class OS_MstSvTVAN_MstSv_Sys_UserController : MgApiControllerBase
 {
@@ -15,33 +15,6 @@ public class OS_MstSvTVAN_MstSv_Sys_UserController : MgApiControllerBase
 
     public OS_MstSvTVAN_MstSv_Sys_UserController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MstSvSysUsers.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var pat = Wave12Helper.EscapeLikePattern(q);
-            qry = qry.Where(x => EF.Functions.Like(x.UserCode, pat, "\\")
-                              || EF.Functions.Like(x.UserName, pat, "\\")
-                              || EF.Functions.Like(x.UserEmail, pat, "\\"));
-        }
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = (await qry.OrderBy(x => x.UserCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync())
-            .Select(Redact).ToList();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_OS_MstSvTVAN_MstSv_Sys_User_Login(MgRQ_OS_MstSvTVAN_MstSv_Sys_User? objRQ_OS_MstSvTVAN_MstSv_Sys_User)

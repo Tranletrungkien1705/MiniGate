@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% InvoiceInvoiceController.cs (32 POST actions) — Vòng đời đầy đủ Hóa đơn điện tử (Root/Adj/Replace/Alloc/Approve/Issue/Cancel/Delete/Change/OSDMS/OS).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/InvoiceInvoiceController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/InvoiceInvoiceController.cs
 /// </summary>
 public class InvoiceInvoiceController : MgApiControllerBase
 {
@@ -18,23 +18,6 @@ public class InvoiceInvoiceController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/InvoiceInvoice)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? status)
-    {
-        var qry = Db.InvoiceInvoices.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.InvoiceCode, kw) || EF.Functions.Like(x.InvoiceNo, kw) || EF.Functions.Like(x.CustomerNNTName, kw) || EF.Functions.Like(x.MST, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(status))
-            qry = qry.Where(x => x.InvoiceStatus == status.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Status = status ?? "";
-        ViewBag.Invoices = await qry.OrderByDescending(x => x.Id).Take(100).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // Shared helpers
@@ -83,7 +66,7 @@ public class InvoiceInvoiceController : MgApiControllerBase
         catch (Exception ex) { return ServiceError(ex, new MgRT_Invoice_Invoice(), CtrlName, actionName, tid); }
     }
 
-    private async Task<IActionResult> SaveCoreAsync(MgRQ_Qinvoice_Invoice? bound, string actionName, string errCode,
+    private async Task<IActionResult> SavGatewayCoreAsync(MgRQ_Qinvoice_Invoice? bound, string actionName, string errCode,
         string? adjType, bool doAlloc, bool doApprove, bool doIssue, bool allowBlank = false)
     {
         var rq = await ReadRequestOrBoundAsync(bound);
@@ -252,21 +235,21 @@ public class InvoiceInvoiceController : MgApiControllerBase
     // ========================================================================
     // 4-15. Save variants & Calc
     // ========================================================================
-    [HttpPost] public Task<IActionResult> WA_Invoice_Invoice_Save_Root(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SaveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_Save_Root), MgErr.Invoice_Invoice_Save_Root, null, false, false, false);
-    [HttpPost] public Task<IActionResult> WA_Invoice_Invoice_Save_Adj(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SaveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_Save_Adj), MgErr.Invoice_Invoice_Save_Adj, "ADJUST", false, false, false);
-    [HttpPost] public Task<IActionResult> WA_Invoice_Invoice_Save_Replace(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SaveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_Save_Replace), MgErr.Invoice_Invoice_Save_Replace, "REPLACE", false, false, false);
-    [HttpPost] public Task<IActionResult> WA_Invoice_Invoice_SaveAndAllocatedInv(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SaveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_SaveAndAllocatedInv), MgErr.Invoice_Invoice_SaveAndAllocatedInv, null, true, false, false);
-    [HttpPost] public Task<IActionResult> WA_Invoice_Invoice_AllocatedAndApprovedAndIssued(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SaveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_AllocatedAndApprovedAndIssued), MgErr.Invoice_Invoice_AllocatedAndApprovedAndIssued, null, true, true, true);
+    [HttpPost] public Task<IActionResult> WA_Invoice_Invoice_Save_Root(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SavGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_Save_Root), MgErr.Invoice_Invoice_Save_Root, null, false, false, false);
+    [HttpPost] public Task<IActionResult> WA_Invoice_Invoice_Save_Adj(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SavGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_Save_Adj), MgErr.Invoice_Invoice_Save_Adj, "ADJUST", false, false, false);
+    [HttpPost] public Task<IActionResult> WA_Invoice_Invoice_Save_Replace(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SavGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_Save_Replace), MgErr.Invoice_Invoice_Save_Replace, "REPLACE", false, false, false);
+    [HttpPost] public Task<IActionResult> WA_Invoice_Invoice_SaveAndAllocatedInv(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SavGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_SaveAndAllocatedInv), MgErr.Invoice_Invoice_SaveAndAllocatedInv, null, true, false, false);
+    [HttpPost] public Task<IActionResult> WA_Invoice_Invoice_AllocatedAndApprovedAndIssued(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SavGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_AllocatedAndApprovedAndIssued), MgErr.Invoice_Invoice_AllocatedAndApprovedAndIssued, null, true, true, true);
 
-    [HttpPost] public Task<IActionResult> WA_OSDMS_Invoice_Invoice_SaveAndAllocatedAndApprovedAndIssued(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SaveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OSDMS_Invoice_Invoice_SaveAndAllocatedAndApprovedAndIssued), MgErr.Invoice_OSDMS_SaveAll, null, true, true, true);
-    [HttpPost] public Task<IActionResult> WA_OSDMS_Invoice_Invoice_SaveReplaceAndAllocatedAndApprovedAndIssued(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SaveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OSDMS_Invoice_Invoice_SaveReplaceAndAllocatedAndApprovedAndIssued), MgErr.Invoice_OSDMS_SaveReplaceAll, "REPLACE", true, true, true);
-    [HttpPost] public Task<IActionResult> WA_OSDMS_Invoice_Invoice_SaveAdjAndAllocatedAndApprovedAndIssued(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SaveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OSDMS_Invoice_Invoice_SaveAdjAndAllocatedAndApprovedAndIssued), MgErr.Invoice_OSDMS_SaveAdjAll, "ADJUST", true, true, true);
+    [HttpPost] public Task<IActionResult> WA_OSDMS_Invoice_Invoice_SaveAndAllocatedAndApprovedAndIssued(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SavGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OSDMS_Invoice_Invoice_SaveAndAllocatedAndApprovedAndIssued), MgErr.Invoice_OSDMS_SaveAll, null, true, true, true);
+    [HttpPost] public Task<IActionResult> WA_OSDMS_Invoice_Invoice_SaveReplaceAndAllocatedAndApprovedAndIssued(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SavGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OSDMS_Invoice_Invoice_SaveReplaceAndAllocatedAndApprovedAndIssued), MgErr.Invoice_OSDMS_SaveReplaceAll, "REPLACE", true, true, true);
+    [HttpPost] public Task<IActionResult> WA_OSDMS_Invoice_Invoice_SaveAdjAndAllocatedAndApprovedAndIssued(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SavGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OSDMS_Invoice_Invoice_SaveAdjAndAllocatedAndApprovedAndIssued), MgErr.Invoice_OSDMS_SaveAdjAll, "ADJUST", true, true, true);
 
-    [HttpPost] public Task<IActionResult> WA_OS_Invoice_Invoice_Save_Root(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SaveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OS_Invoice_Invoice_Save_Root), MgErr.Invoice_Invoice_Save_Root, null, false, false, false);
-    [HttpPost] public Task<IActionResult> WA_OS_Invoice_Invoice_SaveAndAllocatedInv(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SaveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OS_Invoice_Invoice_SaveAndAllocatedInv), MgErr.Invoice_Invoice_SaveAndAllocatedInv, null, true, false, false);
-    [HttpPost] public Task<IActionResult> WA_OS_Invoice_Invoice_SaveBlankAndAllocatedInv(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SaveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OS_Invoice_Invoice_SaveBlankAndAllocatedInv), MgErr.Invoice_Invoice_SaveAndAllocatedInv, null, true, false, false, allowBlank: true);
-    [HttpPost] public Task<IActionResult> WA_OS_Invoice_Invoice_SaveAdjAndAllocatedInv(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SaveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OS_Invoice_Invoice_SaveAdjAndAllocatedInv), MgErr.Invoice_Invoice_Save_Adj, "ADJUST", true, false, false);
-    [HttpPost] public Task<IActionResult> WA_OS_Invoice_Invoice_SaveReplaceAndAllocatedInv(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SaveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OS_Invoice_Invoice_SaveReplaceAndAllocatedInv), MgErr.Invoice_Invoice_Save_Replace, "REPLACE", true, false, false);
+    [HttpPost] public Task<IActionResult> WA_OS_Invoice_Invoice_Save_Root(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SavGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OS_Invoice_Invoice_Save_Root), MgErr.Invoice_Invoice_Save_Root, null, false, false, false);
+    [HttpPost] public Task<IActionResult> WA_OS_Invoice_Invoice_SaveAndAllocatedInv(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SavGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OS_Invoice_Invoice_SaveAndAllocatedInv), MgErr.Invoice_Invoice_SaveAndAllocatedInv, null, true, false, false);
+    [HttpPost] public Task<IActionResult> WA_OS_Invoice_Invoice_SaveBlankAndAllocatedInv(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SavGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OS_Invoice_Invoice_SaveBlankAndAllocatedInv), MgErr.Invoice_Invoice_SaveAndAllocatedInv, null, true, false, false, allowBlank: true);
+    [HttpPost] public Task<IActionResult> WA_OS_Invoice_Invoice_SaveAdjAndAllocatedInv(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SavGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OS_Invoice_Invoice_SaveAdjAndAllocatedInv), MgErr.Invoice_Invoice_Save_Adj, "ADJUST", true, false, false);
+    [HttpPost] public Task<IActionResult> WA_OS_Invoice_Invoice_SaveReplaceAndAllocatedInv(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => SavGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OS_Invoice_Invoice_SaveReplaceAndAllocatedInv), MgErr.Invoice_Invoice_Save_Replace, "REPLACE", true, false, false);
 
     [HttpPost] public Task<IActionResult> WA_Invoice_Invoice_Calc(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => CalcCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_Calc));
     [HttpPost] public Task<IActionResult> WA_OSDMS_Invoice_Invoice_Calc(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice) => CalcCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OSDMS_Invoice_Invoice_Calc));
@@ -322,13 +305,13 @@ public class InvoiceInvoiceController : MgApiControllerBase
 
     [HttpPost]
     public Task<IActionResult> WA_Invoice_Invoice_Approved(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice)
-        => ApproveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_Approved));
+        => ApprovGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_Approved));
 
     [HttpPost]
     public Task<IActionResult> WA_Invoice_Invoice_ApprovedMulti(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice)
-        => ApproveCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_ApprovedMulti));
+        => ApprovGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_ApprovedMulti));
 
-    private Task<IActionResult> ApproveCoreAsync(MgRQ_Qinvoice_Invoice? rq, string actionName)
+    private Task<IActionResult> ApprovGatewayCoreAsync(MgRQ_Qinvoice_Invoice? rq, string actionName)
         => TransitionAsync(rq, actionName, MgErr.Invoice_Invoice_Approved, (inv, actor, now) =>
         {
             if (inv.InvoiceStatus is "CANCELED" or "CANCEL" or "DELETED" or "ISSUED")
@@ -340,13 +323,13 @@ public class InvoiceInvoiceController : MgApiControllerBase
 
     [HttpPost]
     public Task<IActionResult> WA_Invoice_Invoice_Issued(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice)
-        => IssueCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_Issued), false);
+        => IssuGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_Issued), false);
 
     [HttpPost]
     public Task<IActionResult> WA_Invoice_Invoice_ApprovedAndIssued(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice)
-        => IssueCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_ApprovedAndIssued), true);
+        => IssuGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_ApprovedAndIssued), true);
 
-    private Task<IActionResult> IssueCoreAsync(MgRQ_Qinvoice_Invoice? rq, string actionName, bool alsoApprove)
+    private Task<IActionResult> IssuGatewayCoreAsync(MgRQ_Qinvoice_Invoice? rq, string actionName, bool alsoApprove)
         => TransitionAsync(rq, actionName, MgErr.Invoice_Invoice_Issued, async (inv, actor, now) =>
         {
             if (inv.InvoiceStatus is "CANCELED" or "CANCEL" or "DELETED")
@@ -387,13 +370,13 @@ public class InvoiceInvoiceController : MgApiControllerBase
 
     [HttpPost]
     public Task<IActionResult> WA_Invoice_Invoice_Deleted(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice)
-        => DeleteCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_Deleted));
+        => DeletGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_Invoice_Invoice_Deleted));
 
     [HttpPost]
     public Task<IActionResult> WA_OS_Invoice_Invoice_Deleted(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice)
-        => DeleteCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OS_Invoice_Invoice_Deleted));
+        => DeletGatewayCoreAsync(objRQ_Invoice_Invoice, nameof(WA_OS_Invoice_Invoice_Deleted));
 
-    private Task<IActionResult> DeleteCoreAsync(MgRQ_Qinvoice_Invoice? rq, string actionName)
+    private Task<IActionResult> DeletGatewayCoreAsync(MgRQ_Qinvoice_Invoice? rq, string actionName)
         => TransitionAsync(rq, actionName, MgErr.Invoice_Invoice_Deleted, (inv, actor, now) =>
         {
             if (inv.InvoiceStatus != "ISSUED")

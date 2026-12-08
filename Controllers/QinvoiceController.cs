@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% QinvoiceController.cs (14 POST actions) — Hóa đơn điện tử Qinvoice, Hóa đơn đầu vào, Dashboard & Đăng nhập MasterServer.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/QinvoiceController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/QinvoiceController.cs
 /// </summary>
 public class QinvoiceController : MgApiControllerBase
 {
@@ -18,26 +18,6 @@ public class QinvoiceController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/Qinvoice)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? status)
-    {
-        var qry = Db.InvoiceInvoices.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.InvoiceCode, kw) || EF.Functions.Like(x.InvoiceNo, kw) || EF.Functions.Like(x.CustomerNNTName, kw) || EF.Functions.Like(x.MST, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(status))
-            qry = qry.Where(x => x.InvoiceStatus == status.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Status = status ?? "";
-        ViewBag.Invoices = await qry.OrderByDescending(x => x.Id).Take(100).ToListAsync();
-        ViewBag.InputInvoices = await Db.InvoiceInvoiceInputs.AsNoTracking().OrderByDescending(x => x.Id).Take(50).ToListAsync();
-        ViewBag.InvoiceTypes = await Db.MstInvoiceTypes.AsNoTracking().OrderBy(x => x.InvoiceType).ToListAsync();
-        ViewBag.Licenses = await Db.InvoiceLicenses.AsNoTracking().OrderBy(x => x.MST).ToListAsync();
-        return View();
-    }
 
     private async Task<MgRQ_Qinvoice_Invoice> ReadQinvoiceBodyAsync(MgRQ_Qinvoice_Invoice? bound, string? strRQ_Invoice_Invoice, string? waUserCode)
     {

@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 OS3A_TVAN_InvoiceInvoiceController.cs (2 POST actions) — Tích hợp lấy hóa đơn đã phát hành &amp; cập nhật cờ đẩy 3A.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/OS3A_TVAN_InvoiceInvoiceController.cs &amp; OS3A_Invoice.cs &amp; Invoice.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/OS3A_TVAN_InvoiceInvoiceController.cs &amp; OS3A_Invoice.cs &amp; Invoice.cs
 /// </summary>
 public class OS3A_TVAN_InvoiceInvoiceController : MgApiControllerBase
 {
@@ -15,35 +15,6 @@ public class OS3A_TVAN_InvoiceInvoiceController : MgApiControllerBase
 
     public OS3A_TVAN_InvoiceInvoiceController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagPush, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.InvoiceInvoices.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var pat = Wave12Helper.EscapeLikePattern(q);
-            qry = qry.Where(x => EF.Functions.Like(x.InvoiceCode, pat, "\\")
-                              || EF.Functions.Like(x.MST, pat, "\\")
-                              || EF.Functions.Like(x.CustomerNNTName, pat, "\\"));
-        }
-        if (!string.IsNullOrWhiteSpace(flagPush))
-            qry = qry.Where(x => x.FlagPushOutSite == flagPush.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagPush = flagPush ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_OS3A_TVAN_InvoiceInvoice_Get(MgRQ_OS3A_TVAN_Invoice_Invoice? objRQ_OS3A_TVAN_Invoice_Invoice)

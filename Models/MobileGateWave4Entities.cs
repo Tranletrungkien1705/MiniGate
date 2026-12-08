@@ -5,7 +5,7 @@ namespace MiniGate.Models;
 
 // ============================================================================
 // WAVE 4 ENTITIES: Qinvoice, Approvals, SysUser, SysModules, RptSvSysUser, Seq
-// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Common\Models
+// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Common\Models
 // ============================================================================
 
 #region CỤM 7: QinvoiceController.cs — Hóa đơn đầu vào, Loại hóa đơn, Bản quyền, Tài khoản MasterServer

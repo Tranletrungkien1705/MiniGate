@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% SysModulesController.cs (8 POST actions) — Quản lý Module Hệ thống & Module ReportServer.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/SysModulesController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SysModulesController.cs
 /// </summary>
 public class SysModulesController : MgApiControllerBase
 {
@@ -18,24 +18,6 @@ public class SysModulesController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/SysModules)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagRptSv)
-    {
-        var qry = Db.SysModules.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.ModuleCode, kw) || EF.Functions.Like(x.ModuleName, kw) || EF.Functions.Like(x.SolutionCode, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagRptSv))
-            qry = qry.Where(x => x.FlagRptSv == flagRptSv.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagRptSv = flagRptSv ?? "";
-        ViewBag.Modules = await qry.OrderBy(x => x.FlagRptSv).ThenBy(x => x.ModuleCode).ToListAsync();
-        ViewBag.Solutions = await Db.SysSolutions.AsNoTracking().OrderBy(x => x.SolutionCode).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1-4. Core Sys_Modules (Get / Create / Update / Delete)

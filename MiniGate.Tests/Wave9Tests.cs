@@ -74,7 +74,7 @@ public class Wave9Tests
             Mst_NNT = new MstNNT
             {
                 MST = "0109990001", MSTParent = "0101234567", NNTFullName = "Chi nhánh Hà Nội W9",
-                ProvinceCode = "01", DistrictCode = "001", ContactEmail = "w9@idocnet.vn",
+                ProvinceCode = "01", DistrictCode = "001", ContactEmail = "w9@vinacore.vn",
                 UserPassword = "SecretPassword123!", CTSPwd = "CaSecret999!"
             }
         })).GetProperty("Success").GetBoolean());
@@ -300,11 +300,11 @@ public class Wave9Tests
         {
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
             Ft_Cols_Upd = "Mst_NNT.NNTFullName",
-            Mst_NNT = new MstNNT { MST = "0101234567", NNTFullName = "idocNet Updated" }
+            Mst_NNT = new MstNNT { MST = "0101234567", NNTFullName = "VinaCore Updated" }
         })).GetProperty("Success").GetBoolean());
         var nntAfter = await dbA.MstNNTs.AsNoTracking().FirstAsync(x => x.MST == "0101234567");
-        Assert.Equal("idocNet Updated", nntAfter.NNTFullName);
-        Assert.Equal("support@idocnet.com", nntAfter.ContactEmail);
+        Assert.Equal("VinaCore Updated", nntAfter.NNTFullName);
+        Assert.Equal("support@vinacore.vn", nntAfter.ContactEmail);
 
         // 5. Multi-tenant isolation
         var optB = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(conn).Options;

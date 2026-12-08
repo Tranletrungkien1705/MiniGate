@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstDepartmentController.cs (4 POST actions) — Danh mục Phòng ban / Bộ phận (Mst_Department).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MstDepartmentController.cs &amp; Master.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstDepartmentController.cs &amp; Master.cs
 /// </summary>
 public class MstDepartmentController : MgApiControllerBase
 {
@@ -15,36 +15,6 @@ public class MstDepartmentController : MgApiControllerBase
 
     public MstDepartmentController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MstDepartments.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.DepartmentCode, kw)
-                              || EF.Functions.Like(x.DepartmentName, kw)
-                              || EF.Functions.Like(x.MST, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderBy(x => x.DepartmentBUCode).ThenBy(x => x.DepartmentCode)
-            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Mst_Department_Get(MgRQ_Mst_Department? objRQ_Mst_Department)

@@ -13,6 +13,9 @@ public class AppDbContext : DbContext
     public DbSet<GwRoute> Routes => Set<GwRoute>();
     public DbSet<ApiClient> Clients => Set<ApiClient>();
     public DbSet<RequestLog> Logs => Set<RequestLog>();
+    public DbSet<GwClientRouteScope> ClientRouteScopes => Set<GwClientRouteScope>();
+    public DbSet<GwWebhookSubscription> WebhookSubscriptions => Set<GwWebhookSubscription>();
+    public DbSet<GwWebhookDelivery> WebhookDeliveries => Set<GwWebhookDelivery>();
 
     // ─── Master / Network / Sequence (MobileGate) ───
     public DbSet<MstSvNetwork> MstSvNetworks => Set<MstSvNetwork>();
@@ -199,7 +202,7 @@ public class AppDbContext : DbContext
     public DbSet<RptSvSysGroup> RptSvSysGroups => Set<RptSvSysGroup>();
     public DbSet<RptSvSysAccess> RptSvSysAccesses => Set<RptSvSysAccess>();
 
-    // Wave 5: ETemNN, Ecore, InBrandApp, InternalNews, InvoiceTempGroup, InvoiceTempInvoice (22 bảng)
+    // Wave 5: ETemNN, GatewayCore, InBrandApp, InternalNews, InvoiceTempGroup, InvoiceTempInvoice (22 bảng)
     public DbSet<EventEvent> EventEvents => Set<EventEvent>();
     public DbSet<EventEventSpec> EventEventSpecs => Set<EventEventSpec>();
     public DbSet<MstCTE> MstCTEs => Set<MstCTE>();
@@ -320,7 +323,10 @@ public class AppDbContext : DbContext
         b.Entity<Org>().HasIndex(x => x.ApiKey).IsUnique();
         b.Entity<GwRoute>(e => { e.HasIndex(x => new { x.OrgId, x.Prefix }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<ApiClient>(e => { e.HasIndex(x => x.ApiKey).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
-        b.Entity<RequestLog>(e => { e.HasIndex(x => x.At); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<RequestLog>(e => { e.HasIndex(x => x.At); e.HasIndex(x => new { x.OrgId, x.At }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<GwClientRouteScope>(e => { e.HasIndex(x => new { x.OrgId, x.ClientId, x.RoutePrefix }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<GwWebhookSubscription>(e => { e.HasIndex(x => new { x.OrgId, x.PartnerName }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<GwWebhookDelivery>(e => { e.HasIndex(x => new { x.OrgId, x.Status, x.CreatedAt }); e.HasQueryFilter(x => x.OrgId == _orgId); });
 
         // Master / Network / Sequence
         b.Entity<MstSvNetwork>(e => { e.HasIndex(x => new { x.OrgId, x.NetworkID }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
@@ -507,7 +513,7 @@ public class AppDbContext : DbContext
         b.Entity<RptSvSysGroup>(e => { e.HasIndex(x => new { x.OrgId, x.GroupCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<RptSvSysAccess>(e => { e.HasIndex(x => new { x.OrgId, x.GroupCode, x.ObjectCode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
 
-        // Wave 5: ETemNN, Ecore, InBrandApp, InternalNews, InvoiceTempGroup, InvoiceTempInvoice
+        // Wave 5: ETemNN, GatewayCore, InBrandApp, InternalNews, InvoiceTempGroup, InvoiceTempInvoice
         b.Entity<EventEvent>(e => { e.HasIndex(x => new { x.OrgId, x.EventNo }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<EventEventSpec>(e => { e.HasIndex(x => new { x.OrgId, x.EventNo, x.KDECode }); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<MstCTE>(e => { e.HasIndex(x => new { x.OrgId, x.CTECode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });

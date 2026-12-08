@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstCustomerNNTController.cs (4 POST actions) — Danh mục Khách hàng người nộp thuế (Mst_CustomerNNT).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MstCustomerNNTController.cs &amp; Master.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstCustomerNNTController.cs &amp; Master.cs
 /// </summary>
 public class MstCustomerNNTController : MgApiControllerBase
 {
@@ -15,39 +15,6 @@ public class MstCustomerNNTController : MgApiControllerBase
 
     public MstCustomerNNTController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MstCustomerNNTs.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.CustomerNNTCode, kw)
-                              || EF.Functions.Like(x.CustomerNNTName, kw)
-                              || EF.Functions.Like(x.MST, kw)
-                              || EF.Functions.Like(x.CustomerMST, kw)
-                              || EF.Functions.Like(x.ContactEmail, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Types = await Db.MstCustomerNNTTypes.AsNoTracking().OrderBy(x => x.CustomerNNTType).ToListAsync();
-        ViewBag.Provinces = await Db.MstProvinces.AsNoTracking().OrderBy(x => x.ProvinceCode).ToListAsync();
-        ViewBag.Items = await qry.OrderBy(x => x.CustomerNNTCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Mst_CustomerNNT_Get(MgRQ_Mst_CustomerNNT? objRQ_Mst_CustomerNNT)

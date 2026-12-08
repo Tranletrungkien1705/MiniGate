@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% InternalNewsController.cs (4 POST actions) — Danh mục &amp; Tin tức nội bộ.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/InternalNewsController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/InternalNewsController.cs
 /// </summary>
 public class InternalNewsController : MgApiControllerBase
 {
@@ -18,24 +18,6 @@ public class InternalNewsController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/InternalNews)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? cat)
-    {
-        var qry = Db.MstInternalNewss.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.InternalNewsCode, kw) || EF.Functions.Like(x.NewsTitle, kw) || EF.Functions.Like(x.NewsDesc, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(cat))
-            qry = qry.Where(x => x.CategoryCode == cat.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Cat = cat ?? "";
-        ViewBag.News = await qry.OrderByDescending(x => x.Id).Take(100).ToListAsync();
-        ViewBag.Categories = await Db.MstCategoryNewss.AsNoTracking().OrderBy(x => x.CategoryCode).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1-2. Mst_CategoryNews Get & Search

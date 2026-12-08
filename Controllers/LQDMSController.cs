@@ -8,7 +8,7 @@ namespace MiniGate.Controllers;
 /// <summary>
 /// Port 1:1 100% LQDMSController.cs (74 POST actions) — Danh mục địa bàn, Sản phẩm/BOM/Giá, Khách hàng, Đối tác,
 /// Đơn hàng SR/PD, Khuyến mại, Chính sách hoa hồng, Chi trả hoa hồng/công nợ, Thanh toán &amp; Khách hàng tiềm năng.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/LQDMSController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/LQDMSController.cs
 /// </summary>
 public class LQDMSController : MgApiControllerBase
 {
@@ -56,33 +56,6 @@ public class LQDMSController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/LQDMS)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? status)
-    {
-        var qSr = Db.OrdOrderSRs.AsNoTracking().AsQueryable();
-        var qPot = Db.MstCustomerPotentials.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qSr = qSr.Where(x => EF.Functions.Like(x.OrderSRNoSys, kw) || EF.Functions.Like(x.CustomerName, kw));
-            qPot = qPot.Where(x => EF.Functions.Like(x.DealCode, kw) || EF.Functions.Like(x.mc_CustomerName, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(status))
-        {
-            var st = status.Trim();
-            qSr = qSr.Where(x => x.OrderStatus == st);
-            qPot = qPot.Where(x => x.DealStatus == st);
-        }
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Status = status ?? "";
-        ViewBag.OrderSRs = await qSr.OrderByDescending(x => x.Id).Take(50).ToListAsync();
-        ViewBag.Potentials = await qPot.OrderByDescending(x => x.Id).Take(50).ToListAsync();
-        ViewBag.Partners = await Db.MstPartners.AsNoTracking().OrderBy(x => x.CustomerCode).Take(30).ToListAsync();
-        ViewBag.Policies = await Db.MstCommissionPolicies.AsNoTracking().OrderBy(x => x.CmsPolicyCodeSys).Take(30).ToListAsync();
-        ViewBag.DebtPartner = await Db.RptDebtSumOfPartners.AsNoTracking().Take(30).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1–4. Mst_Product (RecommendAndNew Search/Get, Search, Get)

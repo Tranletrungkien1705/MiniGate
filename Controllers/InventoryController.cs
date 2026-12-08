@@ -7,61 +7,12 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 InventoryController.cs — 42/42 action POST kiểm kho / nhập xuất / điều chuyển / báo cáo tồn kho qua MobileGate.
-/// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Biz.Web\Controllers\InventoryController.cs (6.865 dòng).
+/// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Biz.Web\Controllers\InventoryController.cs (6.865 dòng).
 /// </summary>
 public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiControllerBase(db, cfg)
 {
     private const string CtrlName = "InventoryController";
 
-    // ─── Trang quản trị / tra cứu trực quan Razor View ───
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? status, string? invCode)
-    {
-        var qIn = Db.InvFInventoryIns.AsQueryable();
-        var qOut = Db.InvFInventoryOuts.AsQueryable();
-        var qAud = Db.InvFInvAudits.AsQueryable();
-        var qMo = Db.InvFMoveOrds.AsQueryable();
-        var qBal = Db.InvInventoryBalances.AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qIn = qIn.Where(x => EF.Functions.Like(x.IF_InvInNo, kw) || EF.Functions.Like(x.Remark, kw) || EF.Functions.Like(x.CustomerCode, kw));
-            qOut = qOut.Where(x => EF.Functions.Like(x.IF_InvOutNo, kw) || EF.Functions.Like(x.Remark, kw) || EF.Functions.Like(x.CustomerCode, kw));
-            qAud = qAud.Where(x => EF.Functions.Like(x.IF_InvAudNo, kw) || EF.Functions.Like(x.Remark, kw));
-            qMo = qMo.Where(x => EF.Functions.Like(x.IF_MONo, kw) || EF.Functions.Like(x.Remark, kw));
-            qBal = qBal.Where(x => EF.Functions.Like(x.ProductCode, kw) || EF.Functions.Like(x.InvCode, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(status))
-        {
-            var st = status.Trim().ToUpperInvariant();
-            qIn = qIn.Where(x => x.IF_InvInStatus == st);
-            qOut = qOut.Where(x => x.IF_InvOutStatus == st);
-            qAud = qAud.Where(x => x.IF_InvAuditStatus == st);
-            qMo = qMo.Where(x => x.IF_MOStatus == st);
-        }
-        if (!string.IsNullOrWhiteSpace(invCode))
-        {
-            var ic = invCode.Trim();
-            qIn = qIn.Where(x => x.InvCodeIn == ic);
-            qOut = qOut.Where(x => x.InvCodeOut == ic);
-            qAud = qAud.Where(x => x.InvCodeAudit == ic);
-            qMo = qMo.Where(x => x.InvCodeOut == ic || x.InvCodeIn == ic);
-            qBal = qBal.Where(x => x.InvCode == ic);
-        }
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Status = status ?? "";
-        ViewBag.InvCode = invCode ?? "";
-        ViewBag.Ins = await qIn.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.Outs = await qOut.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.Audits = await qAud.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.Moves = await qMo.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.Balances = await qBal.OrderBy(x => x.InvCode).ThenBy(x => x.ProductCode).Take(50).ToListAsync();
-        ViewBag.Warehouses = await Db.MstInventories.OrderBy(x => x.InvCode).ToListAsync();
-        ViewBag.Products = await Db.MstProducts.OrderBy(x => x.ProductCode).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1. WA_InvF_InventoryIn_Get (InventoryController.cs:31)

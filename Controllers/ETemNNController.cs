@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% ETemNNController.cs (30 POST actions) — Truy xuất nguồn gốc, Sự kiện CTE/KDE, GLN, ElasticSearch &amp; Blockchain.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/ETemNNController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/ETemNNController.cs
 /// </summary>
 public class ETemNNController : MgApiControllerBase
 {
@@ -18,27 +18,6 @@ public class ETemNNController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/ETemNN)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? cte)
-    {
-        var qry = Db.EventEvents.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.EventNo, kw) || EF.Functions.Like(x.CTECode, kw) || EF.Functions.Like(x.GLNOrgName, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(cte))
-            qry = qry.Where(x => x.CTECode == cte.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.CTE = cte ?? "";
-        ViewBag.Events = await qry.OrderByDescending(x => x.Id).Take(100).ToListAsync();
-        ViewBag.CTEs = await Db.MstCTEs.AsNoTracking().OrderBy(x => x.CTECode).ToListAsync();
-        ViewBag.KDEs = await Db.MstKDEs.AsNoTracking().OrderBy(x => x.KDECode).ToListAsync();
-        ViewBag.Farms = await Db.MstFarms.AsNoTracking().OrderBy(x => x.FarmCode).ToListAsync();
-        ViewBag.GLNs = await Db.MstGLNs.AsNoTracking().OrderBy(x => x.GLNCode).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1-5. ElasticSearch Event / KDE / NNT endpoints (5 POST actions)

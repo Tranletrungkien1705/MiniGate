@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 RptSvRptInvoiceSummary01Controller.cs (2 POST actions) — Lưu &amp; Tra cứu Tổng hợp sử dụng hóa đơn ReportServer.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/RptSvRptInvoiceSummary01Controller.cs &amp; ReportServer.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/RptSvRptInvoiceSummary01Controller.cs &amp; ReportServer.cs
 /// </summary>
 public class RptSvRptInvoiceSummary01Controller : MgApiControllerBase
 {
@@ -15,36 +15,6 @@ public class RptSvRptInvoiceSummary01Controller : MgApiControllerBase
 
     public RptSvRptInvoiceSummary01Controller(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? month, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.RptSvRptInvoiceSummary01s.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var pat = Wave12Helper.EscapeLikePattern(q);
-            qry = qry.Where(x => EF.Functions.Like(x.MST, pat, "\\")
-                              || EF.Functions.Like(x.NNTFullName, pat, "\\")
-                              || EF.Functions.Like(x.FormNo, pat, "\\")
-                              || EF.Functions.Like(x.Sign, pat, "\\"));
-        }
-        if (!string.IsNullOrWhiteSpace(month))
-            qry = qry.Where(x => x.Month == month.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Month = month ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderByDescending(x => x.Month).ThenBy(x => x.MST).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_RptSv_Rpt_InvoiceSummary_01_Add(MgRQ_RptSv_Rpt_InvoiceSummary_01? objRQ_RptSv_Rpt_InvoiceSummary_01)

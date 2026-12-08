@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstBrandController.cs (4 POST actions) — Danh mục Thương hiệu (Mst_Brand).
-/// Nguồn canonical: idN.MobileGate.Biz.WebDev/Controllers/MstBrandController.cs &amp; ProductCenter.MasterData.cs
+/// Nguồn canonical: MG.MobileGate.Biz.WebDev/Controllers/MstBrandController.cs &amp; ProductCenter.MasterData.cs
 /// </summary>
 public class MstBrandController : MgApiControllerBase
 {
@@ -15,23 +15,6 @@ public class MstBrandController : MgApiControllerBase
 
     public MstBrandController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive)
-    {
-        var qry = Db.MstBrands.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.BrandCode, kw) || EF.Functions.Like(x.BrandName, kw) || EF.Functions.Like(x.NetworkBrandCode, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Items = await qry.OrderBy(x => x.BrandCode).Take(100).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Mst_Brand_Get(MgRQ_Mst_Brand? objRQ_Mst_Brand)

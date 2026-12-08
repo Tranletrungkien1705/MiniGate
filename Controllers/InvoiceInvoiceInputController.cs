@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% InvoiceInvoiceInputController.cs (3 POST actions) — Lưu, Truy vấn &amp; Xóa Hóa đơn đầu vào.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/InvoiceInvoiceInputController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/InvoiceInvoiceInputController.cs
 /// </summary>
 public class InvoiceInvoiceInputController : MgApiControllerBase
 {
@@ -18,23 +18,6 @@ public class InvoiceInvoiceInputController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/InvoiceInvoiceInput)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? status)
-    {
-        var qry = Db.InvoiceInvoiceInputs.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.InvoiceCode, kw) || EF.Functions.Like(x.InvoiceNo, kw) || EF.Functions.Like(x.CustomerNNTName, kw) || EF.Functions.Like(x.MST, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(status))
-            qry = qry.Where(x => x.InvoiceStatus == status.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Status = status ?? "";
-        ViewBag.Inputs = await qry.OrderByDescending(x => x.Id).Take(100).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Invoice_InvoiceInput_Get(MgRQ_Qinvoice_InvoiceInput? objRQ_Invoice_InvoiceInput)

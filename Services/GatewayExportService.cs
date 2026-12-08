@@ -51,11 +51,11 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
         }
         StyleDataRows(wsRoutes, data.Routes.Count, 7);
 
-        // Sheet 2: API Clients (API Keys đã che)
+        // Sheet 2: API Clients (API Keys đã che + Quota Đối tác)
         var wsClients = wb.Worksheets.Add("API Clients");
         WriteHeaderRow(wsClients,
-            new[] { "ID", "Tên Client", "API Key (Đã che)", "Hạn mức (/phút)", "Trạng thái", "Ngày tạo" },
-            new double[] { 8, 34, 24, 18, 16, 20 });
+            new[] { "ID", "Tên Client", "API Key (Đã che)", "Hạn mức (/phút)", "Trạng thái", "Ngày tạo", "Đối tác", "Gói / Scope", "Daily Quota", "Đã dùng ngày" },
+            new double[] { 8, 32, 22, 16, 15, 18, 24, 24, 15, 15 });
         for (var i = 0; i < data.Clients.Count; i++)
         {
             var c = data.Clients[i];
@@ -64,10 +64,14 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
             wsClients.Cell(row, 2).Value = c.Name;
             wsClients.Cell(row, 3).Value = MaskKey(c.ApiKey);
             wsClients.Cell(row, 4).Value = c.RateLimitPerMin;
-            wsClients.Cell(row, 5).Value = c.IsActive ? "Hoạt động" : "Tạm khóa";
+            wsClients.Cell(row, 5).Value = string.IsNullOrWhiteSpace(c.Status) ? (c.IsActive ? "ACTIVE" : "SUSPENDED") : c.Status;
             wsClients.Cell(row, 6).Value = c.CreatedAt.ToString("yyyy-MM-dd HH:mm");
+            wsClients.Cell(row, 7).Value = string.IsNullOrWhiteSpace(c.PartnerName) ? c.Name : c.PartnerName;
+            wsClients.Cell(row, 8).Value = $"{c.PlanCode} ({c.AllowedScopes})";
+            wsClients.Cell(row, 9).Value = c.DailyQuota;
+            wsClients.Cell(row, 10).Value = c.DailyUsed;
         }
-        StyleDataRows(wsClients, data.Clients.Count, 6);
+        StyleDataRows(wsClients, data.Clients.Count, 10);
 
         // Sheet 3: Sức khỏe Fleet & Lưu lượng
         var wsFleet = wb.Worksheets.Add("Sức khỏe Fleet");
@@ -113,6 +117,34 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
             wsSummary.Cell(row, 3).Value = summaryRows[i].Note;
         }
         StyleDataRows(wsSummary, summaryRows.Length, 3);
+
+        // Sheet 5: Phân quyền Tuyến & Webhook DLQ
+        var wsPolicy = wb.Worksheets.Add("Phạm vi & Webhook");
+        WriteHeaderRow(wsPolicy,
+            new[] { "Loại mục", "Đối tác / Client", "Tuyến / Sự kiện", "Chính sách / HTTP", "Trạng thái", "Thời gian" },
+            new double[] { 18, 28, 30, 22, 16, 20 });
+        var pRow = 2;
+        foreach (var sc in data.Scopes)
+        {
+            wsPolicy.Cell(pRow, 1).Value = "Route Scope";
+            wsPolicy.Cell(pRow, 2).Value = sc.ClientName;
+            wsPolicy.Cell(pRow, 3).Value = $"/gw/{sc.RoutePrefix} ({sc.AllowedMethods})";
+            wsPolicy.Cell(pRow, 4).Value = sc.CustomRateLimitPerMin.HasValue ? $"{sc.CustomRateLimitPerMin} req/m" : "Mặc định Client";
+            wsPolicy.Cell(pRow, 5).Value = sc.IsAllowed ? "ALLOWED" : "DENIED";
+            wsPolicy.Cell(pRow, 6).Value = sc.CreatedAt.ToString("yyyy-MM-dd HH:mm");
+            pRow++;
+        }
+        foreach (var wh in data.Deliveries.Take(50))
+        {
+            wsPolicy.Cell(pRow, 1).Value = "Webhook Delivery";
+            wsPolicy.Cell(pRow, 2).Value = wh.PartnerName;
+            wsPolicy.Cell(pRow, 3).Value = wh.EventType;
+            wsPolicy.Cell(pRow, 4).Value = $"HTTP {wh.LastHttpStatus} (Lần {wh.AttemptCount}/{wh.MaxRetries})";
+            wsPolicy.Cell(pRow, 5).Value = wh.Status;
+            wsPolicy.Cell(pRow, 6).Value = wh.CreatedAt.ToString("yyyy-MM-dd HH:mm");
+            pRow++;
+        }
+        StyleDataRows(wsPolicy, Math.Max(0, pRow - 2), 6);
 
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
@@ -163,7 +195,7 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
                         KpiCard(row.RelativeItem(), "Tuyến định tuyến", $"{data.Routes.Count(r => r.IsActive)} / {data.Routes.Count}", "Đang bật / Tổng số");
                         KpiCard(row.RelativeItem(), "API Clients", $"{data.Clients.Count(c => c.IsActive)} / {data.Clients.Count}", "Keys đã được che");
                         KpiCard(row.RelativeItem(), "Lưu lượng 30 ngày", data.TotalRequests30d.ToString("N0"), $"Lỗi >=400: {data.ErrorRatePct:F2}%");
-                        KpiCard(row.RelativeItem(), "Độ trễ TB", $"{data.AvgLatencyMs:F1} ms", $"Lỗi 5xx: {data.ServerErrors30d:N0}");
+                        KpiCard(row.RelativeItem(), "Độ trễ TB / P95", $"{data.AvgLatencyMs:F1} / {data.P95LatencyMs} ms", $"Lỗi 5xx: {data.ServerErrors30d:N0} · DLQ: {data.Deliveries.Count(d => d.Status == "DEAD_LETTER")}");
                     });
 
                     // Routes table
@@ -191,24 +223,26 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
                         }
                     });
 
-                    // Clients table (masked)
-                    col.Item().Text("2. Danh sách API Client & Hạn mức (Đã che khóa bảo mật)").FontSize(11).Bold().FontColor(TealHex);
+                    // Clients table (masked + Quota)
+                    col.Item().Text("2. Danh sách API Client, Vòng đời & Hạn mức (Đã che khóa bảo mật)").FontSize(11).Bold().FontColor(TealHex);
                     col.Item().Table(table =>
                     {
                         table.ColumnsDefinition(c =>
                         {
-                            c.RelativeColumn(2.5f);
-                            c.RelativeColumn(2.0f);
+                            c.RelativeColumn(2.1f);
+                            c.RelativeColumn(1.6f);
+                            c.ConstantColumn(65);
                             c.ConstantColumn(80);
-                            c.ConstantColumn(70);
+                            c.ConstantColumn(65);
                         });
-                        PdfTableHeader(table, new[] { "Tên Client", "API Key (Masked)", "Hạn mức / phút", "Trạng thái" });
+                        PdfTableHeader(table, new[] { "Tên Client / Đối tác", "API Key (Masked)", "Rate/phút", "Quota ngày", "Trạng thái" });
                         foreach (var c in data.Clients)
                         {
-                            PdfCell(table, c.Name);
+                            PdfCell(table, $"{c.Name} ({c.PlanCode})");
                             PdfCell(table, MaskKey(c.ApiKey));
                             PdfCell(table, $"{c.RateLimitPerMin} req/m");
-                            PdfCell(table, c.IsActive ? "Hoạt động" : "Tạm khóa");
+                            PdfCell(table, $"{c.DailyUsed:N0}/{c.DailyQuota:N0}");
+                            PdfCell(table, string.IsNullOrWhiteSpace(c.Status) ? (c.IsActive ? "ACTIVE" : "SUSPENDED") : c.Status);
                         }
                     });
 
@@ -264,6 +298,9 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
         var routes = await db.Routes.AsNoTracking().OrderBy(r => r.Prefix).ToListAsync(ct);
         var clients = await db.Clients.AsNoTracking().OrderBy(c => c.Name).ToListAsync(ct);
 
+        var scopes = await db.ClientRouteScopes.AsNoTracking().OrderBy(s => s.ClientName).Take(50).ToListAsync(ct);
+        var deliveries = await db.WebhookDeliveries.AsNoTracking().OrderByDescending(d => d.CreatedAt).Take(50).ToListAsync(ct);
+
         var since = DateTime.Now.Date.AddDays(-29);
         var recentLogs = await db.Logs.IgnoreQueryFilters().AsNoTracking()
             .Where(l => l.At >= since)
@@ -274,6 +311,8 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
         var errors = recentLogs.Count(l => l.StatusCode >= 400);
         var serverErrors = recentLogs.Count(l => l.StatusCode >= 500);
         var avgLatency = total == 0 ? 0.0 : recentLogs.Average(l => (double)l.LatencyMs);
+        var sortedLats = recentLogs.Select(l => l.LatencyMs).OrderBy(x => x).ToList();
+        var p95Latency = GateAdminService.Percentile(sortedLats, 95);
 
         var appMetrics = recentLogs
             .GroupBy(l => l.RouteName)
@@ -293,11 +332,14 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
             routes,
             clients,
             appMetrics,
+            scopes,
+            deliveries,
             total,
             errors,
             serverErrors,
             total == 0 ? 0.0 : Math.Round(errors * 100.0 / total, 2),
             avgLatency,
+            p95Latency,
             DateTime.Now);
     }
 
@@ -379,10 +421,13 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
         List<GwRoute> Routes,
         List<ApiClient> Clients,
         List<AppMetricRow> AppMetrics,
+        List<GwClientRouteScope> Scopes,
+        List<GwWebhookDelivery> Deliveries,
         int TotalRequests30d,
         int TotalErrors30d,
         int ServerErrors30d,
         double ErrorRatePct,
         double AvgLatencyMs,
+        long P95LatencyMs,
         DateTime GeneratedAt);
 }

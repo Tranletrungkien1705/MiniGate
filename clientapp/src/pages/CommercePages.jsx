@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, fmtDateTime, fmtMoney, mgPost } from '../api'
-import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, paginateList } from '../components/UiKit'
+import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, TableExportButtons, paginateList } from '../components/UiKit'
 import { WorkflowStepper } from '../components/EnterprisePrimitives'
 
 export function DmsPage() {
@@ -9,6 +10,7 @@ export function DmsPage() {
   const [statusFilter, setStatusFilter] = useState('')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [msg, setMsg] = useState(null)
 
   const [ordersSO, setOrdersSO] = useState([])
@@ -115,7 +117,7 @@ export function DmsPage() {
   }
 
   const activeList = tab === 'orders' ? allOrders : tab === 'promos' ? promos : tab === 'deals' ? deals : payments
-  const { slice, total, safePage } = paginateList(activeList, page, 12)
+  const { slice, total, safePage } = paginateList(activeList, page, pageSize)
 
   return (
     <>
@@ -124,6 +126,7 @@ export function DmsPage() {
           <h1 style={{ margin: 0 }}>DMS &amp; LQDMS — Đơn hàng SO/DL/SR, Khuyến mại &amp; Thanh toán</h1>
           <div className="muted" style={{ fontSize: 12.5 }}>Quản lý đơn bán hàng, đại lý, trả hàng, chính sách khuyến mại, cơ hội kinh doanh và lệnh thanh toán</div>
         </div>
+        <TableExportButtons />
         <button type="button" className="btn ghost" onClick={() => setShowPaymentModal(true)}>+ Tạo lệnh thanh toán</button>
         <button type="button" className="btn" onClick={() => setShowOrderModal(true)}>+ Tạo đơn hàng mới</button>
       </div>
@@ -275,7 +278,7 @@ export function DmsPage() {
             </table>
           )}
         </div>
-        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={12} onPage={setPage} /></div>
+        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={pageSize} onPage={setPage} onPageSize={(sz) => { setPageSize(sz); setPage(1) }} /></div>
       </div>
 
       {detailModal && (
@@ -604,6 +607,7 @@ export function QContractPage() {
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [showCreate, setShowCreate] = useState(false)
   const [detailModal, setDetailModal] = useState(null)
   const [emailPreview, setEmailPreview] = useState(null)
@@ -653,7 +657,7 @@ export function QContractPage() {
     try { await mgPost(url, payload); setMsg({ ok: true, text }); loadAll() } catch (ex) { setMsg({ ok: false, text: ex.message }) }
   }
 
-  const { slice, total, safePage } = paginateList(contracts, page, 12)
+  const { slice, total, safePage } = paginateList(contracts, page, pageSize)
 
   return (
     <>
@@ -662,7 +666,8 @@ export function QContractPage() {
           <h1 style={{ margin: 0 }}>QContract — Hợp đồng điện tử, Kiểm duyệt &amp; Ký số</h1>
           <div className="muted" style={{ fontSize: 12.5 }}>Quản lý vòng đời hợp đồng điện tử, kiểm duyệt nội dung, ký số đối tác và lịch sử gửi thông báo</div>
         </div>
-        <a href="/screens/email_guidoitac.html" target="_blank" rel="noreferrer" className="btn ghost">Mẫu Email GuiDoiTac (1:1)</a>
+        <TableExportButtons />
+        <Link to="/screens?tab=email" className="btn ghost">Mẫu Email Đối tác</Link>
         <button type="button" className="btn" onClick={() => setShowCreate(true)}>+ Lập hợp đồng mới</button>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
@@ -720,7 +725,7 @@ export function QContractPage() {
             </tbody>
           </table>
         </div>
-        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={12} onPage={setPage} /></div>
+        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={pageSize} onPage={setPage} onPageSize={(sz) => { setPageSize(sz); setPage(1) }} /></div>
       </div>
 
       {sendHists.length > 0 && (
@@ -758,10 +763,9 @@ export function QContractPage() {
       {emailPreview && (
         <Modal title={`Mẫu Email gửi đối tác — ${emailPreview.contractNo || emailPreview.contractCode}`} size="wide" onClose={() => setEmailPreview(null)}>
           <div className="muted" style={{ marginBottom: 10, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-            <span>Xem trước nội dung email hướng dẫn nhận và ký hợp đồng gửi đối tác (port 1:1 GuiDoiTac.cshtml)</span>
+            <span>Xem trước nội dung email hướng dẫn nhận và ký hợp đồng gửi đối tác (React SPA)</span>
             <div style={{ display: 'flex', gap: 8 }}>
-              <a href={`/screens/email_guidoitac.html?contractCode=${encodeURIComponent(emailPreview.contractCode)}`} target="_blank" rel="noreferrer" className="btn xs ghost">Mở màn hình GuiDoiTac 1:1 ↗</a>
-              <a href={`/EmailContent/GuiDoiTac?contractCode=${encodeURIComponent(emailPreview.contractCode)}`} target="_blank" rel="noreferrer" className="btn xs ghost">Mở bản Razor 1:1 ↗</a>
+              <Link to={`/screens?tab=email&contractCode=${encodeURIComponent(emailPreview.contractCode)}`} onClick={() => setEmailPreview(null)} className="btn xs ghost">Mở trong Cổng SPA ↗</Link>
             </div>
           </div>
           <div className="dl">
@@ -964,6 +968,7 @@ export function QinvoicePage() {
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [showCreate, setShowCreate] = useState(false)
   const [detailModal, setDetailModal] = useState(null) // { kind: 'out'|'in', header, details }
   const [msg, setMsg] = useState(null)
@@ -1000,7 +1005,7 @@ export function QinvoicePage() {
 
   const filteredOut = invoices.filter(x => !q.trim() || `${x.InvoiceCode} ${x.InvoiceNo} ${x.CustomerNNTName} ${x.CustomerMST}`.toLowerCase().includes(q.trim().toLowerCase()))
   const activeList = tab === 'out' ? filteredOut : inputs
-  const { slice, total, safePage } = paginateList(activeList, page, 12)
+  const { slice, total, safePage } = paginateList(activeList, page, pageSize)
 
   return (
     <>
@@ -1009,6 +1014,7 @@ export function QinvoicePage() {
           <h1 style={{ margin: 0 }}>Qinvoice — Hóa đơn điện tử &amp; Hóa đơn đầu vào</h1>
           <div className="muted" style={{ fontSize: 12.5 }}>Quản lý lập hóa đơn điện tử, cấp số, phát hành hóa đơn đầu ra và đối chiếu hóa đơn đầu vào</div>
         </div>
+        <TableExportButtons />
         <button type="button" className="btn" onClick={() => setShowCreate(true)}>+ Lập hóa đơn mới</button>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
@@ -1083,7 +1089,7 @@ export function QinvoicePage() {
             </table>
           )}
         </div>
-        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={12} onPage={setPage} /></div>
+        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={pageSize} onPage={setPage} onPageSize={(sz) => { setPageSize(sz); setPage(1) }} /></div>
       </div>
 
       {detailModal && (
@@ -1258,6 +1264,7 @@ export function ApprovalsPage() {
   const [apName, setApName] = useState('Tờ trình phê duyệt cấp phát thiết bị')
   const [tplCode, setTplCode] = useState('')
   const [approver, setApprover] = useState('')
+  const [pageSize, setPageSize] = useState(15)
   const [apType, setApType] = useState('SEQUENTIAL')
   const [detailModal, setDetailModal] = useState(null)
   const [picker, setPicker] = useState(null)
@@ -1323,11 +1330,14 @@ export function ApprovalsPage() {
     } catch (ex) { setMsg({ ok: false, text: ex.message }) }
   }
 
-  const { slice, total, safePage } = paginateList(rows, page, 12)
+  const { slice, total, safePage } = paginateList(rows, page, pageSize)
 
   return (
     <>
-      <h1>Approvals — Hồ sơ Trình ký &amp; Quy trình Phê duyệt</h1>
+      <div className="toolbar">
+        <h1 style={{ margin: 0, flex: 1 }}>Approvals — Hồ sơ Trình ký &amp; Quy trình Phê duyệt</h1>
+        <TableExportButtons />
+      </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
 
       <form onSubmit={createApprv} className="card">
@@ -1383,7 +1393,7 @@ export function ApprovalsPage() {
             </tbody>
           </table>
         </div>
-        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={12} onPage={setPage} /></div>
+        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={pageSize} onPage={setPage} onPageSize={(sz) => { setPageSize(sz); setPage(1) }} /></div>
       </div>
 
       {detailModal && (

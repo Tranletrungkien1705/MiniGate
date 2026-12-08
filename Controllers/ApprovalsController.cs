@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% ApprovalsController.cs (10 POST actions) — Quy trình Trình ký, Phê duyệt & Từ chối, Mẫu trình ký & Danh mục duyệt.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/ApprovalsController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/ApprovalsController.cs
 /// </summary>
 public class ApprovalsController : MgApiControllerBase
 {
@@ -18,26 +18,6 @@ public class ApprovalsController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/Approvals)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? status)
-    {
-        var qry = Db.ApprvApprovals.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.ApprvCodeSys, kw) || EF.Functions.Like(x.ApprvCode, kw) || EF.Functions.Like(x.ApprvName, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(status))
-            qry = qry.Where(x => x.ApprvStatus == status.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Status = status ?? "";
-        ViewBag.Approvals = await qry.OrderByDescending(x => x.Id).Take(100).ToListAsync();
-        ViewBag.Templates = await Db.MstTemplates.AsNoTracking().Where(x => x.FlagActive == "1").OrderBy(x => x.TplCodeSys).ToListAsync();
-        ViewBag.ApprovalTypes = await Db.MstApprovalTypes.AsNoTracking().OrderBy(x => x.ApprovalType).ToListAsync();
-        ViewBag.DataTypes = await Db.MstDataTypes.AsNoTracking().OrderBy(x => x.DataType).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1. WA_Apprv_Approval_Get

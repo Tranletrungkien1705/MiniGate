@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 ReportServerController.cs (5 POST actions) — Tra cứu ReportServer: Hóa đơn, NNT, Inos Org &amp; Inos User.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/ReportServerController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/ReportServerController.cs
 /// </summary>
 public class ReportServerController : MgApiControllerBase
 {
@@ -15,40 +15,6 @@ public class ReportServerController : MgApiControllerBase
 
     public ReportServerController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 15;
-
-        var invQ = Db.InvoiceInvoices.AsNoTracking().AsQueryable();
-        var nntQ = Db.MstNNTs.AsNoTracking().AsQueryable();
-        var orgQ = Db.MstSvInosOrgs.AsNoTracking().AsQueryable();
-        var usrQ = Db.MstSvInosUsers.AsNoTracking().AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var pat = Wave12Helper.EscapeLikePattern(q);
-            invQ = invQ.Where(x => EF.Functions.Like(x.InvoiceCode, pat, "\\") || EF.Functions.Like(x.MST, pat, "\\") || EF.Functions.Like(x.CustomerNNTName, pat, "\\"));
-            nntQ = nntQ.Where(x => EF.Functions.Like(x.MST, pat, "\\") || EF.Functions.Like(x.NNTFullName, pat, "\\"));
-            orgQ = orgQ.Where(x => EF.Functions.Like(x.MST, pat, "\\") || EF.Functions.Like(x.Name, pat, "\\"));
-            usrQ = usrQ.Where(x => EF.Functions.Like(x.Email, pat, "\\") || EF.Functions.Like(x.MST, pat, "\\"));
-        }
-
-        var total = await invQ.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Invoices = await invQ.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        ViewBag.NNTs = (await nntQ.OrderBy(x => x.MST).Take(20).ToListAsync()).Select(RedactNnt).ToList();
-        ViewBag.InosOrgs = await orgQ.OrderBy(x => x.InosOrgId).Take(20).ToListAsync();
-        ViewBag.InosUsers = await usrQ.OrderBy(x => x.Email).Take(20).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public Task<IActionResult> WA_RptSv_Invoice_Invoice_Get(MgRQ_Qinvoice_Invoice? objRQ_Invoice_Invoice)

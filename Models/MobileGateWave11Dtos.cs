@@ -4,7 +4,7 @@ namespace MiniGate.Models;
 // WAVE 11 DTOs (RQ / RT) cho 8 controller MobileGate:
 // iNOSMstBizField, iNOSMstBizSize, iNOSMstBizType, MstSvOrgInNetwork,
 // RptSvMapDealerDiscount, RptSvSysGroup, RptSvSysAccess, RptSvSysUserInGroup
-// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Common\Models
+// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Common\Models
 // ============================================================================
 
 #region 1. iNOSMstBizField DTOs

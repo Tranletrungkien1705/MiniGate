@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 iNOSMstBizFieldController.cs (2 POST actions: Core + RptSv) — Danh mục Lĩnh vực kinh doanh iNOS (iNOS_Mst_BizField).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/iNOSMstBizFieldController.cs &amp; Master.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/iNOSMstBizFieldController.cs &amp; Master.cs
 /// </summary>
 public class iNOSMstBizFieldController : MgApiControllerBase
 {
@@ -15,35 +15,6 @@ public class iNOSMstBizFieldController : MgApiControllerBase
 
     public iNOSMstBizFieldController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.InosMstBizFields.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.BizFieldCode, kw)
-                              || EF.Functions.Like(x.BizFieldName, kw)
-                              || EF.Functions.Like(x.NetworkID, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderBy(x => x.BizFieldCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public Task<IActionResult> WA_iNOS_Mst_BizField_Get(MgRQ_iNOS_Mst_BizField? objRQ_iNOS_Mst_BizField)

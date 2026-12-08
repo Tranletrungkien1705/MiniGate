@@ -3,8 +3,8 @@ using System.Text.Json.Serialization;
 namespace MiniGate.Models;
 
 // ============================================================================
-// WAVE 5 ENTITIES: ETemNN, Ecore, InBrandApp, InternalNews, InvoiceTempGroup, InvoiceTempInvoice
-// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Common\Models
+// WAVE 5 ENTITIES: ETemNN, GatewayCore, InBrandApp, InternalNews, InvoiceTempGroup, InvoiceTempInvoice
+// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Common\Models
 // ============================================================================
 
 #region CỤM 12: ETemNNController.cs — Truy xuất nguồn gốc & Sự kiện chuỗi cung ứng
@@ -331,9 +331,9 @@ public class BlEventLog : IOrgOwned
 
 #endregion
 
-#region CỤM 13: EcoreController.cs — Tài khoản Inos, Firebase & Danh sách đen
+#region CỤM 13: GatewayCoreController.cs — Tài khoản Inos, Firebase & Danh sách đen
 
-/// <summary>Hồ sơ tài khoản Inos lưu cục bộ cho EcoreController — không trả mật khẩu/mã xác thực ra ngoài.</summary>
+/// <summary>Hồ sơ tài khoản Inos lưu cục bộ cho GatewayCoreController — không trả mật khẩu/mã xác thực ra ngoài.</summary>
 public class InosUserProfile : IOrgOwned
 {
     public int Id { get; set; }

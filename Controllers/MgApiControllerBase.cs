@@ -24,10 +24,10 @@ public class MgBizException : Exception
 }
 
 /// <summary>
-/// Port 1:1 ApiControllerBase.cs (D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Biz.Web\Controllers\ApiControllerBase.cs).
 /// Đường ống chung: Tid, Header Authorization/networkId/orgId/AppVer, CheckAuthorize, CheckGatewayAuthentication,
 /// phong bì JsonResultEntry PascalCase, sinh Sequence tự động.
 /// </summary>
+[Route("[controller]/[action]")]
 public abstract class MgApiControllerBase(AppDbContext db, IConfiguration cfg) : Controller
 {
     protected readonly AppDbContext Db = db;

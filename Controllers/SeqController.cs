@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% SeqController.cs (7 POST actions) — Sinh mã tự động (TranNo, TCTTranNo, Common, InvoiceCode, FormNo).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/SeqController.cs + idN.MobileGate.Biz/Seq.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SeqController.cs + MG.MobileGate.Biz/Seq.cs
 /// </summary>
 public class SeqController : MgApiControllerBase
 {
@@ -45,13 +45,6 @@ public class SeqController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/Seq)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index()
-    {
-        ViewBag.Counters = await Db.SeqCounters.AsNoTracking().OrderBy(x => x.SequenceType).ToListAsync();
-        ViewBag.SeqTypes = SeqMap.Keys.OrderBy(x => x).ToList();
-        return View();
-    }
 
     // ========================================================================
     // 1. WA_Seq_Common_Get_TranNo (Seq.cs:1461)

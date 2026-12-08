@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 INOSController.cs (6 POST actions) — Giải pháp Inos, Hồ sơ user hiện tại, Thông báo &amp; Phân quyền.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/INOSController.cs, InosCommon.cs, OS.Inos.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/INOSController.cs, InosCommon.cs, OS.Inos.cs
 /// </summary>
 public class INOSController : MgApiControllerBase
 {
@@ -33,25 +33,6 @@ public class INOSController : MgApiControllerBase
         TimeZone = u.TimeZone
     };
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? status)
-    {
-        var qNotif = Db.InosNotifications.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qNotif = qNotif.Where(x => EF.Functions.Like(x.SolutionCode, kw) || EF.Functions.Like(x.Detail, kw) || EF.Functions.Like(x.TypeCode, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(status))
-            qNotif = qNotif.Where(x => x.Status == status.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Status = status ?? "";
-        ViewBag.Solutions = await Db.InosLicOrgSolutions.AsNoTracking().OrderBy(x => x.SolutionCode).Take(50).ToListAsync();
-        ViewBag.Notifications = await qNotif.OrderByDescending(x => x.NotificationId).Take(100).ToListAsync();
-        ViewBag.Permissions = await Db.InosPermissions.AsNoTracking().OrderBy(x => x.Code).Take(100).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> GetCurrentUserSolutions(MgRQ_Inos_LicOrgSolution? objRQ_Inos_LicOrgSolution)
@@ -118,7 +99,7 @@ public class INOSController : MgApiControllerBase
                     .FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.AccessToken == token || x.UserCode == authUser || x.Email == authUser));
 
             if (u == null)
-                throw new MgBizException(MgErr.Ecore_Inos_GetCurrentUser, "Không tìm thấy người dùng Inos hiện tại.");
+                throw new MgBizException(MgErr.GatewayCore_Inos_GetCurrentUser, "Không tìm thấy người dùng Inos hiện tại.");
 
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), InosUser = ToRedactedUser(u) }));
         }

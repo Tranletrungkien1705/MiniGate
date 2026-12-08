@@ -325,7 +325,7 @@ public class Wave4Tests
         var suCreate = ParseResult(await su.WA_Sys_User_Create(new MgRQ_Sys_User_W4
         {
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
-            Sys_User = new MgSysUserInput { UserCode = "u_w4", UserName = "User Wave 4", UserPassword = "pwd1", EMail = "u4@idocnet.com" }
+            Sys_User = new MgSysUserInput { UserCode = "u_w4", UserName = "User Wave 4", UserPassword = "pwd1", EMail = "u4@vinacore.vn" }
         }));
         Assert.True(suCreate.GetProperty("Success").GetBoolean());
         Assert.Equal("", suCreate.GetProperty("Data").GetProperty("Lst_Sys_User")[0].GetProperty("UserPassword").GetString());
@@ -359,7 +359,7 @@ public class Wave4Tests
             Sys_User = new MgSysUserInput { UserCode = "u_w4", UserName = "User W4 Updated" }
         }));
         Assert.True(suUpd.GetProperty("Success").GetBoolean());
-        Assert.Equal("u4@idocnet.com", suUpd.GetProperty("Data").GetProperty("Lst_Sys_User")[0].GetProperty("EMail").GetString());
+        Assert.Equal("u4@vinacore.vn", suUpd.GetProperty("Data").GetProperty("Lst_Sys_User")[0].GetProperty("EMail").GetString());
 
         // 2. SysModules (Core + RptSv)
         var sm = AttachAuth(new SysModulesController(db, cfg), bearerToken: null);

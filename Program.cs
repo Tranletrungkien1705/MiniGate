@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
 using MiniGate.Models;
@@ -26,9 +27,16 @@ builder.Services.AddHttpClient();
 builder.Services.AddSingleton<RateLimiter>();
 builder.Services.AddSingleton<GatewayProxy>();
 builder.Services.AddFleetObs();
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllers();
 
 var app = builder.Build();
+var fwdOptions = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+};
+fwdOptions.KnownNetworks.Clear();
+fwdOptions.KnownProxies.Clear();
+app.UseForwardedHeaders(fwdOptions);
 if (DbUtil.IsPostgres(conn))
 {
     app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
@@ -130,17 +138,54 @@ app.MapGet("/api/bi/summary", async (AppDbContext db, int? days) =>
         .Select(g => new { bucket = g.Key, count = g.Count() }).ToListAsync())
         .OrderBy(x => x.bucket).Select(x => new { klass = x.bucket + "xx", x.count });
 
+    var latencies = await q.Select(l => l.LatencyMs).OrderBy(x => x).ToListAsync();
+    var clients = await db.Clients.IgnoreQueryFilters().AsNoTracking()
+        .OrderByDescending(c => c.DailyUsed).Take(50).ToListAsync();
+    var clientLogs = await q.GroupBy(l => l.ClientName)
+        .Select(g => new { clientName = g.Key, requestsWindow = g.Count(), errors = g.Count(x => x.StatusCode >= 400), avgLatencyMs = Math.Round(g.Average(x => (double)x.LatencyMs), 1) })
+        .ToDictionaryAsync(x => x.clientName);
+
+    var perClient = clients.Select(c =>
+    {
+        clientLogs.TryGetValue(c.Name, out var st);
+        var reqWin = st?.requestsWindow ?? 0;
+        var errRate = reqWin == 0 ? 0 : Math.Round((st?.errors ?? 0) * 100.0 / reqWin, 2);
+        return new
+        {
+            clientId = c.Id,
+            name = c.Name,
+            partnerName = string.IsNullOrWhiteSpace(c.PartnerName) ? c.Name : c.PartnerName,
+            planCode = c.PlanCode,
+            status = c.Status,
+            rateLimitPerMin = c.RateLimitPerMin,
+            dailyQuota = c.DailyQuota,
+            dailyUsed = c.DailyUsed,
+            utilizationPct = c.DailyQuota <= 0 ? 0 : Math.Round(c.DailyUsed * 100.0 / c.DailyQuota, 2),
+            requestsWindow = reqWin,
+            avgLatencyMs = st?.avgLatencyMs ?? 0,
+            errorRatePct = errRate
+        };
+    });
+
+    var deadLetterWebhooks = await db.WebhookDeliveries.IgnoreQueryFilters().CountAsync(w => w.Status == "DEAD_LETTER");
+
     return Results.Ok(new
     {
         windowDays = d, generatedAt = DateTime.Now,
         totals = new { requests = total, errors, serverErrors,
             errorRatePct = total == 0 ? 0 : Math.Round(errors * 100.0 / total, 2),
-            avgLatencyMs = Math.Round(avgLatency, 1) },
-        perApp, perStatus, perDay
+            avgLatencyMs = Math.Round(avgLatency, 1),
+            p50LatencyMs = GateAdminService.Percentile(latencies, 50),
+            p95LatencyMs = GateAdminService.Percentile(latencies, 95),
+            p99LatencyMs = GateAdminService.Percentile(latencies, 99),
+            maxLatencyMs = latencies.Count == 0 ? 0 : latencies[^1],
+            activeClients = clients.Count(c => c.IsActive),
+            deadLetterWebhooks },
+        perApp, perStatus, perDay, perClient
     });
 });
 
-app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapControllers();
 app.MapFallbackToFile("index.html");
 app.Run();
 

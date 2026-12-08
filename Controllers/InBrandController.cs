@@ -8,56 +8,12 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 InBrandController.cs — 44 action lõi tra cứu / xác thực / bảo hành PIN / xuất-kích hoạt / ghép tem-hộp-block-RFID.
-/// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Biz.Web\Controllers\InBrandController.cs (27.528 dòng).
+/// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Biz.Web\Controllers\InBrandController.cs (27.528 dòng).
 /// </summary>
 public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiControllerBase(db, cfg)
 {
     private const string CtrlName = "InBrandController";
 
-    // ─── Trang quản trị / tra cứu trực quan Razor View ───
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? boxNo, string? status)
-    {
-        var qStamps = Db.InvInventoryVerifiedIDs.AsQueryable();
-        var qBoxes = Db.MapIDInBoxes.AsQueryable();
-        var qInOuts = Db.InvVerifiedIDInOuts.AsQueryable();
-        var qGen = Db.InvGenTimesList.AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qStamps = qStamps.Where(x => EF.Functions.Like(x.IDNo, kw) || EF.Functions.Like(x.ProductCode, kw) || EF.Functions.Like(x.mp_ProductName, kw) || EF.Functions.Like(x.BoxNo, kw));
-            qBoxes = qBoxes.Where(x => EF.Functions.Like(x.IDNo, kw) || EF.Functions.Like(x.BoxNo, kw) || EF.Functions.Like(x.ProductCode, kw));
-            qInOuts = qInOuts.Where(x => EF.Functions.Like(x.IVerifiedIDInOutNo, kw) || EF.Functions.Like(x.CustomerName, kw) || EF.Functions.Like(x.ProductCode, kw));
-            qGen = qGen.Where(x => EF.Functions.Like(x.GenTimesNo, kw) || EF.Functions.Like(x.ProductCode, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(boxNo))
-        {
-            var b = boxNo.Trim();
-            qStamps = qStamps.Where(x => x.BoxNo == b);
-            qBoxes = qBoxes.Where(x => x.BoxNo == b);
-        }
-        if (!string.IsNullOrWhiteSpace(status))
-        {
-            var st = status.Trim().ToUpperInvariant();
-            if (st == "IN") qStamps = qStamps.Where(x => x.FlagUI == "1" && x.FlagSales != "1");
-            else if (st == "OUT") qStamps = qStamps.Where(x => x.FlagSales == "1");
-            else if (st == "NG") qStamps = qStamps.Where(x => x.FlagNG == "1");
-            qInOuts = qInOuts.Where(x => x.Status == st);
-        }
-
-        ViewBag.Q = q ?? "";
-        ViewBag.BoxNo = boxNo ?? "";
-        ViewBag.Status = status ?? "";
-        ViewBag.Stamps = await qStamps.OrderByDescending(x => x.Id).Take(40).ToListAsync();
-        ViewBag.BoxMaps = await qBoxes.OrderByDescending(x => x.Id).Take(40).ToListAsync();
-        ViewBag.Blocks = await Db.MapBlocks.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.InOuts = await qInOuts.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.Pairs = await Db.MapStampPairHists.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.Rfids = await Db.MapIDRFIds.OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        ViewBag.GenTimes = await qGen.OrderByDescending(x => x.Id).Take(20).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1. WA_Inv_GenTimes_Get (InBrandController.cs:34)

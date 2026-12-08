@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstCustomerNNTTypeController.cs (4 POST actions) — Danh mục Loại khách hàng NNT (Mst_CustomerNNTType).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MstCustomerNNTTypeController.cs &amp; Master.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstCustomerNNTTypeController.cs &amp; Master.cs
 /// </summary>
 public class MstCustomerNNTTypeController : MgApiControllerBase
 {
@@ -15,35 +15,6 @@ public class MstCustomerNNTTypeController : MgApiControllerBase
 
     public MstCustomerNNTTypeController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MstCustomerNNTTypes.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.CustomerNNTType, kw)
-                              || EF.Functions.Like(x.CustomerNNTTypeName, kw)
-                              || EF.Functions.Like(x.Remark, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderBy(x => x.CustomerNNTType).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Mst_CustomerNNTType_Get(MgRQ_Mst_CustomerNNTType? objRQ_Mst_CustomerNNTType)

@@ -1,7 +1,7 @@
 namespace MiniGate.Models;
 
 // ============================================================================
-// WAVE 5 DTOs: ETemNN, Ecore, InBrandApp, InternalNews,
+// WAVE 5 DTOs: ETemNN, GatewayCore, InBrandApp, InternalNews,
 //              InvoiceInvoice, InvoiceInvoiceInput, InvoiceTempGroup, InvoiceTempInvoice
 // ============================================================================
 
@@ -103,7 +103,7 @@ public class MgRQ_BLEventLog : MgWARQBase
 
 #endregion
 
-#region Ecore DTOs
+#region GatewayCore DTOs
 
 public class MgInosUserDto
 {

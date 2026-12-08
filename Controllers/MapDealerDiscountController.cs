@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MapDealerDiscountController.cs (1 POST action) — Ánh xạ mã giảm giá đại lý.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MapDealerDiscountController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MapDealerDiscountController.cs
 /// </summary>
 public class MapDealerDiscountController : MgApiControllerBase
 {
@@ -15,23 +15,6 @@ public class MapDealerDiscountController : MgApiControllerBase
 
     public MapDealerDiscountController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive)
-    {
-        var qry = Db.MapDealerDiscounts.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.DLCode, kw) || EF.Functions.Like(x.DiscountCode, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Items = await qry.OrderBy(x => x.DLCode).ThenBy(x => x.DiscountCode).Take(100).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Map_DealerDiscount_Get(MgRQ_Map_DealerDiscount? objRQ_Map_DealerDiscount)

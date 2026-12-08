@@ -8,7 +8,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MsgController.cs (11 POST actions) — Phiên chat Messenger, Tin nhắn, Ghim &amp; Tệp đính kèm.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MsgController.cs &amp; Msg.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MsgController.cs &amp; Msg.cs
 /// </summary>
 public class MsgController : MgApiControllerBase
 {
@@ -46,27 +46,6 @@ public class MsgController : MgApiControllerBase
         QuoteMessage = m.QuoteIdx > 0 ? new { Idx = m.QuoteIdx } : null
     };
 
-    [HttpGet]
-    public async Task<IActionResult> Index(long? sessionId, string? q)
-    {
-        var sessions = await Db.MsgSessions.AsNoTracking().OrderByDescending(x => x.SessionId).Take(50).ToListAsync();
-        var activeSid = sessionId ?? sessions.FirstOrDefault()?.SessionId ?? 0;
-
-        var qMsg = Db.MsgMessages.AsNoTracking().AsQueryable();
-        if (activeSid > 0) qMsg = qMsg.Where(x => x.SessionId == activeSid);
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qMsg = qMsg.Where(x => EF.Functions.Like(x.Detail, kw) || EF.Functions.Like(x.UserFullName, kw));
-        }
-
-        ViewBag.Sessions = sessions;
-        ViewBag.ActiveSessionId = activeSid;
-        ViewBag.Q = q ?? "";
-        ViewBag.Messages = await qMsg.OrderByDescending(x => x.Idx).Take(100).ToListAsync();
-        ViewBag.Attachments = await Db.MsgAttachments.AsNoTracking().OrderByDescending(x => x.Id).Take(50).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> Msg_CreateSession(MgRQ_Msg? objRQ_Msg, string? strUserIdList)

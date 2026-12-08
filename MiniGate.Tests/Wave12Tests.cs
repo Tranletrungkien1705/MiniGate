@@ -199,7 +199,7 @@ public class Wave12Tests
         var orgCreate = ParseResult(await osi.WA_OS_Inos_Org_Create(new MgRQ_OS_Inos_Org
         {
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
-            OS_Inos_Org = new OSInosOrg { Name = "W12 Inos Org", BizType = "TNHH", BizField = "CNTT", Email = "orgw12@idocnet.com" }
+            OS_Inos_Org = new OSInosOrg { Name = "W12 Inos Org", BizType = "TNHH", BizField = "CNTT", Email = "orgw12@vinacore.vn" }
         }));
         Assert.True(orgCreate.GetProperty("Success").GetBoolean());
 
@@ -224,22 +224,22 @@ public class Wave12Tests
         var sendVer = ParseResult(await osi.WA_OS_Inos_SendEmailVerificationEmail(new MgRQ_VerificationEmail
         {
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
-            VerificationEmail = new MgVerificationEmailDto { email = "verify_w12@idocnet.com" }
+            VerificationEmail = new MgVerificationEmailDto { email = "verify_w12@vinacore.vn" }
         }));
         Assert.True(sendVer.GetProperty("Success").GetBoolean());
 
-        var verRec = await db.OSVerificationEmails.OrderByDescending(x => x.Id).FirstAsync(x => x.email == "verify_w12@idocnet.com");
+        var verRec = await db.OSVerificationEmails.OrderByDescending(x => x.Id).FirstAsync(x => x.email == "verify_w12@vinacore.vn");
         var verRes = ParseResult(await osi.WA_OS_Inos_VerifyEmail(new MgRQ_VerificationEmail
         {
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
-            VerificationEmail = new MgVerificationEmailDto { email = "verify_w12@idocnet.com", code = verRec.code }
+            VerificationEmail = new MgVerificationEmailDto { email = "verify_w12@vinacore.vn", code = verRec.code }
         }));
         Assert.True(verRes.GetProperty("Success").GetBoolean());
 
         var usrCreate = ParseResult(await osi.WA_OS_Inos_User_Create(new MgRQ_OS_Inos_User
         {
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
-            OS_Inos_User = new MgOS_Inos_UserInput { Email = "w12user@idocnet.com", Name = "W12 User", Password = "Secret!123", VerificationCode = verRec.code }
+            OS_Inos_User = new MgOS_Inos_UserInput { Email = "w12user@vinacore.vn", Name = "W12 User", Password = "Secret!123", VerificationCode = verRec.code }
         }));
         Assert.True(usrCreate.GetProperty("Success").GetBoolean());
         // [JsonIgnore] strips Password and VerificationCode
@@ -485,7 +485,7 @@ public class Wave12Tests
         var dupUsr = ParseResult(await osi.WA_OS_Inos_User_Create(new MgRQ_OS_Inos_User
         {
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
-            OS_Inos_User = new MgOS_Inos_UserInput { Email = "kien@idocnet.com", Name = "Dup", Password = "123" }
+            OS_Inos_User = new MgOS_Inos_UserInput { Email = "kien@vinacore.vn", Name = "Dup", Password = "123" }
         }));
         Assert.Equal(MgErrW12.Inos_AccountService_CreateUser, GetSysErrCode(dupUsr));
 

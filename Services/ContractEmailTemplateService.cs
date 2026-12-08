@@ -49,11 +49,11 @@ public interface IContractEmailTemplateService
 }
 
 /// <summary>
-/// Triển khai dịch vụ dựng mẫu Email GuiDoiTac.cshtml cho phân hệ QContract.
+/// Triển khai dịch vụ dựng mẫu Email gửi đối tác cho phân hệ QContract React SPA.
 /// </summary>
 public sealed class ContractEmailTemplateService(AppDbContext db) : IContractEmailTemplateService
 {
-    private const string WebTraCuuPath = "/#/qcontract";
+    private const string WebTraCuuPath = "/qcontract";
 
     /// <inheritdoc />
     public ContractPartnerEmailPreview BuildPartnerEmail(
@@ -62,19 +62,17 @@ public sealed class ContractEmailTemplateService(AppDbContext db) : IContractEma
         MstNNT? issuerNnt,
         string? baseUrl = null)
     {
-        var nntName = FirstNonEmpty(contract.NNTFullName, issuerNnt?.NNTFullName, "Công ty Cổ phần Công nghệ VinaCore")
-            .Replace("idocNet", "VinaCore", StringComparison.OrdinalIgnoreCase);
+        var nntName = FirstNonEmpty(contract.NNTFullName, issuerNnt?.NNTFullName, "Công ty Cổ phần Công nghệ VinaCore");
         var contactUser = FirstNonEmpty(contract.UserNameCreate, contract.CreateBy, issuerNnt?.ContactName, "Quản trị viên QContract");
         var contactPhone = FirstNonEmpty(contract.PhoneNoCreate, issuerNnt?.ContactPhone, issuerNnt?.NNTPhone, "02439998888");
-        var rawEmail = FirstNonEmpty(contract.EMailCreate, issuerNnt?.ContactEmail, "support@vinacore.vn");
-        var contactEmail = rawEmail.Contains("idocnet", StringComparison.OrdinalIgnoreCase) ? "support@vinacore.vn" : rawEmail;
+        var contactEmail = FirstNonEmpty(contract.EMailCreate, issuerNnt?.ContactEmail, "support@vinacore.vn");
         var apprTime = FirstNonEmpty(contract.ApprDTimeUTC, contract.CreateDTimeUTC, DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"));
         var contractNo = FirstNonEmpty(contract.ContractNo, contract.ContractCode);
         var customerName = FirstNonEmpty(partner?.CustomerName, "Quý Đối tác");
         var partyCode = FirstNonEmpty(partner?.PartyCode, "PARTY_B");
         var partnerEmail = partner?.CustomerEmail ?? "";
         var token = string.IsNullOrWhiteSpace(partner?.UserToken) ? "demo-token" : partner!.UserToken;
-        var traCuuBase = string.IsNullOrWhiteSpace(baseUrl) ? WebTraCuuPath : $"{baseUrl.TrimEnd('/')}/#/qcontract";
+        var traCuuBase = string.IsNullOrWhiteSpace(baseUrl) ? WebTraCuuPath : $"{baseUrl.TrimEnd('/')}/qcontract";
         var signLink = $"{traCuuBase}?contractCode={Uri.EscapeDataString(contract.ContractCode)}&token={Uri.EscapeDataString(token)}";
 
         var subject = $"Hợp đồng điện tử số {contractNo} được tạo bởi {nntName} ngày {apprTime}";
@@ -89,7 +87,7 @@ public sealed class ContractEmailTemplateService(AppDbContext db) : IContractEma
         var ePhone = EscapeHtml(contactPhone);
         var eEmail = EscapeHtml(contactEmail);
 
-        var html = $@"<!-- port 1:1 GuiDoiTac.cshtml — Contract_Contract -->
+        var html = $@"<!-- QContract Partner Email Notification -->
 <div style=""background:#f2f2f2;padding:16px;font-family:'Be Vietnam Pro',Arial,sans-serif;line-height:1.6;color:#1e293b;"">
   <div style=""background:#ffffff;margin:0 auto;max-width:740px;padding:24px 28px;border-radius:10px;border:1px solid #e2e8f0;"">
     <p style=""font-weight:700;margin:0 0 12px;"">Kính gửi Quý <span style=""text-transform:uppercase;"">{eCust}</span></p>

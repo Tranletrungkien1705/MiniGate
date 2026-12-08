@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api, fmtDateTime, mgPost } from '../api'
-import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, paginateList } from '../components/UiKit'
+import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, TableExportButtons, paginateList } from '../components/UiKit'
 import { WorkflowStepper } from '../components/EnterprisePrimitives'
 
 export function InBrandPage() {
@@ -120,8 +120,9 @@ export function InBrandPage() {
     } catch (ex) { setMsg({ ok: false, text: ex.message }) }
   }
 
+  const [pageSize, setPageSize] = useState(15)
   const list = tab === 'stamps' ? stamps : tab === 'boxes' ? boxes : tab === 'blocks' ? (blkData.blocks || []) : broken
-  const { slice, total, safePage } = paginateList(list, page, 12)
+  const { slice, total, safePage } = paginateList(list, page, pageSize)
 
   return (
     <>
@@ -130,6 +131,7 @@ export function InBrandPage() {
           <h1 style={{ margin: 0 }}>Tem InBrand — Xác thực QR, Ghép thùng, Block &amp; Bảo hành</h1>
           <div className="muted" style={{ fontSize: 12.5 }}>Tra cứu vòng đời tem QR, đóng gói thùng/block, kích hoạt bảo hành PIN và ghi nhận tem hỏng</div>
         </div>
+        <TableExportButtons />
       </div>
 
       <Flash msg={msg} onClose={() => setMsg(null)} />
@@ -310,7 +312,7 @@ export function InBrandPage() {
             </table>
           )}
         </div>
-        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={12} onPage={setPage} /></div>
+        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={pageSize} onPage={setPage} onPageSize={(sz) => { setPageSize(sz); setPage(1) }} /></div>
       </div>
 
       {detail && <InBrandStampDetailModal detail={detail} onClose={() => setDetail(null)} />}

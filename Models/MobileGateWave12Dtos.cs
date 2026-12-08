@@ -2,25 +2,25 @@ namespace MiniGate.Models;
 
 // ============================================================================
 // WAVE 12 FINAL DTOs, Canonical Error Constants & Shared Helpers
-// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Constants\Error.*.cs
-//                  D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Common\Models
+// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Constants\Error.*.cs
+//                  C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Common\Models
 // ============================================================================
 
 /// <summary>Hằng số mã lỗi canonical V10 cho 11 controller Wave 12 (0 mã lỗi bịa).</summary>
 public static class MgErrW12
 {
-    // ReportController (Error.idN.TVAN.cs)
+    // ReportController (Error.MG.TVAN.cs)
     public const string WAS_Rpt_InvoiceInvoice_ResultUsed = "ErridNTVAN.WAS_Rpt_InvoiceInvoice_ResultUsed";
     public const string WAS_Rpt_InvoiceForDashboard = "ErridNTVAN.WAS_Rpt_InvoiceForDashboard";
     public const string WAS_Rpt_InvoiceSummary_01 = "ErridNTVAN.WAS_Rpt_InvoiceSummary_01";
 
-    // ReportServerController (Error.idN.TVANMasterServer.cs & Error.DMS.Chain.cs)
+    // ReportServerController (Error.MG.TVANMasterServer.cs & Error.DMS.Chain.cs)
     public const string WAS_RptSv_Invoice_Invoice_Get = "ErridNTVAN.WAS_RptSv_Invoice_Invoice_Get";
     public const string WAS_Mst_NNT_Get = "ErridNTVAN.WAS_Mst_NNT_Get";
     public const string WAS_MstSv_Inos_Org_Get = "ErridNTVAN.WAS_MstSv_Inos_Org_Get";
     public const string WAS_MstSv_Inos_User_Get = "ErridNTVAN.WAS_MstSv_Inos_User_Get";
 
-    // RptSvInosLicOrderCommissionController (Error.idN.TVANReportServer.cs & Error.idN.TVANMasterServer.cs)
+    // RptSvInosLicOrderCommissionController (Error.MG.TVANReportServer.cs & Error.MG.TVANMasterServer.cs)
     public const string WAS_RptSv_InosLicOrder_Commission = "ErridNTVAN.WAS_RptSv_InosLicOrder_Commission";
     public const string RptSv_InosLicOrder_Commission_CheckDB_OrderIdNotFound = "ErridNTVAN.WAS_RptSv_InosLicOrder_Commission";
     public const string RptSv_InosLicOrder_Commission_CheckDB_OrderIdExist = "ErridNTVAN.RptSv_InosLicOrder_Commission_CheckDB_OrderIdExist";
@@ -37,7 +37,7 @@ public static class MgErrW12
     public const string WAS_RptSv_InosLicOrder_Commission_Update = "ErridNTVAN.WAS_RptSv_InosLicOrder_Commission_Update";
     public const string RptSv_InosLicOrder_Commission_Update_InvalidRemark = "ErridNTVAN.RptSv_InosLicOrder_Commission_Update_InvalidRemark";
 
-    // RptSvRptInvoiceSummary01Controller (Error.idN.TVANReportServer.cs)
+    // RptSvRptInvoiceSummary01Controller (Error.MG.TVANReportServer.cs)
     public const string WAS_RptSv_Rpt_InvoiceSummary_01_Add = "ErridNTVAN.WAS_RptSv_Rpt_InvoiceSummary_01_Add";
     public const string WAS_RptSv_Rpt_InvoiceSummary_01_Get = "ErridNTVAN.WAS_RptSv_Rpt_InvoiceSummary_01_Get";
     public const string RptSv_Rpt_InvoiceSummary_01_Add_InvalidMonth = "ErridNTVAN.RptSv_Rpt_InvoiceSummary_01_Add_InvalidMonth";
@@ -46,7 +46,7 @@ public static class MgErrW12
     public const string RptSv_Rpt_InvoiceSummary_01_Add_InvalidSign = "ErridNTVAN.RptSv_Rpt_InvoiceSummary_01_Add_InvalidSign";
     public const string RptSv_Rpt_InvoiceSummary_01_CheckDB_MonthExist = "ErridNTVAN.RptSv_Rpt_InvoiceSummary_01_CheckDB_MonthExist";
 
-    // OSInosController (Error.idN.TVANMasterServer.cs & Error.idN.TVANReportServer.cs)
+    // OSInosController (Error.MG.TVANMasterServer.cs & Error.MG.TVANReportServer.cs)
     public const string WAS_OS_Inos_Package_Get = "ErridNTVAN.WAS_OS_Inos_Package_Get";
     public const string WAS_RptSv_OS_Inos_Package_Get = "ErridNTVAN.WAS_RptSv_OS_Inos_Package_Get";
     public const string WAS_OS_Inos_Org_GetMyOrgList = "ErridNTVAN.WAS_OS_Inos_Org_GetMyOrgList";
@@ -70,14 +70,14 @@ public static class MgErrW12
     public const string WAS_RptSv_OS_Inos_OrderService_CheckOrderStatus = "ErridNTVAN.WAS_RptSv_OS_Inos_OrderService_CheckOrderStatus";
     public const string Inos_OrderService_CheckOrderStatus = "ErridNTVAN.Inos_OrderService_CheckOrderStatus";
 
-    // OSSysController (Error.idN.TVANMasterServer.cs)
+    // OSSysController (Error.MG.TVANMasterServer.cs)
     public const string WAS_OS_Sys_AT_3A_Invoice_Delete = "ErridNTVAN.WAS_OS_Sys_AT_3A_Invoice_Delete";
 
-    // OS3A_TVAN_InvoiceInvoiceController (Error.idN.TVAN.cs)
+    // OS3A_TVAN_InvoiceInvoiceController (Error.MG.TVAN.cs)
     public const string WAS_OS3A_TVAN_InvoiceInvoice_Get = "ErridNTVAN.WAS_OS3A_TVAN_InvoiceInvoice_Get";
     public const string WAS_OS3A_Invoice_Invoice_Issued_UpdFlagPushOutSite = "ErridNTVAN.WAS_OS3A_Invoice_Invoice_Issued_UpdFlagPushOutSite";
 
-    // OSInvoiceInvoiceTempController (Error.idN.TVAN.cs)
+    // OSInvoiceInvoiceTempController (Error.MG.TVAN.cs)
     public const string WAS_OS_Invoice_InvoiceTemp_Save = "ErridNTVAN.WAS_OS_Invoice_InvoiceTemp_Save";
     public const string WAS_OS_Invoice_InvoiceTemp_Get = "ErridNTVAN.WAS_OS_Invoice_InvoiceTemp_Get";
     public const string WAS_OS_Invoice_InvoiceTemp_Delete = "ErridNTVAN.WAS_OS_Invoice_InvoiceTemp_Delete";
@@ -91,7 +91,7 @@ public static class MgErrW12
     public const string OS_Invoice_InvoiceTemp_UpdMultiSignStatus_TblNotFound = "ErridNTVAN.OS_Invoice_InvoiceTemp_UpdMultiSignStatus_Input_OS_Invoice_InvoiceTemptblNotFound";
     public const string OS_Invoice_InvoiceTemp_UpdMultiSignStatus_TblInvalid = "ErridNTVAN.OS_Invoice_InvoiceTemp_UpdMultiSignStatus_Input_OS_Invoice_InvoiceTemptblInvalid";
 
-    // OS_MstSvTVAN20_MstSvSeqCommonController & OS_MstSvTVAN_MstSv_Sys_UserController (Error.idN.OS.MstSvTVAN.cs)
+    // OS_MstSvTVAN20_MstSvSeqCommonController & OS_MstSvTVAN_MstSv_Sys_UserController (Error.MG.OS.MstSvTVAN.cs)
     public const string WAS_OS_MstSvTVAN20_MstSv_Seq_Common_Get = "ErridNTVAN.WAS_OS_MstSvTVAN20_MstSv_Seq_Common_Get";
     public const string WAS_OS_MstSvTVAN_MstSv_Sys_User_Login = "ErridNTVAN.WAS_OS_MstSvTVAN_MstSv_Sys_User_Login";
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { fmtDateTime, mgPost } from '../api'
-import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, paginateList } from '../components/UiKit'
+import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, TableExportButtons, paginateList } from '../components/UiKit'
 
 export function IgossPage() {
   const [tab, setTab] = useState('conv') // conv | work | kb
@@ -10,6 +10,7 @@ export function IgossPage() {
   const [statuses, setStatuses] = useState([])
   const [customers, setCustomers] = useState([])
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [msg, setMsg] = useState(null)
 
   const [convTitle, setConvTitle] = useState('Hỗ trợ khách hàng kiểm tra đơn')
@@ -88,11 +89,14 @@ export function IgossPage() {
   }
 
   const list = tab === 'conv' ? convs : tab === 'work' ? works : kbs
-  const { slice, total, safePage } = paginateList(list, page, 12)
+  const { slice, total, safePage } = paginateList(list, page, pageSize)
 
   return (
     <>
-      <h1>iGoss — Hội thoại CSKH, Công việc &amp; Kho tri thức KB</h1>
+      <div className="toolbar">
+        <h1 style={{ margin: 0, flex: 1 }}>iGoss — Hội thoại CSKH, Công việc &amp; Kho tri thức KB</h1>
+        <TableExportButtons />
+      </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
 
       <div className="tabs">
@@ -193,7 +197,7 @@ export function IgossPage() {
             </table>
           )}
         </div>
-        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={12} onPage={setPage} /></div>
+        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={pageSize} onPage={setPage} onPageSize={(sz) => { setPageSize(sz); setPage(1) }} /></div>
       </div>
 
       {chatModal && (
@@ -228,6 +232,7 @@ export function MasterDataPage() {
   const [msg, setMsg] = useState(null)
   const [rows, setRows] = useState([])
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [q, setQ] = useState('')
 
   // Form inputs per tab
@@ -313,11 +318,14 @@ export function MasterDataPage() {
   }
 
   const filtered = rows.filter(r => !q.trim() || JSON.stringify(r).toLowerCase().includes(q.trim().toLowerCase()))
-  const { slice, total, safePage } = paginateList(filtered, page, 12)
+  const { slice, total, safePage } = paginateList(filtered, page, pageSize)
 
   return (
     <>
-      <h1>Danh mục Doanh nghiệp &amp; Quản trị Hệ thống</h1>
+      <div className="toolbar">
+        <h1 style={{ margin: 0, flex: 1 }}>Danh mục Doanh nghiệp &amp; Quản trị Hệ thống</h1>
+        <TableExportButtons />
+      </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
 
       <div className="tabs">
@@ -427,7 +435,7 @@ export function MasterDataPage() {
             </tbody>
           </table>
         </div>
-        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={12} onPage={setPage} /></div>
+        <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={pageSize} onPage={setPage} onPageSize={(sz) => { setPageSize(sz); setPage(1) }} /></div>
       </div>
     </>
   )
@@ -437,7 +445,7 @@ const HUB_CATALOG = [
   { group: 'Hạ tầng & Tiện ích', name: 'Common — Giờ hệ thống UTC', path: '/Common/WA_Common_GetDTime', body: '{}' },
   { group: 'Hạ tầng & Tiện ích', name: 'Seq — Sinh mã tự động', path: '/Seq/WA_Seq_Common_Get', body: '{"SequenceType":"TRANNO"}' },
   { group: 'Hạ tầng & Tiện ích', name: 'MasterServer — Danh sách OrgInNetwork', path: '/MasterServer/WA_MstSv_OrgInNetwork_GetByOrgIDSln', body: '{}' },
-  { group: 'Hạ tầng & Tiện ích', name: 'Inos Auth — Danh sách người dùng', path: '/Ecore/Inos_GetUser', body: '{}' },
+  { group: 'Hạ tầng & Tiện ích', name: 'Gateway Core — Danh sách người dùng Inos', path: '/api/v1/gateway/core/Inos_GetUser', body: '{"Email":"kien@vinacore.vn"}' },
   { group: 'Hạ tầng & Tiện ích', name: 'INOS — Thông báo hệ thống', path: '/INOS/GetNotifications', body: '{}' },
   { group: 'Hạ tầng & Tiện ích', name: 'Email — Gửi Batch Email', path: '/Email/WA_Email_BatchSendEmail_SaveAndSend', body: '{"Email_BatchSendEmail":{"Subject":"Test MiniGate","ToEmail":"admin@vinacore.vn","Body":"Hello"}}' },
   { group: 'Hóa đơn & T-VAN', name: 'Report — Dashboard Hóa đơn', path: '/Report/WA_Rpt_InvoiceForDashboard', body: '{}' },

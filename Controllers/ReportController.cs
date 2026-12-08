@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 ReportController.cs (3 POST actions) — Báo cáo tình hình sử dụng hóa đơn (BC26/AC), Dashboard &amp; Bảng kê.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/ReportController.cs &amp; Report.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/ReportController.cs &amp; Report.cs
 /// </summary>
 public class ReportController : MgApiControllerBase
 {
@@ -15,37 +15,6 @@ public class ReportController : MgApiControllerBase
 
     public ReportController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? mst, string? from, string? to, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.InvoiceTempInvoices.AsNoTracking().Where(x => x.FlagActive == "1");
-        if (!string.IsNullOrWhiteSpace(mst))
-            qry = qry.Where(x => x.MST == mst.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        var tpls = await qry.OrderBy(x => x.TInvoiceCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        var invQ = Db.InvoiceInvoices.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(mst)) invQ = invQ.Where(x => x.MST == mst.Trim());
-        if (!string.IsNullOrWhiteSpace(from)) invQ = invQ.Where(x => string.Compare(x.InvoiceDateUTC, from.Trim()) >= 0);
-        if (!string.IsNullOrWhiteSpace(to)) invQ = invQ.Where(x => string.Compare(x.InvoiceDateUTC, to.Trim()) <= 0);
-        var invs = await invQ.Take(500).ToListAsync();
-
-        ViewBag.MST = mst ?? "";
-        ViewBag.From = from ?? "";
-        ViewBag.To = to ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.ResultUsed = BuildResultUsedRows(tpls, invs, from);
-        ViewBag.Licenses = await Db.InvoiceLicenses.AsNoTracking().Where(x => x.FlagActive == "1").Take(50).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Rpt_InvoiceInvoice_ResultUsed(MgRQ_Rpt_InvoiceInvoice_ResultUsed? objRQ_Rpt_InvoiceInvoice_ResultUsed)

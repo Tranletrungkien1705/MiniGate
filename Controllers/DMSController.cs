@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% DMSController.cs (34 POST actions) — Khuyến mại, Giá, Voucher, Đơn hàng DL/SO/SR, Thanh toán.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/DMSController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/DMSController.cs
 /// </summary>
 public class DMSController : MgApiControllerBase
 {
@@ -18,40 +18,6 @@ public class DMSController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/DMS)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? orderStatus, string? kind)
-    {
-        var kindU = (kind ?? "").Trim().ToUpperInvariant();
-        var kw = string.IsNullOrWhiteSpace(q) ? null : $"%{q.Trim()}%";
-
-        var qSo = Db.OrdOrderSOs.AsNoTracking().AsQueryable();
-        var qDl = Db.OrdOrderDLs.AsNoTracking().AsQueryable();
-        var qSr = Db.OrdOrderSRs.AsNoTracking().AsQueryable();
-        if (kw != null)
-        {
-            qSo = qSo.Where(x => EF.Functions.Like(x.OrderSONoSys, kw) || EF.Functions.Like(x.OrderNo, kw) || EF.Functions.Like(x.CustomerName, kw));
-            qDl = qDl.Where(x => EF.Functions.Like(x.OrderDLNoSys, kw) || EF.Functions.Like(x.OrderNo, kw) || EF.Functions.Like(x.CustomerName, kw));
-            qSr = qSr.Where(x => EF.Functions.Like(x.OrderSRNoSys, kw) || EF.Functions.Like(x.OrderNo, kw) || EF.Functions.Like(x.CustomerName, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(orderStatus))
-        {
-            var st = orderStatus.Trim();
-            qSo = qSo.Where(x => x.OrderStatus == st);
-            qDl = qDl.Where(x => x.OrderStatus == st);
-            qSr = qSr.Where(x => x.OrderStatus == st);
-        }
-
-        ViewBag.Q = q ?? "";
-        ViewBag.OrderStatus = orderStatus ?? "";
-        ViewBag.Kind = kindU;
-        ViewBag.OrdersSO = (kindU == "" || kindU == "SO") ? await qSo.OrderByDescending(x => x.Id).Take(100).ToListAsync() : new List<OrdOrderSO>();
-        ViewBag.OrdersDL = (kindU == "" || kindU == "DL") ? await qDl.OrderByDescending(x => x.Id).Take(100).ToListAsync() : new List<OrdOrderDL>();
-        ViewBag.OrdersSR = (kindU == "" || kindU == "SR") ? await qSr.OrderByDescending(x => x.Id).Take(100).ToListAsync() : new List<OrdOrderSR>();
-        ViewBag.Promotions = await Db.PrmPromotions.AsNoTracking().OrderByDescending(x => x.Id).Take(50).ToListAsync();
-        ViewBag.Prices = await Db.MstPrdPrices.AsNoTracking().OrderByDescending(x => x.Id).Take(50).ToListAsync();
-        ViewBag.Payments = await Db.PmtPaymentOrders.AsNoTracking().OrderByDescending(x => x.Id).Take(50).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1–4. Promotions (Prm_Promotion / CalcPrm / MainType / PrmType)
@@ -833,7 +799,7 @@ public class DMSController : MgApiControllerBase
         var tid = GetNextTId();
         var (ok, _) = await CheckAuthorizeAsync(token, orgId);
         if (!ok) return AuthorizeFailedJson();
-        return await QueryPrdPriceCoreAsync(rq, tid, nameof(WA_Mst_PrdPrice_Get));
+        return await QueryPrdPricGatewayCoreAsync(rq, tid, nameof(WA_Mst_PrdPrice_Get));
     }
 
     [HttpPost]
@@ -845,10 +811,10 @@ public class DMSController : MgApiControllerBase
         var tid = GetNextTId();
         var (ok, _) = await CheckAuthorizeAsync(token, orgId);
         if (!ok) return AuthorizeFailedJson();
-        return await QueryPrdPriceCoreAsync(rq, tid, nameof(WA_Mst_PrdPrice_GetByListCondition));
+        return await QueryPrdPricGatewayCoreAsync(rq, tid, nameof(WA_Mst_PrdPrice_GetByListCondition));
     }
 
-    private async Task<IActionResult> QueryPrdPriceCoreAsync(MgRQ_Mst_PrdPrice rq, string tid, string actionName)
+    private async Task<IActionResult> QueryPrdPricGatewayCoreAsync(MgRQ_Mst_PrdPrice rq, string tid, string actionName)
     {
         try
         {

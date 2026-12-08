@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 FileController.cs (3 POST actions) — Tải lên, di chuyển và xóa tệp trong sandbox UploadedFiles.
-/// Nguồn canonical: idN.MobileGate.Biz.WebDev/Controllers/FileController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.WebDev/Controllers/FileController.cs
 /// </summary>
 public class FileController : MgApiControllerBase
 {
@@ -65,20 +65,6 @@ public class FileController : MgApiControllerBase
         return rel;
     }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q)
-    {
-        var qry = Db.MgUploadedFiles.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.FileName, kw) || EF.Functions.Like(x.RelativePath, kw));
-        }
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Items = await qry.OrderByDescending(x => x.Id).Take(100).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_UploadFileNew(MgRQ_File? objRQ_File)

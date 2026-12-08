@@ -1,8 +1,8 @@
 /**
- * UiKit.jsx — Bộ thành phần UI cơ bản dùng chung cho các trang nghiệp vụ MiniGate.
+ * UiKit.jsx — Bộ thành phần UI dùng chung cho các trang nghiệp vụ MiniGate.
  */
 import React, { useEffect, useState } from 'react'
-import { statusCss } from '../api'
+import { downloadExportFile, statusCss } from '../api'
 
 /**
  * Nhãn trạng thái tự động ánh xạ màu sắc theo mã nghiệp vụ hoặc HTTP status.
@@ -41,6 +41,36 @@ export function Field({ label, children, style }) {
 }
 
 /**
+ * Bộ nút Xuất Excel (.xlsx) và In / Tải PDF tái sử dụng trên thanh công cụ từng bảng/màn hình.
+ * @param {{ labelSuffix?: string }} props
+ */
+export function TableExportButtons({ labelSuffix = '' }) {
+  const [busy, setBusy] = useState('')
+  const run = async (type) => {
+    if (busy) return
+    setBusy(type)
+    try {
+      if (type === 'xlsx') await downloadExportFile('gateway.xlsx', 'minigate-gateway.xlsx')
+      else await downloadExportFile('gateway.pdf', 'minigate-gateway-report.pdf')
+    } catch (err) {
+      alert(err?.message || 'Không thể xuất file')
+    } finally {
+      setBusy('')
+    }
+  }
+  return (
+    <div style={{ display: 'inline-flex', gap: 6, flexShrink: 0 }}>
+      <button type="button" className="btn sm" style={{ background: '#0f766e', borderColor: '#0f766e' }} disabled={!!busy} onClick={() => run('xlsx')}>
+        {busy === 'xlsx' ? 'Đang xuất...' : `Xuất Excel (.xlsx)${labelSuffix}`}
+      </button>
+      <button type="button" className="btn sm" style={{ background: '#0369a1', borderColor: '#0369a1' }} disabled={!!busy} onClick={() => run('pdf')}>
+        {busy === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
+      </button>
+    </div>
+  )
+}
+
+/**
  * Hộp thoại nổi (Modal) chuẩn Enterprise Design System.
  * @param {{ title: string, onClose: ()=>void, size?: ''|'wide'|'xl', children: React.ReactNode }} props
  */
@@ -61,17 +91,36 @@ export function Modal({ title, onClose, size = '', children }) {
 }
 
 /**
- * Thanh phân trang danh sách.
- * @param {{ page: number, total: number, pageSize: number, onPage: (p:number)=>void }} props
+ * Thanh phân trang danh sách chuẩn 15 / 25 / 50 bản ghi mỗi trang.
+ * @param {{ page: number, total: number, pageSize: number, onPage: (p:number)=>void, onPageSize?: (s:number)=>void }} props
  */
-export function Pagination({ page, total, pageSize, onPage }) {
+export function Pagination({ page, total, pageSize = 15, onPage, onPageSize }) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  if (totalPages <= 1) return <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Tổng: {total} bản ghi</div>
   return (
     <div className="pager">
-      <span className="muted">Trang {page}/{totalPages} ({total} bản ghi)</span>
-      <button type="button" className="btn sm gray" disabled={page <= 1} onClick={() => onPage(page - 1)}>Trước</button>
-      <button type="button" className="btn sm gray" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>Sau</button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <span className="muted">Trang <b>{page}</b> / {totalPages} · Tổng <b>{total}</b> bản ghi</span>
+        {onPageSize && (
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, margin: 0, fontSize: 12, fontWeight: 500, textTransform: 'none', color: 'var(--text-muted)' }}>
+            <span>Hiển thị</span>
+            <select
+              value={pageSize}
+              onChange={e => onPageSize(Number(e.target.value))}
+              style={{ width: 'auto', minWidth: 68, padding: '3px 8px', fontSize: 12 }}
+              aria-label="Số dòng mỗi trang"
+            >
+              <option value={15}>15</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+            </select>
+            <span>dòng/trang</span>
+          </label>
+        )}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <button type="button" className="btn sm gray" disabled={page <= 1} onClick={() => onPage(page - 1)}>Trước</button>
+        <button type="button" className="btn sm gray" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>Sau</button>
+      </div>
     </div>
   )
 }
@@ -81,9 +130,9 @@ export function Pagination({ page, total, pageSize, onPage }) {
  * @template T
  * @param {T[]} items
  * @param {number} page
- * @param {number} [pageSize=12]
+ * @param {number} [pageSize=15]
  */
-export function paginateList(items, page, pageSize = 12) {
+export function paginateList(items, page, pageSize = 15) {
   const total = items.length
   const maxPage = Math.max(1, Math.ceil(total / pageSize))
   const safePage = Math.min(Math.max(1, page), maxPage)
@@ -93,7 +142,6 @@ export function paginateList(items, page, pageSize = 12) {
 
 /**
  * Popup Picker Modal tái sử dụng cho mọi khóa ngoại (Kho, Sản phẩm, Khách hàng, NNT, Tài khoản, Tuyến, Client...).
- * @param {{ title: string, placeholder?: string, columns: Array<{label: string, key?: string, get?: (r:any)=>any, render?: (r:any)=>React.ReactNode}>, loadItems: (q:string)=>Promise<any[]>, onSelect: (r:any)=>void, onClose: ()=>void }} props
  */
 export function PopupPickerModal({ title, placeholder = 'Nhập từ khóa tìm kiếm...', columns, loadItems, onSelect, onClose }) {
   const [kw, setKw] = useState('')
@@ -176,7 +224,6 @@ export function PopupPickerModal({ title, placeholder = 'Nhập từ khóa tìm 
 
 /**
  * Ô nhập liệu kèm nút mở hộp chọn nhanh từ danh mục.
- * @param {{ value: string, onChange: (v:string)=>void, placeholder?: string, onPick: ()=>void, disabled?: boolean }} props
  */
 export function PickerInput({ value, onChange, placeholder, onPick, disabled }) {
   return (

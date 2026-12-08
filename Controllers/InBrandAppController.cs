@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% InBrandAppController.cs (10 POST actions) — Ứng dụng EndUser: Sinh mã đơn hàng, Đặt hàng EndUser, Tính KM, Khách hàng &amp; Cập nhật PIN bảo hành.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/InBrandAppController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/InBrandAppController.cs
 /// </summary>
 public class InBrandAppController : MgApiControllerBase
 {
@@ -18,24 +18,6 @@ public class InBrandAppController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/InBrandApp)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? status)
-    {
-        var qry = Db.OrdOrderSOEndUsers.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.OrderSOEUNoSys, kw) || EF.Functions.Like(x.UserCodeOwner, kw) || EF.Functions.Like(x.Remark, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(status))
-            qry = qry.Where(x => x.OrderStatus == status.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Status = status ?? "";
-        ViewBag.Orders = await qry.OrderByDescending(x => x.Id).Take(100).ToListAsync();
-        ViewBag.Customers = await Db.MstCustomers.AsNoTracking().OrderByDescending(x => x.Id).Take(30).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1-4. Sequence Generators

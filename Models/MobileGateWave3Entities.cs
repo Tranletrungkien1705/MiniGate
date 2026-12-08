@@ -6,8 +6,8 @@ namespace MiniGate.Models;
 // Port 1:1 Entities Wave 3: iGossController (54), DMSController (35), QContractController (24)
 // Nguồn canonical:
 //   - idn.igoss.sdk.dll (idn.igoss.sdk.Models)
-//   - idN.MobileGate.Common/Models/Skycic_DMS/*, InBrandApp/*, ProductCenter/*, Mst_Brand.cs
-//   - idN.MobileGate.Common/Models/QContract/*, Sys_Access.cs, Sys_User.cs
+//   - MG.MobileGate.Common/Models/Skycic_DMS/*, InBrandApp/*, ProductCenter/*, Mst_Brand.cs
+//   - MG.MobileGate.Common/Models/QContract/*, Sys_Access.cs, Sys_User.cs
 // ============================================================================
 
 #region CỤM 4: iGossController.cs — Hội thoại, Công việc, Tin nhắn, Tri thức KB, Menu & Shortcut

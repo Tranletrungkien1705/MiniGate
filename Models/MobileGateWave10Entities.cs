@@ -8,7 +8,7 @@ namespace MiniGate.Models;
 // (SysObject, SysObjectInModules, SysModules, SysSolution, SysUserInGroup
 //  từ MobileGateWave4Entities.cs; SysAccess, SysGroup từ MobileGateWave3Entities.cs;
 //  MstSvNetwork từ MobileGateEntities.cs)
-// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Common\Models
+// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Common\Models
 // ============================================================================
 
 #region CỤM 41: SysObjectController.cs — Đối tượng phân quyền ReportServer

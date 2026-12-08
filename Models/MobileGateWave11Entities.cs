@@ -6,7 +6,7 @@ namespace MiniGate.Models;
 // WAVE 11 ENTITIES: InosMstBizSize, InosMstBizType
 // (InosMstBizField, MapDealerDiscount, MstSvOrgInNetwork từ MobileGateWave6Entities.cs;
 //  RptSvSysGroup, RptSvSysAccess, RptSvSysUserInGroup từ MobileGateWave4Entities.cs)
-// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Common\Models
+// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Common\Models
 // ============================================================================
 
 #region CỤM 50: iNOSMstBizSizeController.cs — Danh mục Quy mô doanh nghiệp iNOS

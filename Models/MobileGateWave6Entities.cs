@@ -5,7 +5,7 @@ namespace MiniGate.Models;
 // ============================================================================
 // WAVE 6 ENTITIES: Invoicelicense, InvoiceCustomField, InvoiceDtlCustomField,
 // InvoiceTempCustomField, MapDealerDiscount, MasterServer, MGProductCenter, LQDMS
-// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Common\Models
+// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Common\Models
 // ============================================================================
 
 #region CỤM 18: InvoicelicenseController.cs — Lịch sử cấp bản quyền hóa đơn

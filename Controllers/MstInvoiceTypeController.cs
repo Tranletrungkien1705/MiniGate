@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstInvoiceTypeController.cs (2 POST actions: Core + RptSv) — Danh mục Loại hóa đơn (Mst_InvoiceType).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MstInvoiceTypeController.cs &amp; Master.cs &amp; ReportServer.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstInvoiceTypeController.cs &amp; Master.cs &amp; ReportServer.cs
 /// </summary>
 public class MstInvoiceTypeController : MgApiControllerBase
 {
@@ -15,36 +15,6 @@ public class MstInvoiceTypeController : MgApiControllerBase
 
     public MstInvoiceTypeController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, string? ttType, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MstInvoiceTypes.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.InvoiceType, kw) || EF.Functions.Like(x.InvoiceTypeName, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-        if (!string.IsNullOrWhiteSpace(ttType))
-            qry = qry.Where(x => x.TTType == ttType.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.TTType = ttType ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderBy(x => x.InvoiceType).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public Task<IActionResult> WA_Mst_InvoiceType_Get(MgRQ_Mst_InvoiceType? objRQ_Mst_InvoiceType)

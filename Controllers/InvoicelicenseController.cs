@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 InvoicelicenseController.cs (4 POST actions) — Bản quyền số lượng hóa đơn &amp; Lịch sử cấp bản quyền.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/InvoicelicenseController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/InvoicelicenseController.cs
 /// </summary>
 public class InvoicelicenseController : MgApiControllerBase
 {
@@ -18,26 +18,6 @@ public class InvoicelicenseController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/Invoicelicense)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? status)
-    {
-        var qLic = Db.InvoiceLicenses.AsNoTracking().AsQueryable();
-        var qHist = Db.InvoiceLicenseCreHists.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qLic = qLic.Where(x => EF.Functions.Like(x.MST, kw) || EF.Functions.Like(x.NetworkID, kw));
-            qHist = qHist.Where(x => EF.Functions.Like(x.OrgID, kw) || EF.Functions.Like(x.PackageId, kw) || EF.Functions.Like(x.osip_PackageName, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(status))
-            qHist = qHist.Where(x => x.LicStatus == status.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Status = status ?? "";
-        ViewBag.Licenses = await qLic.OrderBy(x => x.MST).Take(100).ToListAsync();
-        ViewBag.Histories = await qHist.OrderByDescending(x => x.Id).Take(100).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Invoice_license_Get(MgRQ_Invoice_license? objRQ_Invoice_license)

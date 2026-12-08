@@ -9,7 +9,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 OSInosController.cs (15 POST actions) — Gói dịch vụ, Tổ chức, Bản quyền, Giải pháp, Đơn hàng &amp; Xác thực Email/User Inos.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/OSInosController.cs &amp; OS.Inos.cs &amp; OS.Inos.1.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/OSInosController.cs &amp; OS.Inos.cs &amp; OS.Inos.1.cs
 /// </summary>
 public class OSInosController : MgApiControllerBase
 {
@@ -17,37 +17,6 @@ public class OSInosController : MgApiControllerBase
 
     public OSInosController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 15;
-
-        var pkgQ = Db.OSInosPackages.AsNoTracking().AsQueryable();
-        var orgQ = Db.OSInosOrgs.AsNoTracking().AsQueryable();
-        var ordQ = Db.OSInosLicOrders.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var pat = Wave12Helper.EscapeLikePattern(q);
-            pkgQ = pkgQ.Where(x => EF.Functions.Like(x.Name, pat, "\\") || EF.Functions.Like(x.Description, pat, "\\"));
-            orgQ = orgQ.Where(x => EF.Functions.Like(x.Name, pat, "\\") || EF.Functions.Like(x.Email, pat, "\\"));
-            ordQ = ordQ.Where(x => EF.Functions.Like(x.InosOrgId, pat, "\\") || EF.Functions.Like(x.DiscountCode, pat, "\\"));
-        }
-
-        var total = await ordQ.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Packages = await pkgQ.OrderBy(x => x.Id).Take(50).ToListAsync();
-        ViewBag.Orgs = await orgQ.OrderBy(x => x.Id).Take(50).ToListAsync();
-        ViewBag.Orders = await ordQ.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        ViewBag.Discounts = await Db.OSInosDiscountCodes.AsNoTracking().OrderBy(x => x.Code).Take(50).ToListAsync();
-        return View();
-    }
 
     // 1-2. Package Get (Core + RptSv)
     [HttpPost]

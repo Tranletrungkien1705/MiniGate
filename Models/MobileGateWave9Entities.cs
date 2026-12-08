@@ -7,7 +7,7 @@ namespace MiniGate.Models;
 // (MstNNT dùng từ MobileGateEntities.cs; SysGroup từ MobileGateWave3Entities.cs;
 //  MstInvoiceType từ MobileGateWave4Entities.cs; MstUserBlackList từ MobileGateWave5Entities.cs;
 //  MstGovIDType từ MobileGateWave6Entities.cs)
-// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Common\Models
+// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Common\Models
 // ============================================================================
 
 #region CỤM 37: MstPaymentMethodsController.cs — Danh mục Phương thức thanh toán

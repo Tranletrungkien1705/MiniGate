@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstGovIDTypeController.cs (2 POST actions: Core + RptSv) — Danh mục Loại giấy tờ tùy thân (Mst_GovIDType).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MstGovIDTypeController.cs &amp; Master.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstGovIDTypeController.cs &amp; Master.cs
 /// </summary>
 public class MstGovIDTypeController : MgApiControllerBase
 {
@@ -15,33 +15,6 @@ public class MstGovIDTypeController : MgApiControllerBase
 
     public MstGovIDTypeController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MstGovIDTypes.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.GovIDType, kw) || EF.Functions.Like(x.GovIDTypeName, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderBy(x => x.GovIDType).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public Task<IActionResult> WA_Mst_GovIDType_Get(MgRQ_Mst_GovIDType? objRQ_Mst_GovIDType)

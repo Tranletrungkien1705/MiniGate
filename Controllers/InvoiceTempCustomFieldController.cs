@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 InvoiceTempCustomFieldController.cs (4 POST actions) — Trường tùy biến theo Mẫu hóa đơn.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/InvoiceTempCustomFieldController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/InvoiceTempCustomFieldController.cs
 /// </summary>
 public class InvoiceTempCustomFieldController : MgApiControllerBase
 {
@@ -15,23 +15,6 @@ public class InvoiceTempCustomFieldController : MgApiControllerBase
 
     public InvoiceTempCustomFieldController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive)
-    {
-        var qry = Db.InvoiceTempCustomFields.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.TInvoiceCode, kw) || EF.Functions.Like(x.DBFieldName, kw) || EF.Functions.Like(x.DisplayName, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Items = await qry.OrderBy(x => x.TInvoiceCode).ThenBy(x => x.DBFieldName).Take(100).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Invoice_TempCustomField_Get(MgRQ_Invoice_TempCustomField? objRQ_Invoice_TempCustomField)

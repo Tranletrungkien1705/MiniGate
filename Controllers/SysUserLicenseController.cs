@@ -9,7 +9,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 SysUserLicenseController.cs (1 POST action) — Đồng bộ Bản quyền Người dùng &amp; Tổ chức (Sys_UserLicense / Sys_UserLicenseModules / Sys_OrgLicenseModules).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/SysUserLicenseController.cs &amp; System.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SysUserLicenseController.cs &amp; System.cs
 /// </summary>
 public class SysUserLicenseController : MgApiControllerBase
 {
@@ -17,32 +17,6 @@ public class SysUserLicenseController : MgApiControllerBase
 
     public SysUserLicenseController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.SysUserLicenses.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.UserCode, kw) || EF.Functions.Like(x.NetworkID, kw));
-        }
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Licenses = await qry.OrderBy(x => x.UserCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        ViewBag.UserModules = await Db.SysUserLicenseModules.AsNoTracking().OrderBy(x => x.UserCode).ThenBy(x => x.ModuleCode).ToListAsync();
-        ViewBag.OrgModules = await Db.SysOrgLicenseModules.AsNoTracking().OrderBy(x => x.OrgID).ThenBy(x => x.ModuleCode).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Sys_UserLicense_Save(MgRQ_Sys_UserLicense? objRQ_Sys_UserLicense)

@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstNNTController.cs (16 POST actions: Core + RptSv) — Doanh nghiệp / Người nộp thuế (Mst_NNT).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MstNNTController.cs &amp; Master.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstNNTController.cs &amp; Master.cs
 /// </summary>
 public class MstNNTController : MgApiControllerBase
 {
@@ -15,42 +15,6 @@ public class MstNNTController : MgApiControllerBase
 
     public MstNNTController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, string? registerStatus, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MstNNTs.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.MST, kw)
-                              || EF.Functions.Like(x.NNTFullName, kw)
-                              || EF.Functions.Like(x.ContactEmail, kw)
-                              || EF.Functions.Like(x.DLCode, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-        if (!string.IsNullOrWhiteSpace(registerStatus))
-            qry = qry.Where(x => x.RegisterStatus == registerStatus.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        var rows = await qry.OrderBy(x => x.MSTBUCode).ThenBy(x => x.MST)
-            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.RegisterStatus = registerStatus ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = rows.Select(RedactNnt).ToList();
-        return View();
-    }
 
     [HttpPost]
     public async Task<IActionResult> WA_Mst_NNT_Get(MgRQ_Mst_NNT? objRQ_Mst_NNT)

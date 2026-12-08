@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% InvoiceTempInvoiceController.cs (6 POST actions) — Mẫu hóa đơn điện tử (Get, Save, UpdQtyInvoiceNo, Issued, InActive, Cancel).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/InvoiceTempInvoiceController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/InvoiceTempInvoiceController.cs
 /// </summary>
 public class InvoiceTempInvoiceController : MgApiControllerBase
 {
@@ -18,23 +18,6 @@ public class InvoiceTempInvoiceController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/InvoiceTempInvoice)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? status)
-    {
-        var qry = Db.InvoiceTempInvoices.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.TInvoiceCode, kw) || EF.Functions.Like(x.TInvoiceName, kw) || EF.Functions.Like(x.FormNo, kw) || EF.Functions.Like(x.Sign, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(status))
-            qry = qry.Where(x => x.TInvoiceStatus == status.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.Status = status ?? "";
-        ViewBag.Templates = await qry.OrderByDescending(x => x.Id).Take(100).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1. WA_Invoice_TempInvoice_Get

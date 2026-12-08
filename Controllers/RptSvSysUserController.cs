@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 100% RptSvSysUserController.cs (8 POST actions) — Quản lý Tài khoản ReportServer, Đăng nhập, Đổi mật khẩu & Tổng hợp báo cáo.
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/RptSvSysUserController.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/RptSvSysUserController.cs
 /// </summary>
 public class RptSvSysUserController : MgApiControllerBase
 {
@@ -40,24 +40,6 @@ public class RptSvSysUserController : MgApiControllerBase
     // ========================================================================
     // Razor Admin UI (/RptSvSysUser)
     // ========================================================================
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive)
-    {
-        var qry = Db.RptSvSysUsers.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.UserCode, kw) || EF.Functions.Like(x.UserName, kw) || EF.Functions.Like(x.DLCode, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Users = (await qry.OrderBy(x => x.UserCode).Take(100).ToListAsync()).Select(Redact).ToList();
-        ViewBag.Groups = await Db.RptSvSysGroups.AsNoTracking().OrderBy(x => x.GroupCode).ToListAsync();
-        return View();
-    }
 
     // ========================================================================
     // 1. WA_RptSv_Sys_User_Login

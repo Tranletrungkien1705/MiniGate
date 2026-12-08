@@ -7,7 +7,7 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 MstVATRateController.cs (2 POST actions: Core + RptSv) — Danh mục Thuế suất GTGT (Mst_VATRate).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/MstVATRateController.cs &amp; Master.cs &amp; ReportServer.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstVATRateController.cs &amp; Master.cs &amp; ReportServer.cs
 /// </summary>
 public class MstVATRateController : MgApiControllerBase
 {
@@ -15,33 +15,6 @@ public class MstVATRateController : MgApiControllerBase
 
     public MstVATRateController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? q, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MstVATRates.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.VATRateCode, kw) || EF.Functions.Like(x.VATDesc, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderBy(x => x.VATRate).ThenBy(x => x.VATRateCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost]
     public Task<IActionResult> WA_Mst_VATRate_Get(MgRQ_Mst_VATRate? objRQ_Mst_VATRate)

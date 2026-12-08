@@ -14,7 +14,7 @@ namespace MiniGate.Tests;
 /// <summary>
 /// Kiểm thử đơn vị Wave 6 (8 controllers: Invoicelicense, InvoiceCustomField, InvoiceDtlCustomField,
 /// InvoiceTempCustomField, MapDealerDiscount, MasterServer, MGProductCenter, LQDMS)
-/// và Audit Fix Queue Wave 5 (Ecore P0 Account Takeover &amp; Auth, ETemNN error code, InvoiceInvoice/TempInvoice state machine).
+/// và Audit Fix Queue Wave 5 (GatewayCore P0 Account Takeover &amp; Auth, ETemNN error code, InvoiceInvoice/TempInvoice state machine).
 /// </summary>
 public class Wave6Tests
 {
@@ -62,12 +62,12 @@ public class Wave6Tests
     // ========================================================================
 
     [Fact]
-    public async Task Wave5AuditFix_Ecore_BlocksAccountTakeover_And_RequiresAuth()
+    public async Task Wave5AuditFix_GatewayCore_BlocksAccountTakeover_And_RequiresAuth()
     {
         var (db, cfg, conn) = CreateEnv();
         await using var _ = db; await using var __ = conn;
 
-        var ec = AttachAuth(new EcoreController(db, cfg));
+        var ec = AttachAuth(new GatewayCoreController(db, cfg));
 
         // 1. P0 Account Takeover blocked: Inos_RequestTokenExternalByUserCode without valid exPassword fails
         var takeover1 = ParseResult(await ec.Inos_RequestTokenExternalByUserCode(new MgRQ_ExternalLoginResult
@@ -93,7 +93,7 @@ public class Wave6Tests
         Assert.Equal(MgErr.CmSys_GatewayAuthenticateFailed, badGw.GetProperty("ErrorData").GetProperty("ErrorCode").GetString());
 
         // 3. P0 CheckAuthorize enforced on WA_Mst_UserBlackList_Save
-        var unauthEc = AttachAuth(new EcoreController(db, cfg), bearerToken: null);
+        var unauthEc = AttachAuth(new GatewayCoreController(db, cfg), bearerToken: null);
         var unauthBlk = ParseResult(await unauthEc.WA_Mst_UserBlackList_Save(new MgRQ_Mst_UserBlackList
         {
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD",
@@ -107,7 +107,7 @@ public class Wave6Tests
             GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = "nonexistent_user_xyz"
         }));
         Assert.False(missingUser.GetProperty("Success").GetBoolean());
-        Assert.Equal(MgErr.Ecore_Inos_GetCurrentUser, missingUser.GetProperty("ErrorData").GetProperty("ErrorCode").GetString());
+        Assert.Equal(MgErr.GatewayCore_Inos_GetCurrentUser, missingUser.GetProperty("ErrorData").GetProperty("ErrorCode").GetString());
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public class Wave6Tests
 
         Assert.True(ParseResult(await ms.WA_MstSv_Sys_User_GetAccessToken(new MgRQ_MstSv_Sys_User_W6 { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = "kien", UserPassword = "123" })).GetProperty("Success").GetBoolean());
         Assert.True(ParseResult(await ms.WA_MstSv_Seq_Common_Get(new MgRQ_Seq_Common { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", SequenceType = "MSTSVSEQ" })).GetProperty("Success").GetBoolean());
-        Assert.True(ParseResult(await ms.WA_MstSv_Inos_User_Activate(new MgRQ_MstSv_Inos_User { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", Email = "kien@idocnet.com" })).GetProperty("Success").GetBoolean());
+        Assert.True(ParseResult(await ms.WA_MstSv_Inos_User_Activate(new MgRQ_MstSv_Inos_User { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", Email = "kien@vinacore.vn" })).GetProperty("Success").GetBoolean());
 
         var orgCreate = ParseResult(await ms.WA_MstSv_Inos_Org_BuildAndCreate(new MgRQ_MstSv_Inos_Org
         {

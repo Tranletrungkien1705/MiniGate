@@ -1,9 +1,9 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 namespace MiniGate.Models;
 
 // ============================================================================
 // Port 1:1 Entities cho InventoryController.cs & InBrandController.cs
-// Nguồn canonical: D:\idocNet\2019.9.MobileGate\Dev\V10\idN.MobileGate.Common\Models
+// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Common\Models
 // ============================================================================
 
 /// <summary>Mạng/Tenant MobileGate — port 1:1 bảng MstSv_Mst_Network.</summary>

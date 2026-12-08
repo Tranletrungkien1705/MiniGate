@@ -7,42 +7,13 @@ namespace MiniGate.Controllers;
 
 /// <summary>
 /// Port 1:1 Mst_InvInTypeController.cs (1 POST action) — Danh mục Loại nhập kho (Mst_InvInType).
-/// Nguồn canonical: idN.MobileGate.Biz.Web/Controllers/Mst_InvInTypeController.cs &amp; InBrand.cs
+/// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/Mst_InvInTypeController.cs &amp; InBrand.cs
 /// </summary>
 public class Mst_InvInTypeController : MgApiControllerBase
 {
     private const string CtrlName = "Mst_InvInType";
 
     public Mst_InvInTypeController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
-
-    [HttpGet("/Mst_InvInType")]
-    [HttpGet("/MstInvInType")]
-    public async Task<IActionResult> Index(string? q, string? flagActive, int page = 1)
-    {
-        if (page < 1) page = 1;
-        const int pageSize = 20;
-
-        var qry = Db.MstInvInTypes.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var kw = $"%{q.Trim()}%";
-            qry = qry.Where(x => EF.Functions.Like(x.InvInType, kw) || EF.Functions.Like(x.InvInTypeName, kw));
-        }
-        if (!string.IsNullOrWhiteSpace(flagActive))
-            qry = qry.Where(x => x.FlagActive == flagActive.Trim());
-
-        var total = await qry.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
-        if (page > totalPages) page = totalPages;
-
-        ViewBag.Q = q ?? "";
-        ViewBag.FlagActive = flagActive ?? "";
-        ViewBag.Page = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = total;
-        ViewBag.Items = await qry.OrderBy(x => x.InvInType).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View();
-    }
 
     [HttpPost("/Mst_InvInType/WA_Mst_InvInType_Get")]
     [HttpPost("/MstInvInType/WA_Mst_InvInType_Get")]
