@@ -315,6 +315,13 @@ public class AppDbContext : DbContext
     public DbSet<OSInvoiceInvoiceTemp> OSInvoiceInvoiceTemps => Set<OSInvoiceInvoiceTemp>();
     public DbSet<OSInvoiceInvoiceTempDtl> OSInvoiceInvoiceTempDtls => Set<OSInvoiceInvoiceTempDtl>();
 
+    // Wave 13: Mobile Catalog Sync (MstModel, MstSpec, MstSpecPrice, PrdProductID, SyncLog)
+    public DbSet<MstModel> MstModels => Set<MstModel>();
+    public DbSet<MstSpec> MstSpecs => Set<MstSpec>();
+    public DbSet<MstSpecPrice> MstSpecPrices => Set<MstSpecPrice>();
+    public DbSet<PrdProductID> PrdProductIDs => Set<PrdProductID>();
+    public DbSet<MobileCatalogSyncLog> MobileCatalogSyncLogs => Set<MobileCatalogSyncLog>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minigate");
@@ -625,6 +632,13 @@ public class AppDbContext : DbContext
         b.Entity<OSVerificationEmail>(e => { e.HasIndex(x => new { x.OrgId, x.email }); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<OSInvoiceInvoiceTemp>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<OSInvoiceInvoiceTempDtl>(e => { e.HasIndex(x => new { x.OrgId, x.InvoiceCode, x.Idx }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+
+        // Wave 13: Mobile Catalog (MstModel, MstSpec, MstSpecPrice, PrdProductID, MobileCatalogSyncLog)
+        b.Entity<MstModel>(e => { e.HasIndex(x => new { x.OrgId, x.ModelCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstSpec>(e => { e.HasIndex(x => new { x.OrgId, x.SpecCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MstSpecPrice>(e => { e.HasIndex(x => new { x.OrgId, x.SpecCode, x.UnitCode }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<PrdProductID>(e => { e.HasIndex(x => new { x.OrgId, x.ProductID }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<MobileCatalogSyncLog>(e => { e.HasIndex(x => new { x.OrgId, x.SyncedAtUtc }); e.HasQueryFilter(x => x.OrgId == _orgId); });
 
         // SQLite không phân biệt hoa/thường tên cột: tách cột DB cho thuộc tính OrgID (string MobileGate)
         // khỏi OrgId (Guid IOrgOwned) trong khi vẫn giữ nguyên tên property C#/JSON là "OrgID".

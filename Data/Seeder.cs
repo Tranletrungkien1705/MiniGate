@@ -187,6 +187,7 @@ public static class Seeder
         }
 
         await SeedMobileGateDataAsync(db);
+        await SeedWave13CatalogAsync(db);
         await SeedGatewayEnterpriseAsync(db);
     }
 
@@ -265,6 +266,20 @@ public static class Seeder
     {
         if (!db.Database.IsNpgsql()) return;
         var def = TenantContext.DefaultOrgId;
+        var conn = db.Database.GetDbConnection();
+        if (conn.State != ConnectionState.Open) await conn.OpenAsync();
+
+        static async Task ExecDdlAsync(System.Data.Common.DbConnection c, string commandText)
+        {
+            try
+            {
+                await using var cmd = c.CreateCommand();
+                cmd.CommandText = commandText;
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch { }
+        }
+
         var tables = new[] { "Routes", "Clients", "Logs" };
         var sql = new List<string>
         {
@@ -272,9 +287,9 @@ public static class Seeder
             "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_Orgs_ApiKey\" ON minigate.\"Orgs\" (\"ApiKey\")",
         };
         foreach (var t in tables) sql.Add($"ALTER TABLE minigate.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");
-        foreach (var s in sql) try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
+        foreach (var s in sql) await ExecDdlAsync(conn, s);
 
-        // Tạo bảng mới nếu thiếu từ GenerateCreateScript cho Postgres (tôn trọng block DO $EF$ / $$)
+        // Tạo bảng mới nếu thiếu từ GenerateCreateScript cho Postgres qua ADO.NET DbCommand
         var script = db.Database.GenerateCreateScript();
         foreach (var raw in SplitPgStatements(script))
         {
@@ -285,10 +300,10 @@ public static class Seeder
                 stmt = Regex.Replace(stmt, @"^CREATE UNIQUE INDEX\s+", "CREATE UNIQUE INDEX IF NOT EXISTS ", RegexOptions.IgnoreCase);
             else if (stmt.StartsWith("CREATE INDEX ", StringComparison.OrdinalIgnoreCase))
                 stmt = Regex.Replace(stmt, @"^CREATE INDEX\s+", "CREATE INDEX IF NOT EXISTS ", RegexOptions.IgnoreCase);
-            try { await db.Database.ExecuteSqlRawAsync(stmt); } catch { }
+            await ExecDdlAsync(conn, stmt);
         }
 
-        // Bổ sung cột còn thiếu trên các bảng Postgres đã tồn tại từ trước (idempotent)
+        // Bổ sung cột còn thiếu trên các bảng Postgres đã tồn tại từ trước (idempotent via DbCommand)
         foreach (var entityType in db.Model.GetEntityTypes())
         {
             var tableName = entityType.GetTableName();
@@ -306,9 +321,7 @@ public static class Seeder
                 else if (clr == typeof(double) || clr == typeof(decimal) || clr == typeof(float)) pgColDef = "double precision NOT NULL DEFAULT 0";
                 else if (clr == typeof(DateTime)) pgColDef = "timestamp NOT NULL DEFAULT now()";
                 else pgColDef = "text NOT NULL DEFAULT ''";
-#pragma warning disable EF1002
-                try { await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{schema}\".\"{tableName}\" ADD COLUMN IF NOT EXISTS \"{colName}\" {pgColDef}"); } catch { }
-#pragma warning restore EF1002
+                await ExecDdlAsync(conn, $"ALTER TABLE \"{schema}\".\"{tableName}\" ADD COLUMN IF NOT EXISTS \"{colName}\" {pgColDef}");
             }
         }
     }
@@ -2398,6 +2411,74 @@ public static class Seeder
         }
 
         await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedWave13CatalogAsync(AppDbContext db)
+    {
+        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        const string netId = "DEMO";
+        const string orgStr = "1001";
+
+        if (!await db.MstModels.AnyAsync())
+        {
+            db.MstModels.AddRange(
+                new MstModel { OrgID = orgStr, NetworkID = netId, ModelCode = "MDL-PDA-ZEBRA", ModelName = "Thiết bị kiểm kho Zebra TC21/TC26", BrandCode = "BR-HYUNDAI", OrgModelCode = "ZEBRA-TC", NetworkModelCode = "MDL-PDA-ZEBRA", Remark = "Dòng PDA Android chuyên dụng kho & QR", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstModel { OrgID = orgStr, NetworkID = netId, ModelCode = "MDL-POS-TINHTIEN", ModelName = "Máy POS Bán hàng & Phát hành HĐĐT", BrandCode = "BR-VINACORE", OrgModelCode = "POS-300", NetworkModelCode = "MDL-POS-TINHTIEN", Remark = "Tích hợp Qinvoice TT78 & VNPay QR", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstModel { OrgID = orgStr, NetworkID = netId, ModelCode = "MDL-QR-INBRAND", ModelName = "Bộ Tem QR Chống giả InBrand 2 lớp", BrandCode = "BR-INBRAND", OrgModelCode = "QR-SEC-2L", NetworkModelCode = "MDL-QR-INBRAND", Remark = "Tem phủ cào kích hoạt bảo hành & truy xuất", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstModel { OrgID = orgStr, NetworkID = netId, ModelCode = "MDL-HSM-TOKEN", ModelName = "Thiết bị Ký số USB Token / HSM Gateway", BrandCode = "BR-VINACORE", OrgModelCode = "TOKEN-PKI", NetworkModelCode = "MDL-HSM-TOKEN", Remark = "Chuẩn PKCS#11 ký XML TT78 & PDF", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstSpecs.AnyAsync())
+        {
+            db.MstSpecs.AddRange(
+                new MstSpec { OrgID = orgStr, NetworkID = netId, SpecCode = "SPEC-TC21-WIFI", SpecName = "Zebra TC21 Wi-Fi 6 · Android 13", SpecDesc = "Đầu đọc 2D SE4710, pin 3300mAh, IP65", ModelCode = "MDL-PDA-ZEBRA", BrandCode = "BR-HYUNDAI", SpecType1 = "HARDWARE", SpecType2 = "PDA", Color = "Đen nhám", FlagHasSerial = "1", FlagHasLOT = "0", DefaultUnitCode = "CAI", StandardUnitCode = "CAI", NetworkSpecCode = "SPEC-TC21-WIFI", Remark = "Thiết bị chuẩn đại lý 3S", FlagActive = "1", FlagExist = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstSpec { OrgID = orgStr, NetworkID = netId, SpecCode = "SPEC-POS-DUAL", SpecName = "POS Cảm ứng 2 màn hình 15.6 inch + Máy in nhiệt", SpecDesc = "Intel Core i5, RAM 8GB, SSD 256GB, LAN/4G", ModelCode = "MDL-POS-TINHTIEN", BrandCode = "BR-VINACORE", SpecType1 = "HARDWARE", SpecType2 = "POS", Color = "Xám bạc", FlagHasSerial = "1", FlagHasLOT = "0", DefaultUnitCode = "BO", StandardUnitCode = "BO", NetworkSpecCode = "SPEC-POS-DUAL", Remark = "Điểm bán lẻ HĐĐT khởi tạo từ máy tính tiền", FlagActive = "1", FlagExist = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstSpec { OrgID = orgStr, NetworkID = netId, SpecCode = "SPEC-QR-ROLL5K", SpecName = "Cuộn 5.000 Tem InBrand QR Bảo mật 22x12mm", SpecDesc = "Keo vĩnh cửu, QR tĩnh + PIN ẩn dưới lớp nhũ bạc", ModelCode = "MDL-QR-INBRAND", BrandCode = "BR-INBRAND", SpecType1 = "CONSUMABLE", SpecType2 = "STAMP", Color = "Bạc ánh kim", FlagHasSerial = "0", FlagHasLOT = "1", DefaultUnitCode = "CUON", StandardUnitCode = "CUON", NetworkSpecCode = "SPEC-QR-ROLL5K", Remark = "Dán bao bì nông sản / linh kiện", FlagActive = "1", FlagExist = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstSpec { OrgID = orgStr, NetworkID = netId, SpecCode = "SPEC-TOKEN-V4", SpecName = "USB Token VinaSign PKI 2048-bit (CC EAL5+)", SpecDesc = "Hỗ trợ PKCS#11 + XAdES-BES + CAdES ký không chạm", ModelCode = "MDL-HSM-TOKEN", BrandCode = "BR-VINACORE", SpecType1 = "SECURITY", SpecType2 = "TOKEN", Color = "Xanh ngọc", FlagHasSerial = "1", FlagHasLOT = "0", DefaultUnitCode = "CAI", StandardUnitCode = "CAI", NetworkSpecCode = "SPEC-TOKEN-V4", Remark = "Kèm Bridge cục bộ idn.ESign.Application", FlagActive = "1", FlagExist = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstSpecPrices.AnyAsync())
+        {
+            db.MstSpecPrices.AddRange(
+                new MstSpecPrice { OrgID = orgStr, NetworkID = netId, SpecCode = "SPEC-TC21-WIFI", UnitCode = "CAI", BuyPrice = 11_200_000, SellPrice = 13_900_000, CurrencyCode = "VND", DiscountVND = 300_000, VATRateCode = "VAT8", EffectDTimeStart = "2026-01-01", EffectDTimeEnd = "2026-12-31", Remark = "Giá niêm yết PDA kho đại lý", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstSpecPrice { OrgID = orgStr, NetworkID = netId, SpecCode = "SPEC-POS-DUAL", UnitCode = "BO", BuyPrice = 9_500_000, SellPrice = 12_500_000, CurrencyCode = "VND", DiscountVND = 500_000, VATRateCode = "VAT8", EffectDTimeStart = "2026-01-01", EffectDTimeEnd = "2026-12-31", Remark = "Bộ POS chuẩn TT78/2021", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstSpecPrice { OrgID = orgStr, NetworkID = netId, SpecCode = "SPEC-QR-ROLL5K", UnitCode = "CUON", BuyPrice = 680_000, SellPrice = 950_000, CurrencyCode = "VND", DiscountVND = 50_000, VATRateCode = "VAT10", EffectDTimeStart = "2026-01-01", EffectDTimeEnd = "2026-12-31", Remark = "Chiết khấu sỉ theo cuộn", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new MstSpecPrice { OrgID = orgStr, NetworkID = netId, SpecCode = "SPEC-TOKEN-V4", UnitCode = "CAI", BuyPrice = 420_000, SellPrice = 1_250_000, CurrencyCode = "VND", DiscountVND = 0, VATRateCode = "VAT0", EffectDTimeStart = "2026-01-01", EffectDTimeEnd = "2026-12-31", Remark = "Gồm chứng thư số doanh nghiệp 1 năm", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.PrdProductIDs.AnyAsync())
+        {
+            db.PrdProductIDs.AddRange(
+                new PrdProductID { OrgID = orgStr, ProductID = "PID-TC21-260001", SpecCode = "SPEC-TC21-WIFI", PrdCustomFieldCode = "PCF-PDA", ProductionDate = "2026-01-15", LOTNo = "LOT-2601-ZEB", BuyDate = "2026-02-01", SecretNo = "SEC-891024", WarrantyStartDate = "2026-02-01", WarrantyExpiredDate = "2028-02-01", WarrantyDuration = 24, RefNo1 = "PO-2026-001", RefBiz1 = "KHO_TONG", Buyer = "Hyundai Đông Đô 3S", NetworkProductIDCode = "PID-TC21-260001", ProductIDStatus = "ACTIVE", FlagExist = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new PrdProductID { OrgID = orgStr, ProductID = "PID-POS-260002", SpecCode = "SPEC-POS-DUAL", PrdCustomFieldCode = "PCF-POS", ProductionDate = "2026-01-20", LOTNo = "LOT-2601-POS", BuyDate = "2026-02-10", SecretNo = "SEC-441209", WarrantyStartDate = "2026-02-10", WarrantyExpiredDate = "2027-02-10", WarrantyDuration = 12, RefNo1 = "PO-2026-002", RefBiz1 = "KHO_HCM", Buyer = "Chuỗi POS Qinvoice", NetworkProductIDCode = "PID-POS-260002", ProductIDStatus = "ACTIVE", FlagExist = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" },
+                new PrdProductID { OrgID = orgStr, ProductID = "PID-TOK-260003", SpecCode = "SPEC-TOKEN-V4", PrdCustomFieldCode = "PCF-PKI", ProductionDate = "2026-02-02", LOTNo = "LOT-2602-PKI", BuyDate = "2026-02-15", SecretNo = "SEC-773190", WarrantyStartDate = "2026-02-15", WarrantyExpiredDate = "2027-02-15", WarrantyDuration = 12, RefNo1 = "SO-2026-009", RefBiz1 = "KHO_TONG", Buyer = "Công ty CP Ô tô Đông Đô", NetworkProductIDCode = "PID-TOK-260003", ProductIDStatus = "ACTIVATED", FlagExist = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MobileCatalogSyncLogs.AnyAsync())
+        {
+            db.MobileCatalogSyncLogs.Add(new MobileCatalogSyncLog
+            {
+                OrgID = orgStr,
+                NetworkID = netId,
+                DeviceCode = "PDA01",
+                SyncCursorUtc = nowUtc,
+                SyncedModels = 4,
+                SyncedSpecs = 4,
+                SyncedPrices = 4,
+                SyncedProductIds = 3,
+                ChecksumSha256 = "seed-initial-catalog-checksum",
+                SyncedAtUtc = nowUtc
+            });
+            await db.SaveChangesAsync();
+        }
     }
 
     private static async Task SeedGatewayEnterpriseAsync(AppDbContext db)

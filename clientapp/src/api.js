@@ -79,7 +79,11 @@ export const api = {
   mapBoxRest: (b) => reqJson(`${V1_BASE}/inbrand/map-box`, { method: 'POST', body: b }),
   boxes: (q = '') => reqJson(`${V1_BASE}/inbrand/boxes?q=${encodeURIComponent(q)}`),
   blocks: () => reqJson(`${V1_BASE}/inbrand/blocks`),
-  qrBrandSummary: () => reqJson(`${V1_BASE}/qrbrand/summary`)
+  qrBrandSummary: () => reqJson(`${V1_BASE}/qrbrand/summary`),
+
+  // Mobile Catalog Sync (Model / Spec / SpecPrice / ProductID)
+  syncMobileCatalog: (sinceUtc = '', deviceCode = 'PDA01') => reqJson(`${V1_BASE}/mobile-catalog/sync?sinceUtc=${encodeURIComponent(sinceUtc)}&deviceCode=${encodeURIComponent(deviceCode)}`),
+  mobileCatalogSyncLogs: () => reqJson(`${V1_BASE}/mobile-catalog/sync-logs`)
 }
 
 export async function downloadExportFile(endpoint, fallbackName) {

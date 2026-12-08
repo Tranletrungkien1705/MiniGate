@@ -16,6 +16,7 @@ import { PortalScreensPage } from './pages/PortalScreensPage'
 import { GatewayPolicyWebhooksPage } from './pages/GatewayPolicyWebhooksPage'
 import { InventoryPage } from './pages/InventoryPage'
 import { EqrTracePage, InBrandPage } from './pages/InBrandEqrPages'
+import { MobileCatalogPage } from './pages/MobileCatalogPage'
 import { ApprovalsPage, DmsPage, QContractPage, QinvoicePage } from './pages/CommercePages'
 import { ApiHubPage, IgossPage, MasterDataPage } from './pages/CrmSystemPages'
 
@@ -49,7 +50,8 @@ const MODULES = [
     items: [
       { to: '/inventory', label: 'Kho & Tồn kho', tag: 'Kho', icon: 'warehouse' },
       { to: '/inbrand', label: 'Tem InBrand & Thùng', tag: 'QR', icon: 'qr' },
-      { to: '/eqr-qrbrand', label: 'EQR · QRBrand · ETemNN', tag: 'Truy xuất', icon: 'layers' }
+      { to: '/eqr-qrbrand', label: 'EQR · QRBrand · ETemNN', tag: 'Truy xuất', icon: 'layers' },
+      { to: '/mobile-catalog', label: 'Mobile Catalog & Sync', tag: 'PIM', icon: 'layers' }
     ]
   },
   {
@@ -83,11 +85,14 @@ function matchItem(item, pathname) {
 function ShellLayout({ orgName }) {
   const [navFilter, setNavFilter] = useState('')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
   const [exporting, setExporting] = useState('')
   const [token, setToken] = useState(getBearerToken())
   const loc = useLocation()
   const navigate = useNavigate()
+
+  useEffect(() => { setMobileNavOpen(false) }, [loc.pathname])
 
   const flatItems = useMemo(
     () => MODULES.flatMap(m => m.items.map(it => ({ ...it, group: m.label, moduleId: m.id, path: it.to }))),
@@ -155,13 +160,18 @@ function ShellLayout({ orgName }) {
   return (
     <div className="mg-shell">
       <header className="mg-topbar">
-        <Link to="/" className="mg-brand">
-          <div className="mg-brand-mark">MG</div>
-          <div>
-            <div className="mg-brand-name">MiniGate</div>
-            <div className="mg-brand-sub">API Gateway</div>
-          </div>
-        </Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          <button type="button" className="mg-mobile-toggle" onClick={() => setMobileNavOpen(o => !o)} aria-label="Mở menu">
+            <Icon name="menu" size={18} />
+          </button>
+          <Link to="/" className="mg-brand">
+            <div className="mg-brand-mark">MG</div>
+            <div>
+              <div className="mg-brand-name">MiniGate</div>
+              <div className="mg-brand-sub">API Gateway</div>
+            </div>
+          </Link>
+        </div>
 
         <nav className="mg-top-tabs" aria-label="Phân hệ chính">
           {MODULES.map(mod => {
@@ -226,7 +236,8 @@ function ShellLayout({ orgName }) {
       </header>
 
       <div className="mg-body">
-        <aside className={`mg-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} aria-label="Menu phân hệ con">
+        {mobileNavOpen && <div className="mobile-nav-backdrop" onClick={() => setMobileNavOpen(false)} />}
+        <aside className={`mg-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Menu phân hệ con">
           <div className="mg-sidebar-head">
             <span className="mg-sidebar-title" title={activeModule.label}>{activeModule.label}</span>
             <button
@@ -256,6 +267,7 @@ function ShellLayout({ orgName }) {
                 to={it.to}
                 end={it.end}
                 title={it.label}
+                onClick={() => setMobileNavOpen(false)}
                 className={({ isActive }) => `mg-sublink ${isActive ? 'active' : ''}`}
               >
                 <Icon name={it.icon} size={15} />
@@ -342,6 +354,7 @@ export default function App() {
         <Route path="inventory" element={<InventoryPage />} />
         <Route path="inbrand" element={<InBrandPage />} />
         <Route path="eqr-qrbrand" element={<EqrTracePage />} />
+        <Route path="mobile-catalog" element={<MobileCatalogPage />} />
         <Route path="dms" element={<DmsPage />} />
         <Route path="qcontract" element={<QContractPage />} />
         <Route path="qinvoice" element={<QinvoicePage />} />

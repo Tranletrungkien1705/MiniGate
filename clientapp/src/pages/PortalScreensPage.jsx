@@ -19,6 +19,7 @@ const SPA_SCREENS = [
   { group: 'Kho & Tem', title: 'Kho & Tồn kho MobileGate', route: '/inventory', desc: 'Phiếu nhập/xuất, kiểm kê, điều chuyển & tồn kho' },
   { group: 'Kho & Tem', title: 'Tem InBrand & Ghép Thùng', route: '/inbrand', desc: 'Sinh lô tem QR, đối soát & tem hỏng' },
   { group: 'Kho & Tem', title: 'EQR · QRBrand · ETemNN', route: '/eqr-qrbrand', desc: 'Truy xuất GS1, đổi điểm & đánh giá sản phẩm' },
+  { group: 'Kho & Tem', title: 'Mobile Catalog & Sync', route: '/mobile-catalog', desc: 'Model, Spec, Bảng giá, Serial ProductID & Sync Mobile' },
   { group: 'Thương mại', title: 'DMS & LQDMS Bán hàng', route: '/dms', desc: 'Đơn đại lý, khuyến mãi, công nợ & giá bán' },
   { group: 'Thương mại', title: 'QContract Hợp đồngĐT', route: '/qcontract', desc: 'Kiểm duyệt, ký số ESign & Email đối tác' },
   { group: 'Thương mại', title: 'Qinvoice Hóa đơnĐT', route: '/qinvoice', desc: 'Lập hóa đơn, cấp số, phát hành & HĐ đầu vào' },

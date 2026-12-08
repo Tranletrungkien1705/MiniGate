@@ -2,9 +2,6 @@ using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
 using MiniGate.Models;
-using QuestPDF.Fluent;
-using QuestPDF.Helpers;
-using QuestPDF.Infrastructure;
 
 namespace MiniGate.Services;
 
@@ -16,15 +13,9 @@ public interface IGatewayExportService
 
 public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant) : IGatewayExportService
 {
-    private static readonly string PdfFont = OperatingSystem.IsLinux() ? "DejaVu Sans" : "Arial";
     private const string TealHex = "#0F766E";
     private const string TealLightHex = "#F0FDFA";
     private const string BorderHex = "#CBD5E1";
-
-    static GatewayExportService()
-    {
-        QuestPDF.Settings.License = LicenseType.Community;
-    }
 
     public async Task<byte[]> ExportExcelAsync(CancellationToken ct = default)
     {
@@ -107,6 +98,7 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
             ("Tổng lưu lượng (30 ngày)", data.TotalRequests30d.ToString("N0"), $"Số lỗi >=400: {data.TotalErrors30d:N0}"),
             ("Tỷ lệ lỗi hệ sinh thái (%)", $"{data.ErrorRatePct:F2}%", $"Lỗi 5xx: {data.ServerErrors30d:N0}"),
             ("Độ trễ trung bình (ms)", $"{data.AvgLatencyMs:F1} ms", "Tính trên nhật ký RequestLog toàn fleet"),
+            ("Mobile Catalog (Model/Spec/Price/PID)", $"{data.ModelCount} / {data.SpecCount} / {data.SpecPriceCount} / {data.ProductIdCount}", "Danh mục đồng bộ thiết bị & sản phẩm MobileGate"),
             ("Thời điểm xuất báo cáo", data.GeneratedAt.ToString("yyyy-MM-dd HH:mm:ss"), "MiniGate API Gateway")
         };
         for (var i = 0; i < summaryRows.Length; i++)
@@ -155,140 +147,66 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
     {
         var data = await LoadSnapshotAsync(ct);
 
-        var doc = Document.Create(container =>
+        using var pdf = new LowMemPdfWriter(
+            topLabel: "MINIGATE API GATEWAY & MOBILE CATALOG HUB",
+            title: "BÁO CÁO HẠ TẦNG API GATEWAY & ĐỊNH TUYẾN HỆ SINH THÁI",
+            subtitle: $"Tenant: {data.OrgName} · API Key: {MaskKey(data.OrgApiKey)} · Models: {data.ModelCount} · Specs: {data.SpecCount}",
+            metaRight: $"Xuất lúc: {data.GeneratedAt:dd/MM/yyyy HH:mm}",
+            footerLeft: "MiniGate API Gateway · Báo cáo vận hành hệ sinh thái (Managed PdfSharpCore)",
+            landscape: false);
+
+        pdf.AddKpiRow(new[]
         {
-            container.Page(page =>
-            {
-                page.Size(PageSizes.A4);
-                page.Margin(24);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(9).FontColor("#0F172A"));
-
-                page.Header().Column(col =>
-                {
-                    col.Item().Background(TealHex).Padding(12).Row(row =>
-                    {
-                        row.RelativeItem().Column(left =>
-                        {
-                            left.Item().Text("BÁO CÁO HẠ TẦNG API GATEWAY & ĐỊNH TUYẾN HỆ SINH THÁI")
-                                .FontSize(13).Bold().FontColor(Colors.White);
-                            left.Item().PaddingTop(2)
-                                .Text($"MiniGate Gateway · Tenant: {data.OrgName} · API Key: {MaskKey(data.OrgApiKey)}")
-                                .FontSize(8.5f).FontColor("#CCFBF1");
-                        });
-                        row.ConstantItem(130).AlignRight().AlignMiddle().Column(right =>
-                        {
-                            right.Item().AlignRight().Text("Ngày xuất").FontSize(7.5f).FontColor("#CCFBF1");
-                            right.Item().AlignRight().Text(data.GeneratedAt.ToString("dd/MM/yyyy HH:mm"))
-                                .FontSize(9).Bold().FontColor(Colors.White);
-                        });
-                    });
-                });
-
-                page.Content().PaddingVertical(10).Column(col =>
-                {
-                    col.Spacing(10);
-
-                    // KPI bar
-                    col.Item().Row(row =>
-                    {
-                        row.Spacing(8);
-                        KpiCard(row.RelativeItem(), "Tuyến định tuyến", $"{data.Routes.Count(r => r.IsActive)} / {data.Routes.Count}", "Đang bật / Tổng số");
-                        KpiCard(row.RelativeItem(), "API Clients", $"{data.Clients.Count(c => c.IsActive)} / {data.Clients.Count}", "Keys đã được che");
-                        KpiCard(row.RelativeItem(), "Lưu lượng 30 ngày", data.TotalRequests30d.ToString("N0"), $"Lỗi >=400: {data.ErrorRatePct:F2}%");
-                        KpiCard(row.RelativeItem(), "Độ trễ TB / P95", $"{data.AvgLatencyMs:F1} / {data.P95LatencyMs} ms", $"Lỗi 5xx: {data.ServerErrors30d:N0} · DLQ: {data.Deliveries.Count(d => d.Status == "DEAD_LETTER")}");
-                    });
-
-                    // Routes table
-                    col.Item().Text("1. Danh sách Tuyến Định tuyến & Upstream").FontSize(11).Bold().FontColor(TealHex);
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(c =>
-                        {
-                            c.RelativeColumn(2.1f);
-                            c.RelativeColumn(1.1f);
-                            c.RelativeColumn(3.2f);
-                            c.ConstantColumn(52);
-                            c.ConstantColumn(45);
-                            c.ConstantColumn(60);
-                        });
-                        PdfTableHeader(table, new[] { "Tên tuyến", "Prefix", "Upstream URL", "Auth", "Timeout", "Trạng thái" });
-                        foreach (var r in data.Routes)
-                        {
-                            PdfCell(table, r.Name);
-                            PdfCell(table, $"/gw/{r.Prefix}");
-                            PdfCell(table, r.UpstreamBaseUrl);
-                            PdfCell(table, r.RequireAuth ? "Có" : "Không");
-                            PdfCell(table, $"{r.TimeoutSeconds}s");
-                            PdfCell(table, r.IsActive ? "Bật" : "Tắt");
-                        }
-                    });
-
-                    // Clients table (masked + Quota)
-                    col.Item().Text("2. Danh sách API Client, Vòng đời & Hạn mức (Đã che khóa bảo mật)").FontSize(11).Bold().FontColor(TealHex);
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(c =>
-                        {
-                            c.RelativeColumn(2.1f);
-                            c.RelativeColumn(1.6f);
-                            c.ConstantColumn(65);
-                            c.ConstantColumn(80);
-                            c.ConstantColumn(65);
-                        });
-                        PdfTableHeader(table, new[] { "Tên Client / Đối tác", "API Key (Masked)", "Rate/phút", "Quota ngày", "Trạng thái" });
-                        foreach (var c in data.Clients)
-                        {
-                            PdfCell(table, $"{c.Name} ({c.PlanCode})");
-                            PdfCell(table, MaskKey(c.ApiKey));
-                            PdfCell(table, $"{c.RateLimitPerMin} req/m");
-                            PdfCell(table, $"{c.DailyUsed:N0}/{c.DailyQuota:N0}");
-                            PdfCell(table, string.IsNullOrWhiteSpace(c.Status) ? (c.IsActive ? "ACTIVE" : "SUSPENDED") : c.Status);
-                        }
-                    });
-
-                    // Fleet health metrics
-                    col.Item().Text("3. Sức khỏe Hệ sinh thái & Lưu lượng theo Ứng dụng (30 ngày gần nhất)").FontSize(11).Bold().FontColor(TealHex);
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(c =>
-                        {
-                            c.RelativeColumn(2.4f);
-                            c.ConstantColumn(70);
-                            c.ConstantColumn(60);
-                            c.ConstantColumn(75);
-                            c.ConstantColumn(75);
-                        });
-                        PdfTableHeader(table, new[] { "Tuyến / Ứng dụng", "Lượt gọi", "Số lỗi", "Độ trễ TB", "Độ trễ Max" });
-                        if (data.AppMetrics.Count == 0)
-                        {
-                            table.Cell().ColumnSpan(5).BorderBottom(0.5f).BorderColor(BorderHex).Padding(6)
-                                .Text("Chưa ghi nhận lưu lượng trong 30 ngày gần nhất.").FontColor("#64748B");
-                        }
-                        else
-                        {
-                            foreach (var m in data.AppMetrics.Take(20))
-                            {
-                                PdfCell(table, m.App);
-                                PdfCell(table, m.Count.ToString("N0"));
-                                PdfCell(table, m.Errors.ToString("N0"));
-                                PdfCell(table, $"{m.AvgLatencyMs:F1} ms");
-                                PdfCell(table, $"{m.MaxLatencyMs} ms");
-                            }
-                        }
-                    });
-                });
-
-                page.Footer().AlignCenter().Text(txt =>
-                {
-                    txt.Span("MiniGate API Gateway · Báo cáo vận hành hệ sinh thái · Trang ").FontSize(8).FontColor("#64748B");
-                    txt.CurrentPageNumber().FontSize(8).FontColor("#64748B");
-                    txt.Span(" / ").FontSize(8).FontColor("#64748B");
-                    txt.TotalPages().FontSize(8).FontColor("#64748B");
-                });
-            });
+            ("Tuyến định tuyến", $"{data.Routes.Count(r => r.IsActive)} / {data.Routes.Count}", "Đang bật / Tổng số"),
+            ("API Clients", $"{data.Clients.Count(c => c.IsActive)} / {data.Clients.Count}", "Keys đã được che"),
+            ("Lưu lượng 30 ngày", data.TotalRequests30d.ToString("N0"), $"Lỗi >=400: {data.ErrorRatePct:F2}%"),
+            ("Độ trễ TB / P95", $"{data.AvgLatencyMs:F1} / {data.P95LatencyMs} ms", $"Lỗi 5xx: {data.ServerErrors30d:N0} · DLQ: {data.Deliveries.Count(d => d.Status == "DEAD_LETTER")}")
         });
 
-        return doc.GeneratePdf();
+        pdf.AddSectionHeading("1. Danh sách Tuyến Định tuyến & Upstream");
+        pdf.AddTable(
+            new[] { "Tên tuyến", "Prefix", "Upstream URL", "Auth", "Timeout", "Trạng thái" },
+            new[] { 2.0, 1.1, 3.0, 0.8, 0.7, 0.9 },
+            data.Routes.Select(r => (IReadOnlyList<string>)new[]
+            {
+                r.Name,
+                $"/gw/{r.Prefix}",
+                r.UpstreamBaseUrl,
+                r.RequireAuth ? "Có" : "Không",
+                $"{r.TimeoutSeconds}s",
+                r.IsActive ? "Bật" : "Tắt"
+            }).ToList(),
+            "Chưa có tuyến định tuyến.");
+
+        pdf.AddSectionHeading("2. Danh sách API Client, Vòng đời & Hạn mức (Đã che khóa bảo mật)");
+        pdf.AddTable(
+            new[] { "Tên Client / Đối tác", "API Key (Masked)", "Rate/phút", "Quota ngày", "Trạng thái" },
+            new[] { 2.2, 1.6, 0.9, 1.1, 1.0 },
+            data.Clients.Select(c => (IReadOnlyList<string>)new[]
+            {
+                $"{c.Name} ({c.PlanCode})",
+                MaskKey(c.ApiKey),
+                $"{c.RateLimitPerMin} req/m",
+                $"{c.DailyUsed:N0}/{c.DailyQuota:N0}",
+                string.IsNullOrWhiteSpace(c.Status) ? (c.IsActive ? "ACTIVE" : "SUSPENDED") : c.Status
+            }).ToList(),
+            "Chưa có API Client.");
+
+        pdf.AddSectionHeading("3. Sức khỏe Hệ sinh thái & Lưu lượng theo Ứng dụng (30 ngày gần nhất)");
+        pdf.AddTable(
+            new[] { "Tuyến / Ứng dụng", "Lượt gọi", "Số lỗi", "Độ trễ TB", "Độ trễ Max" },
+            new[] { 2.4, 0.9, 0.8, 1.0, 1.0 },
+            data.AppMetrics.Take(20).Select(m => (IReadOnlyList<string>)new[]
+            {
+                m.App,
+                m.Count.ToString("N0"),
+                m.Errors.ToString("N0"),
+                $"{m.AvgLatencyMs:F1} ms",
+                $"{m.MaxLatencyMs} ms"
+            }).ToList(),
+            "Chưa ghi nhận lưu lượng trong 30 ngày gần nhất.");
+
+        return pdf.Finish();
     }
 
     private async Task<GatewayExportSnapshot> LoadSnapshotAsync(CancellationToken ct)
@@ -300,6 +218,11 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
 
         var scopes = await db.ClientRouteScopes.AsNoTracking().OrderBy(s => s.ClientName).Take(50).ToListAsync(ct);
         var deliveries = await db.WebhookDeliveries.AsNoTracking().OrderByDescending(d => d.CreatedAt).Take(50).ToListAsync(ct);
+
+        var modelCount = await db.MstModels.AsNoTracking().CountAsync(ct);
+        var specCount = await db.MstSpecs.AsNoTracking().CountAsync(ct);
+        var priceCount = await db.MstSpecPrices.AsNoTracking().CountAsync(ct);
+        var pidCount = await db.PrdProductIDs.AsNoTracking().CountAsync(ct);
 
         var since = DateTime.Now.Date.AddDays(-29);
         var recentLogs = await db.Logs.IgnoreQueryFilters().AsNoTracking()
@@ -340,6 +263,10 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
             total == 0 ? 0.0 : Math.Round(errors * 100.0 / total, 2),
             avgLatency,
             p95Latency,
+            modelCount,
+            specCount,
+            priceCount,
+            pidCount,
             DateTime.Now);
     }
 
@@ -385,34 +312,6 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
         }
     }
 
-    private static void KpiCard(IContainer container, string label, string value, string sub)
-    {
-        container.Border(0.75f).BorderColor(BorderHex).Background("#F8FAFC").Padding(8).Column(c =>
-        {
-            c.Item().Text(label).FontSize(7.5f).FontColor("#64748B");
-            c.Item().PaddingTop(2).Text(value).FontSize(13).Bold().FontColor(TealHex);
-            c.Item().PaddingTop(1).Text(sub).FontSize(7).FontColor("#475569");
-        });
-    }
-
-    private static void PdfTableHeader(TableDescriptor table, string[] headers)
-    {
-        table.Header(header =>
-        {
-            foreach (var h in headers)
-            {
-                header.Cell().Background(TealHex).Padding(5)
-                    .Text(h).FontSize(8.5f).Bold().FontColor(Colors.White);
-            }
-        });
-    }
-
-    private static void PdfCell(TableDescriptor table, string text)
-    {
-        table.Cell().BorderBottom(0.5f).BorderColor(BorderHex).Padding(4)
-            .Text(text).FontSize(8.2f);
-    }
-
     private sealed record AppMetricRow(string App, int Count, int Errors, double AvgLatencyMs, long MaxLatencyMs, DateTime LastAt);
 
     private sealed record GatewayExportSnapshot(
@@ -429,5 +328,9 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
         double ErrorRatePct,
         double AvgLatencyMs,
         long P95LatencyMs,
+        int ModelCount,
+        int SpecCount,
+        int SpecPriceCount,
+        int ProductIdCount,
         DateTime GeneratedAt);
 }
