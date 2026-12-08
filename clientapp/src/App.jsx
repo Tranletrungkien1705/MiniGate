@@ -19,6 +19,8 @@ import { EqrTracePage, InBrandPage } from './pages/InBrandEqrPages'
 import { MobileCatalogPage } from './pages/MobileCatalogPage'
 import { ApprovalsPage, DmsPage, QContractPage, QinvoicePage } from './pages/CommercePages'
 import { ApiHubPage, IgossPage, MasterDataPage } from './pages/CrmSystemPages'
+import './vinacore-ui/styles/vinacore-responsive.css'
+import { VinaCopilotDrawer, VinaConsentCheckbox, submitVinaConsent } from './vinacore-ui'
 
 const MODULES = [
   {
@@ -89,6 +91,11 @@ function ShellLayout({ orgName }) {
   const [cmdOpen, setCmdOpen] = useState(false)
   const [exporting, setExporting] = useState('')
   const [token, setToken] = useState(getBearerToken())
+  const [consentOpen, setConsentOpen] = useState(false)
+  const [consentEmail, setConsentEmail] = useState('devops@minigate.vn')
+  const [consentName, setConsentName] = useState('Quản trị viên Gateway')
+  const [consentVal, setConsentVal] = useState({ consentProfileAndLogin: false, consentPreferencesAndAiHistory: true })
+  const [consentMsg, setConsentMsg] = useState('')
   const loc = useLocation()
   const navigate = useNavigate()
 
@@ -313,6 +320,13 @@ function ShellLayout({ orgName }) {
                   aria-label="Authorization Bearer token"
                 />
               </div>
+              <button
+                type="button"
+                className="btn ghost xs"
+                onClick={() => { setConsentMsg(''); setConsentOpen(true) }}
+              >
+                NĐ 13/2023
+              </button>
             </div>
           </div>
 
@@ -321,6 +335,68 @@ function ShellLayout({ orgName }) {
           </main>
         </div>
       </div>
+
+      {consentOpen && (
+        <div className="modal-bg top" onClick={() => setConsentOpen(false)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-label="Đồng thuận dữ liệu cá nhân NĐ 13/2023" onClick={e => e.stopPropagation()}>
+            <div className="modal-head">
+              <h2>Đồng thuận Bảo vệ Dữ liệu Cá nhân (NĐ 13/2023)</h2>
+              <button type="button" className="btn gray sm" onClick={() => setConsentOpen(false)}>Đóng</button>
+            </div>
+            <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+              <div className="form-grid">
+                <div>
+                  <label>Họ tên quản trị viên *</label>
+                  <input value={consentName} onChange={e => setConsentName(e.target.value)} required />
+                </div>
+                <div>
+                  <label>Email công việc *</label>
+                  <input type="email" value={consentEmail} onChange={e => setConsentEmail(e.target.value)} required />
+                </div>
+              </div>
+              {consentMsg && <div className="flash ok" role="status"><span>{consentMsg}</span></div>}
+              <VinaConsentCheckbox
+                consentProfileAndLogin={consentVal.consentProfileAndLogin}
+                consentPreferencesAndAiHistory={consentVal.consentPreferencesAndAiHistory}
+                onChange={setConsentVal}
+              />
+            </div>
+            <div className="modal-foot">
+              <button type="button" className="btn gray sm" onClick={() => setConsentOpen(false)}>Đóng</button>
+              <button
+                type="button"
+                className="btn sm"
+                disabled={!consentVal.consentProfileAndLogin || !consentEmail.trim() || !consentName.trim()}
+                onClick={async () => {
+                  try {
+                    await submitVinaConsent('', {
+                      userId: consentEmail.trim(),
+                      email: consentEmail.trim(),
+                      fullName: consentName.trim(),
+                      role: 'DevOps',
+                      systemCode: 'MiniGate',
+                      consentProfileAndLogin: consentVal.consentProfileAndLogin,
+                      consentPreferencesAndAiHistory: consentVal.consentPreferencesAndAiHistory
+                    })
+                    setConsentMsg('Đã lưu xác nhận đồng thuận NĐ 13/2023.')
+                  } catch (ex) {
+                    setConsentMsg(ex?.message || 'Lỗi lưu đồng thuận.')
+                  }
+                }}
+              >
+                Lưu đồng thuận
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <VinaCopilotDrawer
+        key={token}
+        botName="GatewayCopilot"
+        roleLabel="DevOps · Tích hợp API"
+        authToken={token.replace(/^Bearer\s+/i, '').trim()}
+      />
 
       <CommandPalette
         open={cmdOpen}

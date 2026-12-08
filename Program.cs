@@ -4,6 +4,7 @@ using MiniGate.Data;
 using MiniGate.Models;
 using MiniGate.Services;
 using Serilog;
+using VinaCore.Core;
 
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 FleetObs.ConfigureLogger("minigate");
@@ -27,6 +28,7 @@ builder.Services.AddHttpClient();
 builder.Services.AddSingleton<RateLimiter>();
 builder.Services.AddSingleton<GatewayProxy>();
 builder.Services.AddFleetObs();
+builder.Services.AddMiniGateVinaPlatform(conn);
 builder.Services.AddControllers();
 
 var app = builder.Build();
@@ -186,6 +188,7 @@ app.MapGet("/api/bi/summary", async (AppDbContext db, int? days) =>
 });
 
 app.MapControllers();
+app.UseVinaCorePlatform();
 app.MapFallbackToFile("index.html");
 app.Run();
 
