@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
 using MiniGate.Models;
+using MiniGate.Services;
 
 namespace MiniGate.Controllers;
 
@@ -31,11 +32,12 @@ public class OS_MstSvTVAN_MstSv_Sys_UserController : MgApiControllerBase
             if (string.IsNullOrEmpty(uPass))
                 throw new MgBizException(MgErr.MstSv_Sys_User_Login_InvalidPassword, "Thiếu mật khẩu.");
 
-            var user = await Db.MstSvSysUsers.AsNoTracking().FirstOrDefaultAsync(x => x.UserCode == uCode)
+            var uLower = uCode.ToLowerInvariant();
+            var user = await Db.MstSvSysUsers.AsNoTracking().FirstOrDefaultAsync(x => x.UserCode.ToLower() == uLower || (x.UserEmail != null && x.UserEmail.ToLower() == uLower))
                 ?? throw new MgBizException(MgErr.MstSv_Sys_User_NotFound, $"Không tìm thấy tài khoản '{uCode}'.");
             if (user.FlagActive != "1")
                 throw new MgBizException(MgErrW12.WAS_OS_MstSvTVAN_MstSv_Sys_User_Login, $"Tài khoản '{uCode}' đã bị khóa.");
-            if (!string.Equals(user.UserPassword, uPass, StringComparison.Ordinal))
+            if (!MgPasswordHelper.Verify(user.UserPassword, uPass))
                 throw new MgBizException(MgErr.MstSv_Sys_User_Login_InvalidPassword, "Sai mật khẩu MasterServer.");
 
             var sessionToken = $"ostvan_{Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))}";

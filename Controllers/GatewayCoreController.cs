@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
 using MiniGate.Models;
+using MiniGate.Services;
 
 namespace MiniGate.Controllers;
 
@@ -87,8 +88,9 @@ public class GatewayCoreController : MgApiControllerBase
             if (blocked)
                 throw new MgBizException(MgErr.GatewayCore_Inos_RequestToken, $"Tài khoản '{code}' nằm trong danh sách đen.");
 
-            var u = await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.UserCode == code || x.Email == code));
-            if (u == null || string.IsNullOrEmpty(u.Password) || u.Password != pwd)
+            var cLower = code.ToLowerInvariant();
+            var u = await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.UserCode.ToLower() == cLower || (x.Email != "" && x.Email.ToLower() == cLower)));
+            if (u == null || !MgPasswordHelper.Verify(u.Password, pwd))
                 throw new MgBizException(MgErr.GatewayCore_Inos_RequestToken, "Thông tin đăng nhập Inos không hợp lệ.");
             if (u.FlagActive != "1")
                 throw new MgBizException(MgErr.GatewayCore_Inos_RequestToken, $"Tài khoản '{code}' chưa kích hoạt.");

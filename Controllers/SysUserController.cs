@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
 using MiniGate.Models;
+using MiniGate.Services;
 
 namespace MiniGate.Controllers;
 
@@ -68,12 +69,14 @@ public class SysUserController : MgApiControllerBase
             if (string.IsNullOrEmpty(uPass))
                 throw new MgBizException(MgErr.Sys_User_Login_InvalidPassword, "Mật khẩu không được để trống.");
 
-            var user = await Db.SysUserAccounts.AsNoTracking().FirstOrDefaultAsync(x => x.UserCode == uCode);
+            var uLower = uCode.ToLowerInvariant();
+            var user = await Db.SysUserAccounts.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.UserCode.ToLower() == uLower || (x.EMail != null && x.EMail.ToLower() == uLower));
             if (user == null)
                 throw new MgBizException(MgErr.Sys_User_UserCodeNotFound, $"Không tìm thấy tài khoản '{uCode}'.");
             if (user.FlagActive != "1")
                 throw new MgBizException(MgErr.Sys_User_FlagActiveNotMatched, $"Tài khoản '{uCode}' đang bị khóa.");
-            if (!string.Equals(user.UserPassword, uPass, StringComparison.Ordinal))
+            if (!MgPasswordHelper.Verify(user.UserPassword, uPass))
                 throw new MgBizException(MgErr.Sys_User_Login_InvalidPassword, "Sai mật khẩu đăng nhập.");
 
             return ServiceSuccess(await BuildUserResultAsync(user, tid));
@@ -192,10 +195,10 @@ public class SysUserController : MgApiControllerBase
                 ?? throw new MgBizException(MgErr.Sys_User_UserCodeNotFound, $"Không tìm thấy tài khoản '{uCode}'.");
 
             var oldPwd = inp.UserPassword ?? rq.WAUserPassword ?? "";
-            if (string.IsNullOrEmpty(oldPwd) || !string.Equals(user.UserPassword, oldPwd, StringComparison.Ordinal))
+            if (string.IsNullOrEmpty(oldPwd) || !MgPasswordHelper.Verify(user.UserPassword, oldPwd))
                 throw new MgBizException(MgErr.Sys_User_ChangePassword_InvalidOld, "Mật khẩu cũ không đúng.");
 
-            user.UserPassword = inp.UserPasswordNew;
+            user.UserPassword = MgPasswordHelper.Hash(inp.UserPasswordNew);
             user.LogLUDTimeUTC = NowUtcStr();
             user.LogLUBy = rq.WAUserCode?.Trim() ?? uCode;
             await Db.SaveChangesAsync();
@@ -232,7 +235,7 @@ public class SysUserController : MgApiControllerBase
                 NetworkID = string.IsNullOrWhiteSpace(inp.NetworkID) ? (rq.NetworkID ?? netId) : inp.NetworkID.Trim(),
                 OrgID = string.IsNullOrWhiteSpace(inp.OrgID) ? (rq.OrgID ?? orgId) : inp.OrgID.Trim(),
                 UserName = inp.UserName ?? uCode,
-                UserPassword = inp.UserPassword ?? "",
+                UserPassword = string.IsNullOrEmpty(inp.UserPassword) ? "" : MgPasswordHelper.Hash(inp.UserPassword),
                 PhoneNo = inp.PhoneNo ?? "",
                 EMail = inp.EMail ?? "",
                 MST = inp.MST ?? "",

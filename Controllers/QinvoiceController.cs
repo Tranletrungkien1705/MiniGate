@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
 using MiniGate.Models;
+using MiniGate.Services;
 
 namespace MiniGate.Controllers;
 
@@ -663,9 +664,10 @@ public class QinvoiceController : MgApiControllerBase
             if (string.IsNullOrWhiteSpace(uCode) || string.IsNullOrEmpty(uPass))
                 throw new MgBizException(MgErr.Qinvoice_MstSv_Sys_User_Login, "Thiếu UserCode hoặc mật khẩu đăng nhập.");
 
+            var uLower = uCode.ToLowerInvariant();
             var user = await Db.MstSvSysUsers.AsNoTracking()
-                .FirstOrDefaultAsync(x => x.UserCode == uCode && x.FlagActive == "1");
-            if (user == null || !string.Equals(user.UserPassword, uPass, StringComparison.Ordinal))
+                .FirstOrDefaultAsync(x => (x.UserCode.ToLower() == uLower || (x.UserEmail != null && x.UserEmail.ToLower() == uLower)) && x.FlagActive == "1");
+            if (user == null || !MgPasswordHelper.Verify(user.UserPassword, uPass))
                 throw new MgBizException(MgErr.Qinvoice_MstSv_Sys_User_Login, $"Sai thông tin đăng nhập MasterServer '{uCode}'.");
 
             var safeUser = new MstSvSysUser

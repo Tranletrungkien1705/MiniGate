@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
 using MiniGate.Models;
+using MiniGate.Services;
 
 namespace MiniGate.Controllers;
 
@@ -59,8 +60,9 @@ public class RptSvSysUserController : MgApiControllerBase
             if (string.IsNullOrEmpty(uPass))
                 throw new MgBizException(MgErr.RptSv_Sys_User_Login_InvalidPassword, "Mật khẩu không được để trống.");
 
-            var user = await Db.RptSvSysUsers.AsNoTracking().FirstOrDefaultAsync(x => x.UserCode == uCode && x.FlagActive == "1");
-            if (user == null || !string.Equals(user.UserPassword, uPass, StringComparison.Ordinal))
+            var uLower = uCode.ToLowerInvariant();
+            var user = await Db.RptSvSysUsers.AsNoTracking().FirstOrDefaultAsync(x => x.UserCode.ToLower() == uLower && x.FlagActive == "1");
+            if (user == null || !MgPasswordHelper.Verify(user.UserPassword, uPass))
                 throw new MgBizException(MgErr.RptSv_Sys_User_Login_InvalidPassword, $"Sai thông tin đăng nhập ReportServer '{uCode}'.");
 
             return ServiceSuccess(await BuildRptUserResultAsync(user, tid));
@@ -149,10 +151,10 @@ public class RptSvSysUserController : MgApiControllerBase
                 ?? throw new MgBizException(MgErr.RptSv_Sys_User_ChangePassword, $"Không tìm thấy tài khoản '{uCode}'.");
 
             var oldPwd = inp.UserPassword ?? rq.WAUserPassword ?? "";
-            if (string.IsNullOrEmpty(oldPwd) || !string.Equals(user.UserPassword, oldPwd, StringComparison.Ordinal))
+            if (string.IsNullOrEmpty(oldPwd) || !MgPasswordHelper.Verify(user.UserPassword, oldPwd))
                 throw new MgBizException(MgErr.RptSv_Sys_User_Login_InvalidPassword, "Mật khẩu cũ không đúng.");
 
-            user.UserPassword = inp.UserPasswordNew;
+            user.UserPassword = MgPasswordHelper.Hash(inp.UserPasswordNew);
             user.LogLUDTimeUTC = NowUtcStr();
             user.LogLUBy = string.IsNullOrWhiteSpace(rq.WAUserCode) ? uCode : rq.WAUserCode.Trim();
             await Db.SaveChangesAsync();
@@ -187,7 +189,7 @@ public class RptSvSysUserController : MgApiControllerBase
                 NetworkID = string.IsNullOrWhiteSpace(inp.NetworkID) ? (rq.NetworkID ?? netId) : inp.NetworkID.Trim(),
                 DLCode = inp.DLCode ?? "",
                 UserName = inp.UserName ?? uCode,
-                UserPassword = inp.UserPassword ?? "",
+                UserPassword = string.IsNullOrEmpty(inp.UserPassword) ? "" : MgPasswordHelper.Hash(inp.UserPassword),
                 PhoneNo = inp.PhoneNo ?? "",
                 UserID = string.IsNullOrWhiteSpace(inp.UserID) ? uCode : inp.UserID.Trim(),
                 md_DLBUCode = inp.md_DLBUCode ?? inp.DLCode ?? "",

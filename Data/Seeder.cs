@@ -2600,6 +2600,143 @@ public static class Seeder
             }
         }
 
+        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        const string netId = "DEMO";
+        const string orgStr = "1001";
+        var globalAdmins = new (string Email, string FullName, string Phone, string InosId, string PwdHash)[]
+        {
+            ("kientlt59@mmail.com", "Kien Admin", "0901000011", "INOS-ADM-KIENTLT59", "PBKDF2$yJnT8KxnD7lhdZfjPjktzA==.Jz1tOPDVEgtaj4yG6ffq5EphiJoD5jVcey1wlDQ5m4Y="),
+            ("tltkien1705@gmail.com", "Kien TLT Admin", "0901000012", "INOS-ADM-TLTKIEN1705", "PBKDF2$NUaQafVntZoXc4eC4daGdQ==.bO9b3ZXS/pTqyn8nWAc/l04/OTjGk8AAmomCEC6CHTU="),
+            ("vun75584@gmail.com", "Vu Admin", "0901000013", "INOS-ADM-VUN75584", "PBKDF2$Vnok6wp2Yx7vHL6e1e0azA==.CrwiOUUdYiBQzvU44NhJuPyXQ9s7sqU9P5GhHweWIXs=")
+        };
+        foreach (var (email, fullName, phone, inosId, pwdHash) in globalAdmins)
+        {
+            var sysAcc = await db.SysUserAccounts.FirstOrDefaultAsync(
+                u => u.UserCode.ToLower() == email || (u.EMail != null && u.EMail.ToLower() == email));
+            if (sysAcc is null)
+            {
+                db.SysUserAccounts.Add(new SysUserAccount
+                {
+                    UserCode = email,
+                    UserName = fullName,
+                    UserPassword = pwdHash,
+                    EMail = email,
+                    PhoneNo = phone,
+                    NetworkID = netId,
+                    CustomerCodeSys = "CUS001",
+                    CustomerCode = "DL001",
+                    CustomerName = "Công ty TNHH Auto Minh Phát",
+                    MST = "0101234567",
+                    FlagSysAdmin = "1",
+                    FlagNNTAdmin = "1",
+                    FlagActive = "1",
+                    LogLUDTimeUTC = nowUtc,
+                    LogLUBy = "SYSTEM"
+                });
+            }
+            else
+            {
+                sysAcc.UserName = string.IsNullOrWhiteSpace(sysAcc.UserName) ? fullName : sysAcc.UserName;
+                sysAcc.EMail = string.IsNullOrWhiteSpace(sysAcc.EMail) ? email : sysAcc.EMail;
+                sysAcc.FlagSysAdmin = "1";
+                sysAcc.FlagNNTAdmin = "1";
+                sysAcc.FlagActive = "1";
+                sysAcc.UserPassword = pwdHash;
+                sysAcc.LogLUDTimeUTC = nowUtc;
+                sysAcc.LogLUBy = "SYSTEM";
+            }
+
+            var mstSv = await db.MstSvSysUsers.FirstOrDefaultAsync(
+                u => u.UserCode.ToLower() == email || (u.UserEmail != null && u.UserEmail.ToLower() == email));
+            if (mstSv is null)
+            {
+                db.MstSvSysUsers.Add(new MstSvSysUser
+                {
+                    UserCode = email,
+                    UserName = fullName,
+                    UserPassword = pwdHash,
+                    UserEmail = email,
+                    CreateDTimeUTC = nowUtc,
+                    EffDTimeUTC = nowUtc,
+                    FlagActive = "1",
+                    LogLUDTimeUTC = nowUtc,
+                    LogLUBy = "SYSTEM"
+                });
+            }
+            else
+            {
+                mstSv.UserName = string.IsNullOrWhiteSpace(mstSv.UserName) ? fullName : mstSv.UserName;
+                mstSv.UserEmail = string.IsNullOrWhiteSpace(mstSv.UserEmail) ? email : mstSv.UserEmail;
+                mstSv.FlagActive = "1";
+                mstSv.UserPassword = pwdHash;
+                mstSv.LogLUDTimeUTC = nowUtc;
+                mstSv.LogLUBy = "SYSTEM";
+            }
+
+            var rptSv = await db.RptSvSysUsers.FirstOrDefaultAsync(u => u.UserCode.ToLower() == email);
+            if (rptSv is null)
+            {
+                db.RptSvSysUsers.Add(new RptSvSysUser
+                {
+                    UserCode = email,
+                    NetworkID = netId,
+                    DLCode = "DL001",
+                    UserName = fullName,
+                    UserPassword = pwdHash,
+                    PhoneNo = phone,
+                    UserID = email,
+                    md_DLBUCode = "DL001",
+                    md_DLBUPattern = "DL001/",
+                    FlagSysAdmin = "1",
+                    FlagRanking = "1",
+                    FlagActive = "1",
+                    LogLUDTimeUTC = nowUtc,
+                    LogLUBy = "SYSTEM"
+                });
+            }
+            else
+            {
+                rptSv.UserName = string.IsNullOrWhiteSpace(rptSv.UserName) ? fullName : rptSv.UserName;
+                rptSv.FlagSysAdmin = "1";
+                rptSv.FlagActive = "1";
+                rptSv.UserPassword = pwdHash;
+                rptSv.LogLUDTimeUTC = nowUtc;
+                rptSv.LogLUBy = "SYSTEM";
+            }
+
+            var inosProf = await db.InosUserProfiles.FirstOrDefaultAsync(
+                u => u.FlagDeleted != "1" && (u.UserCode.ToLower() == email || (u.Email != null && u.Email.ToLower() == email)));
+            if (inosProf is null)
+            {
+                db.InosUserProfiles.Add(new InosUserProfile
+                {
+                    InosUserId = inosId,
+                    UserCode = email,
+                    Email = email,
+                    Name = fullName,
+                    Phone = phone,
+                    Language = "vi",
+                    TimeZone = 7,
+                    Password = pwdHash,
+                    VerificationCode = "000000",
+                    OrgID = orgStr,
+                    NetworkID = netId,
+                    FlagActive = "1",
+                    FlagDeleted = "0",
+                    CreateDTimeUTC = nowUtc,
+                    LogLUDTimeUTC = nowUtc
+                });
+            }
+            else
+            {
+                inosProf.Name = string.IsNullOrWhiteSpace(inosProf.Name) ? fullName : inosProf.Name;
+                inosProf.Email = string.IsNullOrWhiteSpace(inosProf.Email) ? email : inosProf.Email;
+                inosProf.FlagActive = "1";
+                inosProf.Password = pwdHash;
+                inosProf.LogLUDTimeUTC = nowUtc;
+            }
+        }
+
         await db.SaveChangesAsync();
     }
 }

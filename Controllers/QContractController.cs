@@ -704,8 +704,9 @@ public class QContractController : MgApiControllerBase
             if (string.IsNullOrEmpty(ucode))
                 throw new MgBizException(MgErr.QContract_User_Login, "Thiếu tên đăng nhập (UserCode).");
 
-            var user = await Db.SysUserAccounts.AsNoTracking().FirstOrDefaultAsync(x => x.FlagActive == "1" && (x.UserCode == ucode || x.EMail == ucode));
-            if (user == null || string.IsNullOrEmpty(pwd) || user.UserPassword != pwd)
+            var uLower = ucode.ToLowerInvariant();
+            var user = await Db.SysUserAccounts.AsNoTracking().FirstOrDefaultAsync(x => x.FlagActive == "1" && (x.UserCode.ToLower() == uLower || (x.EMail != null && x.EMail.ToLower() == uLower)));
+            if (user == null || string.IsNullOrEmpty(pwd) || !MgPasswordHelper.Verify(user.UserPassword, pwd))
                 throw new MgBizException(MgErr.QContract_User_Login, "Sai tài khoản hoặc mật khẩu QContract.");
 
             var safeUser = RedactUser(user);

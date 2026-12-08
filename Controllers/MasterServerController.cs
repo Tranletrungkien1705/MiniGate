@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
 using MiniGate.Models;
+using MiniGate.Services;
 
 namespace MiniGate.Controllers;
 
@@ -66,11 +67,12 @@ public class MasterServerController : MgApiControllerBase
             if (string.IsNullOrEmpty(uPass))
                 throw new MgBizException(MgErr.MstSv_Sys_User_Login_InvalidPassword, "Mật khẩu không được để trống.");
 
-            var user = await Db.MstSvSysUsers.AsNoTracking().FirstOrDefaultAsync(x => x.UserCode == uCode)
+            var uLower = uCode.ToLowerInvariant();
+            var user = await Db.MstSvSysUsers.AsNoTracking().FirstOrDefaultAsync(x => x.UserCode.ToLower() == uLower || (x.UserEmail != null && x.UserEmail.ToLower() == uLower))
                 ?? throw new MgBizException(MgErr.MstSv_Sys_User_NotFound, $"Không tìm thấy tài khoản MasterServer '{uCode}'.");
             if (user.FlagActive != "1")
                 throw new MgBizException(MgErr.MstSv_Sys_User_Login, $"Tài khoản '{uCode}' đang bị khóa.");
-            if (!string.Equals(user.UserPassword, uPass, StringComparison.Ordinal))
+            if (!MgPasswordHelper.Verify(user.UserPassword, uPass))
                 throw new MgBizException(MgErr.MstSv_Sys_User_Login_InvalidPassword, "Sai mật khẩu MasterServer.");
 
             return ServiceSuccess(new MgRT_MstSv_Sys_User
@@ -96,9 +98,10 @@ public class MasterServerController : MgApiControllerBase
             if (string.IsNullOrWhiteSpace(uCode) || string.IsNullOrEmpty(uPass))
                 throw new MgBizException(MgErr.MstSv_Sys_User_GetAccessToken, "Thiếu thông tin xác thực cấp token.");
 
-            var user = await Db.MstSvSysUsers.AsNoTracking().FirstOrDefaultAsync(x => x.UserCode == uCode && x.FlagActive == "1")
+            var uLower = uCode.ToLowerInvariant();
+            var user = await Db.MstSvSysUsers.AsNoTracking().FirstOrDefaultAsync(x => (x.UserCode.ToLower() == uLower || (x.UserEmail != null && x.UserEmail.ToLower() == uLower)) && x.FlagActive == "1")
                 ?? throw new MgBizException(MgErr.MstSv_Sys_User_NotFound, $"Không tìm thấy tài khoản '{uCode}'.");
-            if (!string.Equals(user.UserPassword, uPass, StringComparison.Ordinal))
+            if (!MgPasswordHelper.Verify(user.UserPassword, uPass))
                 throw new MgBizException(MgErr.MstSv_Sys_User_Login_InvalidPassword, "Sai mật khẩu.");
 
             var tokenHint = $"mstsv_tok_{Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))}";
