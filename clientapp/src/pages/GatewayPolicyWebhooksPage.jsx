@@ -2,11 +2,19 @@
  * GatewayPolicyWebhooksPage.jsx — Quản trị Scoped Rate-Limiting & Webhook Dead-Letter Queue (/gateway/policies).
  */
 import React, { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, fmtDateTime } from '../api'
 import { Badge, Field, Flash, Modal, Pagination, TableExportButtons, paginateList } from '../components/UiKit'
 
 export function GatewayPolicyWebhooksPage() {
-  const [tab, setTab] = useState('scopes') // scopes | subs | dlq
+  const [sp] = useSearchParams()
+  const initTab = sp.get('tab') || 'scopes'
+  const [tab, setTab] = useState(['scopes', 'subs', 'dlq'].includes(initTab) ? initTab : 'scopes') // scopes | subs | dlq
+
+  useEffect(() => {
+    const t = sp.get('tab')
+    if (t && ['scopes', 'subs', 'dlq'].includes(t)) setTab(t)
+  }, [sp])
   const [scopes, setScopes] = useState([])
   const [clients, setClients] = useState([])
   const [routes, setRoutes] = useState([])

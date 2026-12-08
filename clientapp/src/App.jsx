@@ -27,61 +27,92 @@ const MODULES = [
     id: 'overview',
     label: 'Tổng quan',
     icon: 'dashboard',
+    defaultTo: '/',
+  },
+  {
+    id: 'tier1',
+    tierNo: 1,
+    phase: 'input',
+    label: '1. KYC & API Keys',
+    tierTitle: 'Tầng 1 · Đối tác KYC & Cấp phát Key',
+    icon: 'key',
+    defaultTo: '/orgs',
     items: [
       { to: '/', label: 'Tổng quan & Điều hành', tag: 'KPI', icon: 'dashboard', end: true },
-      { to: '/bi', label: 'Fleet BI & Telemetry P95', tag: 'BI', icon: 'chart' },
-      { to: '/logs', label: 'Nhật ký lưu lượng /gw', tag: 'Logs', icon: 'activity' }
-    ]
-  },
-  {
-    id: 'gateway',
-    label: 'Cổng kết nối',
-    icon: 'gateway',
-    items: [
-      { to: '/routes', label: 'Tuyến định tuyến', tag: 'Routes', icon: 'gateway' },
+      { to: '/orgs', label: 'Đối tác KYC & Tenant', tag: 'Orgs', icon: 'building' },
       { to: '/clients', label: 'API Client & Key Lifecycle', tag: 'Keys', icon: 'key' },
-      { to: '/gateway/policies', label: 'Scope & Webhook DLQ', tag: 'Policy', icon: 'shield' },
-      { to: '/playground', label: 'Thử nghiệm /gw', tag: 'Proxy', icon: 'terminal' },
-      { to: '/api-hub', label: 'Trung tâm API Nghiệp vụ', tag: 'Hub', icon: 'globe' }
-    ]
+      { to: '/gateway/policies?tab=scopes', label: 'Phân quyền Route Scope', tag: 'Scope', icon: 'shield' },
+      { to: '/screens', label: 'Cổng SPA & Mẫu Email', tag: 'Portal', icon: 'globe' },
+    ],
   },
   {
-    id: 'supply',
-    label: 'Kho & Tem',
-    icon: 'warehouse',
+    id: 'tier2',
+    tierNo: 2,
+    phase: 'process',
+    label: '2. Định tuyến & Kho',
+    tierTitle: 'Tầng 2 · Định tuyến & Tích hợp API',
+    icon: 'gateway',
+    defaultTo: '/routes',
     items: [
+      { to: '/routes', label: 'Tuyến định tuyến /gw', tag: 'Routes', icon: 'gateway' },
+      { to: '/playground', label: 'Thử nghiệm /gw Proxy', tag: 'Proxy', icon: 'terminal' },
+      { to: '/api-hub', label: 'Trung tâm API Nghiệp vụ', tag: 'Hub', icon: 'globe' },
+      { to: '/mobile-catalog', label: 'Mobile Catalog & Sync', tag: 'PIM', icon: 'layers' },
       { to: '/inventory', label: 'Kho & Tồn kho', tag: 'Kho', icon: 'warehouse' },
       { to: '/inbrand', label: 'Tem InBrand & Thùng', tag: 'QR', icon: 'qr' },
       { to: '/eqr-qrbrand', label: 'EQR · QRBrand · ETemNN', tag: 'Truy xuất', icon: 'layers' },
-      { to: '/mobile-catalog', label: 'Mobile Catalog & Sync', tag: 'PIM', icon: 'layers' }
-    ]
+    ],
   },
   {
-    id: 'commerce',
-    label: 'Thương mại',
-    icon: 'order',
+    id: 'tier3',
+    tierNo: 3,
+    phase: 'approve',
+    label: '3. SRE & Webhook',
+    tierTitle: 'Tầng 3 · SRE, Webhook & Phê duyệt',
+    icon: 'shield',
+    defaultTo: '/bi?tab=routes',
     items: [
+      { to: '/bi?tab=routes', label: 'Telemetry & Latency P95', tag: 'P95', icon: 'chart' },
+      { to: '/gateway/policies?tab=subs', label: 'Webhook Subscriptions', tag: 'Hook', icon: 'shield' },
+      { to: '/gateway/policies?tab=dlq', label: 'Sự cố Webhook & DLQ', tag: 'DLQ', icon: 'activity' },
+      { to: '/approvals', label: 'Approvals Trình ký', tag: 'Duyệt', icon: 'wrench' },
       { to: '/dms', label: 'DMS & LQDMS Bán hàng', tag: 'Đơn hàng', icon: 'order' },
       { to: '/qcontract', label: 'QContract Hợp đồngĐT', tag: 'ESign', icon: 'shield' },
-      { to: '/qinvoice', label: 'Qinvoice Hóa đơnĐT', tag: 'HĐĐT', icon: 'finance' },
-      { to: '/approvals', label: 'Approvals Trình ký', tag: 'Duyệt', icon: 'wrench' }
-    ]
+    ],
   },
   {
-    id: 'admin',
-    label: 'Quản trị',
-    icon: 'settings',
+    id: 'tier4',
+    tierNo: 4,
+    phase: 'done',
+    label: '4. Quota & SLA BI',
+    tierTitle: 'Tầng 4 · Quota, Cước & Báo cáo SLA',
+    icon: 'chart',
+    defaultTo: '/bi?tab=quotas',
     items: [
+      { to: '/bi?tab=quotas', label: 'Đo đếm Quota & Đối soát', tag: 'Quota', icon: 'finance' },
+      { to: '/qinvoice', label: 'Qinvoice Hóa đơnĐT', tag: 'HĐĐT', icon: 'finance' },
+      { to: '/logs', label: 'Nhật ký lưu lượng /gw', tag: 'Logs', icon: 'activity' },
       { to: '/igoss', label: 'iGoss CSKH & Công việc', tag: 'CSKH', icon: 'users' },
-      { to: '/master-data', label: 'Danh mục & Tài khoản', tag: 'Danh mục', icon: 'settings' },
-      { to: '/orgs', label: 'Tổ chức (Tenant)', tag: 'Orgs', icon: 'building' },
-      { to: '/screens', label: 'Cổng SPA & Mẫu Email', tag: 'Portal', icon: 'globe' }
-    ]
-  }
+      { to: '/master-data', label: 'Danh mục & Tài khoản', tag: 'Master', icon: 'settings' },
+    ],
+  },
 ]
 
-function matchItem(item, pathname) {
-  return item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(item.to + '/')
+const PROCESS_TIERS = MODULES.filter(m => m.tierNo)
+
+function matchItem(item, loc) {
+  const [p, qs] = item.to.split('?')
+  if (qs) {
+    if (loc.pathname !== p) return false
+    const targetSp = new URLSearchParams(qs)
+    const curSp = new URLSearchParams(loc.search)
+    for (const [k, v] of targetSp.entries()) {
+      if (curSp.get(k) !== v) return false
+    }
+    return true
+  }
+  if (item.end) return loc.pathname === p
+  return loc.pathname === p || loc.pathname.startsWith(p + '/')
 }
 
 function ShellLayout({ orgName }) {
@@ -102,25 +133,29 @@ function ShellLayout({ orgName }) {
   useEffect(() => { setMobileNavOpen(false) }, [loc.pathname])
 
   const flatItems = useMemo(
-    () => MODULES.flatMap(m => m.items.map(it => ({ ...it, group: m.label, moduleId: m.id, path: it.to }))),
+    () => PROCESS_TIERS.flatMap(m => m.items.map(it => ({ ...it, group: m.tierTitle, moduleId: m.id, path: it.to }))),
     []
   )
 
-  const activeModule = useMemo(
-    () => MODULES.find(m => m.items.some(it => matchItem(it, loc.pathname))) || MODULES[0],
-    [loc.pathname]
-  )
+  const activeModule = useMemo(() => {
+    if (loc.pathname === '/') return MODULES[0]
+    const matchedTier = PROCESS_TIERS.find(m => m.items.some(it => it.to !== '/' && matchItem(it, loc)))
+    if (matchedTier) return matchedTier
+    if (loc.pathname.startsWith('/bi')) return PROCESS_TIERS[2]
+    if (loc.pathname.startsWith('/gateway/policies')) return PROCESS_TIERS[0]
+    return MODULES[0]
+  }, [loc])
 
   const activeItem = useMemo(
-    () => flatItems.find(it => matchItem(it, loc.pathname)) || activeModule.items[0],
-    [flatItems, activeModule, loc.pathname]
+    () => flatItems.find(it => matchItem(it, loc)) || flatItems[0],
+    [flatItems, loc]
   )
 
-  const visibleSubItems = useMemo(() => {
-    const q = navFilter.trim().toLowerCase()
-    if (!q) return activeModule.items
-    return activeModule.items.filter(it => `${it.label} ${it.tag} ${it.to}`.toLowerCase().includes(q))
-  }, [activeModule, navFilter])
+  const q = navFilter.trim().toLowerCase()
+  const filterItems = (items) => {
+    if (!q) return items
+    return items.filter(it => `${it.label} ${it.tag} ${it.to}`.toLowerCase().includes(q))
+  }
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -158,10 +193,8 @@ function ShellLayout({ orgName }) {
 
   const handleModuleSelect = (mod) => {
     setNavFilter('')
-    const alreadyInMod = mod.items.some(it => matchItem(it, loc.pathname))
-    if (!alreadyInMod && mod.items[0]) {
-      navigate(mod.items[0].to)
-    }
+    setMobileNavOpen(false)
+    if (mod.defaultTo) navigate(mod.defaultTo)
   }
 
   return (
@@ -246,43 +279,71 @@ function ShellLayout({ orgName }) {
         {mobileNavOpen && <div className="mobile-nav-backdrop" onClick={() => setMobileNavOpen(false)} />}
         <aside className={`mg-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Menu phân hệ con">
           <div className="mg-sidebar-head">
-            <span className="mg-sidebar-title" title={activeModule.label}>{activeModule.label}</span>
-            <button
-              type="button"
-              className="mg-collapse-btn"
-              onClick={() => setSidebarCollapsed(v => !v)}
-              title={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-              aria-label={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-            >
-              <Icon name={sidebarCollapsed ? 'chevron-right' : 'chevron-left'} size={15} />
-            </button>
+            <span className="mg-sidebar-title">Quy trình 4 Tầng · Gateway</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button
+                type="button"
+                className="mg-collapse-btn"
+                onClick={() => setSidebarCollapsed(v => !v)}
+                title={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+                aria-label={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+              >
+                <Icon name={sidebarCollapsed ? 'chevron-right' : 'chevron-left'} size={15} />
+              </button>
+              {mobileNavOpen && (
+                <button
+                  type="button"
+                  className="mg-collapse-btn"
+                  onClick={() => setMobileNavOpen(false)}
+                  aria-label="Đóng menu"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="mg-sidebar-search">
             <input
               value={navFilter}
               onChange={e => setNavFilter(e.target.value)}
-              placeholder={`Lọc trong ${activeModule.label}...`}
+              placeholder="Lọc 4 tầng chức năng..."
               aria-label="Lọc chức năng con"
             />
           </div>
 
           <nav className="mg-subnav">
-            {visibleSubItems.map(it => (
-              <NavLink
-                key={it.to}
-                to={it.to}
-                end={it.end}
-                title={it.label}
-                onClick={() => setMobileNavOpen(false)}
-                className={({ isActive }) => `mg-sublink ${isActive ? 'active' : ''}`}
-              >
-                <Icon name={it.icon} size={15} />
-                <span>{it.label}</span>
-                {it.tag && <span className="mg-sub-badge">{it.tag}</span>}
-              </NavLink>
-            ))}
-            {visibleSubItems.length === 0 && (
+            {PROCESS_TIERS.map(tier => {
+              const visible = filterItems(tier.items)
+              if (visible.length === 0) return null
+              const isTierActive = activeModule.id === tier.id
+              return (
+                <div key={tier.id} className={`mg-tier-block ${isTierActive ? 'tier-active' : ''}`}>
+                  <div className={`mg-tier-head tier-phase-${tier.phase}`} title={tier.tierTitle}>
+                    <span className="mg-tier-no">{tier.tierNo}</span>
+                    <span className="mg-tier-name">{tier.tierTitle.replace(/^Tầng \d+ · /, '')}</span>
+                  </div>
+                  {visible.map(it => {
+                    const active = matchItem(it, loc)
+                    return (
+                      <NavLink
+                        key={it.to}
+                        to={it.to}
+                        end={it.end}
+                        title={it.label}
+                        onClick={() => setMobileNavOpen(false)}
+                        className={() => `mg-sublink ${active ? 'active' : ''}`}
+                      >
+                        <Icon name={it.icon} size={15} />
+                        <span>{it.label}</span>
+                        {it.tag && <span className="mg-sub-badge">{it.tag}</span>}
+                      </NavLink>
+                    )
+                  })}
+                </div>
+              )
+            })}
+            {PROCESS_TIERS.every(tier => filterItems(tier.items).length === 0) && (
               <div className="muted" style={{ padding: '12px 10px', fontSize: 12 }}>
                 Không tìm thấy mục khớp. Nhấn <code>Ctrl+K</code> để tìm toàn hệ thống.
               </div>
@@ -395,7 +456,9 @@ function ShellLayout({ orgName }) {
         key={token}
         botName="GatewayCopilot"
         roleLabel="DevOps · Tích hợp API"
+        providerLabel="Gemini 3.5 Flash"
         authToken={token.replace(/^Bearer\s+/i, '').trim()}
+        onActionConfirmed={() => window.dispatchEvent(new CustomEvent('vinacore:refresh'))}
       />
 
       <CommandPalette

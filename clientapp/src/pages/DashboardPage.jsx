@@ -2,12 +2,14 @@
  * DashboardPage.jsx — Bảng điều hành tổng quan & Fleet BI cho VinaCore API Gateway (MiniGate).
  */
 import React, { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api, fmtMoney } from '../api'
 import { Badge, Flash, TableExportButtons } from '../components/UiKit'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
+import { VinaWorkflowMap } from '../vinacore-ui/index.js'
 
 export function DashboardPage() {
+  const navigate = useNavigate()
   const [dash, setDash] = useState(null)
   const [ov, setOv] = useState(null)
   const [bi, setBi] = useState(null)
@@ -39,7 +41,12 @@ export function DashboardPage() {
     }
   }
 
-  useEffect(() => { loadAll(days) }, [days])
+  useEffect(() => {
+    loadAll(days)
+    const onRefresh = () => loadAll(days)
+    window.addEventListener('vinacore:refresh', onRefresh)
+    return () => window.removeEventListener('vinacore:refresh', onRefresh)
+  }, [days])
 
   const dayBars = useMemo(() => {
     const items = bi?.perDay || []
@@ -93,9 +100,106 @@ export function DashboardPage() {
   }
 
   const errRate = Number(bi.totals?.errorRatePct ?? 0)
+  const dlqCount = ov.deadLetterWebhooks ?? bi.totals?.deadLetterWebhooks ?? 0
+
+  const workflowSteps = [
+    {
+      id: 'b1',
+      stepNo: 1,
+      phase: 'input',
+      title: 'Đăng ký Đối tác KYC & Gói cước',
+      subtitle: 'Khởi tạo Tenant tổ chức, định danh đối tác KYC & cấu hình gói cước SaaS.',
+      role: 'Kinh doanh',
+      count: bi.totals?.activeClients ?? dash.clients ?? 0,
+      countLabel: 'đối tác',
+      status: 'ok',
+      to: '/orgs',
+    },
+    {
+      id: 'b2',
+      stepNo: 2,
+      phase: 'input',
+      title: 'Cấp phát API Key & Phân quyền Route',
+      subtitle: 'Phát hành khóa API SANDBOX/ACTIVE, xoay khóa Grace 24h & gắn Scope tuyến.',
+      role: 'Quản trị',
+      count: ov.routeScopes ?? dash.clients ?? 0,
+      countLabel: 'scopes / key',
+      status: 'ok',
+      to: '/clients',
+    },
+    {
+      id: 'b3',
+      stepNo: 3,
+      phase: 'process',
+      title: 'Định tuyến Upstream & Rate Limit',
+      subtitle: 'Cấu hình proxy /gw/{prefix}, timeout & ngưỡng giới hạn tốc độ theo phút.',
+      role: 'Kỹ thuật',
+      count: dash.activeRoutes ?? 0,
+      countLabel: 'tuyến bật',
+      status: 'ok',
+      to: '/routes',
+    },
+    {
+      id: 'b4',
+      stepNo: 4,
+      phase: 'process',
+      title: 'Giám sát Telemetry, Latency & Circuit Breaker',
+      subtitle: 'Đo độ trễ P50/P95/P99, tỷ lệ lỗi 5xx & sức khỏe toàn cụm dịch vụ.',
+      role: 'SRE',
+      count: bi.totals?.p95LatencyMs ?? dash.avgLatency ?? 0,
+      countLabel: 'ms P95',
+      status: (bi.totals?.serverErrors ?? 0) > 0 ? 'warn' : 'ok',
+      to: '/bi?tab=routes',
+    },
+    {
+      id: 'b5',
+      stepNo: 5,
+      phase: 'approve',
+      title: 'Cảnh báo Sự cố & Quản lý Webhook',
+      subtitle: 'Giám sát giao nhận HMAC-SHA256 & xử lý replay hàng đợi Dead-Letter (DLQ).',
+      role: 'SRE',
+      count: dlqCount,
+      countLabel: 'DLQ',
+      pendingCount: dlqCount,
+      status: dlqCount > 0 ? 'danger' : 'ok',
+      to: '/gateway/policies?tab=dlq',
+    },
+    {
+      id: 'b6',
+      stepNo: 6,
+      phase: 'finance',
+      title: 'Đo đếm Quota Overage & Đối soát Cước',
+      subtitle: 'Theo dõi sản lượng sử dụng Daily Quota theo gói cước & đối soát hóa đơn.',
+      role: 'Kế toán',
+      count: bi.perClient?.length ?? dash.clients ?? 0,
+      countLabel: 'bảng cước',
+      status: 'ok',
+      to: '/bi?tab=quotas',
+    },
+    {
+      id: 'b7',
+      stepNo: 7,
+      phase: 'done',
+      title: 'Báo cáo SLA & Doanh thu SaaS',
+      subtitle: 'Truy vết nhật ký RequestLog /gw/*, tổng hợp SLA 99.9% & xuất Excel/PDF.',
+      role: 'Quản lý',
+      count: bi.totals?.requests ?? dash.requests24h ?? 0,
+      countLabel: 'requests',
+      status: 'ok',
+      to: '/logs',
+    },
+  ]
 
   return (
     <>
+      <VinaWorkflowMap
+        title="Bản đồ Luồng API Gateway & Đối soát Đối tác 7 Bước"
+        subtitle="Từ Đăng ký KYC & Gói cước → Cấp API Key & Scope → Định tuyến /gw → Telemetry P95 → Webhook DLQ → Quota Overage → Báo cáo SLA."
+        steps={workflowSteps}
+        activeStepId={dlqCount > 0 ? 'b5' : 'b4'}
+        onSelectStep={(step) => step?.to && navigate(step.to)}
+      />
+
       <div className="card" style={{ marginBottom: 18 }}>
         <div className="toolbar" style={{ marginBottom: 0 }}>
           <div style={{ flex: 1 }}>

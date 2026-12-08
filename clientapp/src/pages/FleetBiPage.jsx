@@ -6,16 +6,23 @@
  * - Bảng hiệu năng từng tuyến & Bảng hạn mức Đối tác (Partner Quota Utilization) với phân trang 15/25/50 + Xuất Excel/PDF.
  */
 import React, { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api, fmtDateTime, fmtMoney } from '../api'
 import { Badge, Field, Flash, Pagination, TableExportButtons, paginateList } from '../components/UiKit'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
 
 export function FleetBiPage() {
+  const [sp] = useSearchParams()
+  const initTab = sp.get('tab') || 'routes'
   const [days, setDays] = useState(7)
   const [bi, setBi] = useState(null)
   const [telemetry, setTelemetry] = useState(null)
-  const [tab, setTab] = useState('routes') // routes | quotas
+  const [tab, setTab] = useState(['routes', 'quotas'].includes(initTab) ? initTab : 'routes') // routes | quotas
+
+  useEffect(() => {
+    const t = sp.get('tab')
+    if (t && ['routes', 'quotas'].includes(t)) setTab(t)
+  }, [sp])
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(15)
