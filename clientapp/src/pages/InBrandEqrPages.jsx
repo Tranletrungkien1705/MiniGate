@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
-import { api, fmtDateTime, mgPost } from '../api'
+import { api, exportCurrentTable, fmtDateTime, mgPost } from '../api'
 import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, TableExportButtons, paginateList } from '../components/UiKit'
 import { WorkflowStepper } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export function InBrandPage() {
   const [tab, setTab] = useState('stamps') // stamps | boxes | blocks | broken
@@ -123,6 +124,25 @@ export function InBrandPage() {
   const [pageSize, setPageSize] = useState(15)
   const list = tab === 'stamps' ? stamps : tab === 'boxes' ? boxes : tab === 'blocks' ? (blkData.blocks || []) : broken
   const { slice, total, safePage } = paginateList(list, page, pageSize)
+
+  useVinaPageExport({
+    title: tab === 'stamps' ? 'Danh sách Tem Xác thực QR InBrand'
+      : tab === 'boxes' ? 'Danh sách Ghép Thùng InBrand'
+      : tab === 'blocks' ? 'Danh sách Map Block InBrand'
+      : 'Danh sách Phiếu Tem Hỏng InBrand',
+    onExportExcel: () => {
+      if (tab === 'stamps') return exportCurrentTable('xlsx', 'Danh sách Tem Xác thực QR InBrand', ['IDNo', 'Mã SP', 'Tên sản phẩm', 'Kho', 'BoxNo', 'BlockNo', 'Trạng thái BH'], stamps.map(s => [s.idNo, s.productCode, s.mp_ProductName || '', s.invCode, s.boxNo || '—', s.blockNo || '—', s.phoneNoUser ? `${s.phoneNoUser} (${s.warrantyDateStart || ''})` : 'Chưa kích hoạt']), 'TemInBrand')
+      if (tab === 'boxes') return exportCurrentTable('xlsx', 'Danh sách Ghép Thùng InBrand', ['BoxNo', 'IDNo', 'Kho', 'Mã SP', 'Thùng gốc', 'Thời gian quét'], boxes.map(m => [m.boxNo, m.idNo, m.invCode, m.productCode, m.refBoxNo || '—', fmtDateTime(m.mobileScanDTime)]), 'GhepThung')
+      if (tab === 'blocks') return exportCurrentTable('xlsx', 'Danh sách Block InBrand', ['BlockNo', 'BoxNo', 'Kho', 'Trạng thái', 'Cập nhật'], (blkData.blocks || []).map(b => [b.blockNo, b.boxNo, b.invCode || '—', b.flagActive === '1' ? 'ACTIVE' : 'OFF', fmtDateTime(b.logLUDTimeUTC)]), 'MapBlock')
+      return exportCurrentTable('xlsx', 'Danh sách Phiếu Tem Hỏng InBrand', ['Số phiếu hỏng', 'Xưởng', 'Trạng thái', 'Ngày tạo'], broken.map(b => [b.IF_BrokenStampNo || b.GenTimesNo, b.WorkShopCode, b.IF_BSStatus || 'SAVED', fmtDateTime(b.CreateDTimeUTC)]), 'TemHong')
+    },
+    onExportPdf: () => {
+      if (tab === 'stamps') return exportCurrentTable('pdf', 'DANH SÁCH TEM XÁC THỰC QR INBRAND', ['IDNo', 'Sản phẩm', 'Kho', 'BoxNo', 'BlockNo', 'Bảo hành PIN'], stamps.map(s => [s.idNo, s.productCode, s.invCode, s.boxNo || '—', s.blockNo || '—', s.phoneNoUser ? s.phoneNoUser : 'Chưa kích hoạt']))
+      if (tab === 'boxes') return exportCurrentTable('pdf', 'DANH SÁCH GHÉP THÙNG INBRAND', ['BoxNo', 'IDNo', 'Kho', 'Mã SP', 'Thùng gốc', 'Thời gian'], boxes.map(m => [m.boxNo, m.idNo, m.invCode, m.productCode, m.refBoxNo || '—', fmtDateTime(m.mobileScanDTime)]))
+      if (tab === 'blocks') return exportCurrentTable('pdf', 'DANH SÁCH MAP BLOCK INBRAND', ['BlockNo', 'BoxNo', 'Kho', 'Trạng thái', 'Cập nhật'], (blkData.blocks || []).map(b => [b.blockNo, b.boxNo, b.invCode || '—', b.flagActive === '1' ? 'ACTIVE' : 'OFF', fmtDateTime(b.logLUDTimeUTC)]))
+      return exportCurrentTable('pdf', 'DANH SÁCH PHIẾU TEM HỎNG INBRAND', ['Số phiếu hỏng', 'Xưởng', 'Trạng thái', 'Ngày tạo'], broken.map(b => [b.IF_BrokenStampNo || b.GenTimesNo, b.WorkShopCode, b.IF_BSStatus || 'SAVED', fmtDateTime(b.CreateDTimeUTC)]))
+    }
+  }, [tab, stamps, boxes, blkData, broken])
 
   return (
     <>
@@ -552,6 +572,36 @@ export function EqrTracePage() {
   const mixBlocks = blocks.mixBlocks || []
   const sessions = blocks.sessions || []
   const frmOuts = blocks.frmOuts || []
+
+  useVinaPageExport({
+    title: tab === 'eqr' ? 'Truy xuất EQR Block & Phiên Sản xuất'
+      : tab === 'qrbrand' ? 'QRBrand Tích điểm & Đánh giá Sản phẩm'
+      : 'ETemNN Sự kiện Truy xuất Nguồn gốc CTE',
+    onExportExcel: () => {
+      if (tab === 'eqr') return exportCurrentTable('xlsx', 'Truy xuất EQR Block và Phiên Sản xuất', ['BlockNo / Mã', 'Loại', 'Kho / Lô', 'Sản phẩm', 'Số lượng'], [
+        ...sameBlocks.map(b => [b.blockNo, 'Block cùng SP', b.invCode, b.productCode, b.qty || 0]),
+        ...mixBlocks.map(b => [b.blockMixNo, 'Block hỗn hợp', b.invCode, b.lotNo || '—', 0]),
+        ...sessions.map(s => [s.iF_PSNo, 'Phiên SX', s.shiftCode, s.productCode, `${s.qtyVerified}/${s.qtyInput}`])
+      ], 'EQRBlocks')
+      if (tab === 'qrbrand') return exportCurrentTable('xlsx', 'QRBrand Tích điểm và Đánh giá', ['UserID / Mã SP', 'Chương trình / Điểm TB', 'Điểm khả dụng / Lượt đánh giá'], [
+        ...(qrData.storePoints || []).map(s => [`${s.userID} (${s.phoneNumber || ''})`, s.programNo, `${s.totalValPointAvail}/${s.totalValPoint}`]),
+        ...(qrData.productRatings || []).map(r => [r.productCode, `${r.ratingScoreAvg} sao`, r.totalRatingTimes])
+      ], 'QRBrand')
+      return exportCurrentTable('xlsx', 'ETemNN Sự kiện Truy xuất Nguồn gốc', ['EventNo', 'CTE', 'Đơn vị GLN', 'Trạng thái', 'Ghi chú', 'Thời gian'], events.map(ev => [ev.EventNo, ev.CTECode, ev.GLNOrgName, ev.EventStatus || 'ACTIVE', ev.Remark || '', fmtDateTime(ev.CreateDTimeUTC)]), 'ETemNNEvents')
+    },
+    onExportPdf: () => {
+      if (tab === 'eqr') return exportCurrentTable('pdf', 'TRUY XUẤT EQR BLOCK & PHIÊN SẢN XUẤT', ['Mã', 'Loại', 'Kho / Ca', 'Sản phẩm / Lô', 'Số lượng'], [
+        ...sameBlocks.map(b => [b.blockNo, 'Block cùng SP', b.invCode, b.productCode, b.qty || 0]),
+        ...mixBlocks.map(b => [b.blockMixNo, 'Block hỗn hợp', b.invCode, b.lotNo || '—', '—']),
+        ...sessions.map(s => [s.iF_PSNo, 'Phiên SX', s.shiftCode, s.productCode, `${s.qtyVerified}/${s.qtyInput}`])
+      ])
+      if (tab === 'qrbrand') return exportCurrentTable('pdf', 'QRBRAND TÍCH ĐIỂM & ĐÁNH GIÁ SẢN PHẨM', ['Tài khoản / Mã SP', 'Chương trình / Điểm TB', 'Khả dụng / Lượt'], [
+        ...(qrData.storePoints || []).map(s => [`${s.userID} (${s.phoneNumber || ''})`, s.programNo, `${s.totalValPointAvail}/${s.totalValPoint}`]),
+        ...(qrData.productRatings || []).map(r => [r.productCode, `${r.ratingScoreAvg} sao`, r.totalRatingTimes])
+      ])
+      return exportCurrentTable('pdf', 'ETEMNN SỰ KIỆN TRUY XUẤT NGUỒN GỐC', ['EventNo', 'CTE', 'Đơn vị GLN', 'Trạng thái', 'Ghi chú', 'Thời gian'], events.map(ev => [ev.EventNo, ev.CTECode, ev.GLNOrgName, ev.EventStatus || 'ACTIVE', ev.Remark || '', fmtDateTime(ev.CreateDTimeUTC)]))
+    }
+  }, [tab, sameBlocks, mixBlocks, sessions, qrData, events])
 
   return (
     <>

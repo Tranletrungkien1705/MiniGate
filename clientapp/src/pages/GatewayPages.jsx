@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api, callGw, fmtDateTime, fmtMoney } from '../api'
+import { api, callGw, exportCurrentTable, fmtDateTime, fmtMoney } from '../api'
 import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, TableExportButtons, paginateList } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 export { DashboardPage } from './DashboardPage'
 
 export function RoutesPage() {
@@ -36,6 +37,23 @@ export function RoutesPage() {
     return true
   })
   const { slice, total, safePage } = paginateList(filtered, page, pageSize)
+
+  useVinaPageExport({
+    title: 'Danh sách Tuyến Định tuyến Gateway',
+    onExportExcel: () => exportCurrentTable(
+      'xlsx',
+      'Danh sách Tuyến Định tuyến Gateway',
+      ['Prefix', 'Tên dịch vụ', 'Upstream Base URL', 'Timeout (s)', 'Xác thực', 'Trạng thái'],
+      filtered.map(r => [`/gw/${r.prefix}`, r.name, r.upstreamBaseUrl, r.timeoutSeconds, r.requireAuth ? 'Cần X-Api-Key' : 'Công khai', r.isActive ? 'Bật' : 'Tắt']),
+      'TuyenGateway'
+    ),
+    onExportPdf: () => exportCurrentTable(
+      'pdf',
+      'DANH SÁCH TUYẾN ĐỊNH TUYẾN GATEWAY',
+      ['Prefix', 'Tên dịch vụ', 'Upstream Base URL', 'Timeout (s)', 'Xác thực', 'Trạng thái'],
+      filtered.map(r => [`/gw/${r.prefix}`, r.name, r.upstreamBaseUrl, r.timeoutSeconds, r.requireAuth ? 'Cần X-Api-Key' : 'Công khai', r.isActive ? 'Bật' : 'Tắt'])
+    )
+  }, [filtered])
 
   return (
     <>
@@ -202,6 +220,23 @@ export function ClientsPage() {
     !q.trim() || `${c.name} ${c.partnerName || ''} ${c.maskedKey || ''} ${c.status || ''} ${c.allowedScopes || ''}`.toLowerCase().includes(q.trim().toLowerCase())
   )
   const { slice, total, safePage } = paginateList(filtered, page, pageSize)
+
+  useVinaPageExport({
+    title: 'Danh sách API Client & Hạn mức',
+    onExportExcel: () => exportCurrentTable(
+      'xlsx',
+      'Danh sách API Client và Hạn mức',
+      ['Tên Client', 'Đối tác', 'API Key (Đã che)', 'Gói cước', 'Rate/phút', 'Daily Quota', 'Đã dùng', 'Scopes', 'Trạng thái'],
+      filtered.map(c => [c.name, c.partnerName || c.name, c.maskedKey || '****', c.planCode || 'STANDARD', c.rateLimitPerMin, c.dailyQuota, c.dailyUsed, c.allowedScopes || '*', c.status || (c.isActive ? 'ACTIVE' : 'SUSPENDED')]),
+      'ApiClients'
+    ),
+    onExportPdf: () => exportCurrentTable(
+      'pdf',
+      'DANH SÁCH API CLIENT & HẠN MỨC',
+      ['Client', 'Đối tác', 'Key (Che)', 'Gói', 'Rate/phút', 'Quota ngày', 'Đã dùng', 'Trạng thái'],
+      filtered.map(c => [c.name, c.partnerName || c.name, c.maskedKey || '****', c.planCode || 'STANDARD', c.rateLimitPerMin, c.dailyQuota, c.dailyUsed, c.status || (c.isActive ? 'ACTIVE' : 'SUSPENDED')])
+    )
+  }, [filtered])
 
   return (
     <>
@@ -458,6 +493,23 @@ export function LogsPage() {
   })
   const { slice, total, safePage } = paginateList(filtered, page, pageSize)
 
+  useVinaPageExport({
+    title: 'Nhật ký Lưu lượng Request qua cổng /gw',
+    onExportExcel: () => exportCurrentTable(
+      'xlsx',
+      'Nhật ký Lưu lượng Gateway',
+      ['Thời gian', 'Tuyến', 'Client', 'Method', 'Path', 'HTTP', 'Độ trễ (ms)'],
+      filtered.map(l => [fmtDateTime(l.at), l.routeName, l.clientName || 'Ẩn danh', l.method, l.path, l.statusCode, l.latencyMs]),
+      'NhatKyGateway'
+    ),
+    onExportPdf: () => exportCurrentTable(
+      'pdf',
+      'NHẬT KÝ LƯU LƯỢNG REQUEST CỔNG /GW',
+      ['Thời gian', 'Tuyến', 'Client', 'Method', 'Path', 'HTTP', 'Độ trễ (ms)'],
+      filtered.map(l => [fmtDateTime(l.at), l.routeName, l.clientName || 'Ẩn danh', l.method, l.path, l.statusCode, l.latencyMs])
+    )
+  }, [filtered])
+
   return (
     <>
       <div className="toolbar">
@@ -553,6 +605,27 @@ export function PlaygroundPage() {
       if (r.data?.[0]) setF(s => ({ ...s, prefix: r.data[0].prefix }))
     }).catch(() => {})
   }, [searchParams])
+
+  useVinaPageExport({
+    title: 'Kết quả Thử nghiệm Cổng Gateway /gw',
+    onExportExcel: () => exportCurrentTable(
+      'xlsx',
+      'Kết quả Thử nghiệm Gateway Proxy',
+      ['Method', 'Đường dẫn', 'Trạng thái HTTP', 'Độ trễ (ms)', 'Route', 'RateLimit'],
+      res
+        ? [[f.method, res.url, res.status, res.ms, res.route || f.prefix, res.rateLimit ? `${res.rateRemaining}/${res.rateLimit}` : '—']]
+        : [[f.method, `/gw/${f.prefix}/${f.path}`, 'Chưa thực thi', 0, f.prefix, '—']],
+      'GatewayPlayground'
+    ),
+    onExportPdf: () => exportCurrentTable(
+      'pdf',
+      'KẾT QUẢ THỬ NGHIỆM CỔNG GATEWAY',
+      ['Method', 'Đường dẫn', 'HTTP', 'Độ trễ (ms)', 'Route', 'RateLimit'],
+      res
+        ? [[f.method, res.url, res.status, res.ms, res.route || f.prefix, res.rateLimit ? `${res.rateRemaining}/${res.rateLimit}` : '—']]
+        : [[f.method, `/gw/${f.prefix}/${f.path}`, 'Chưa thực thi', 0, f.prefix, '—']]
+    )
+  }, [f.method, f.prefix, f.path, res])
 
   const send = async (e) => {
     e.preventDefault()
@@ -662,6 +735,23 @@ export function OrgsPage({ onOrgChanged }) {
     } catch (e) { setMsg({ ok: false, text: e.message }) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Danh sách Tổ chức Multi-Tenant (MiniGate)',
+    onExportExcel: () => exportCurrentTable(
+      'xlsx',
+      'Danh sách Tổ chức Multi-Tenant MiniGate',
+      ['Tổ chức', 'API Key (Đã che)', 'Trạng thái', 'Ngày tạo'],
+      (data.items || []).map(o => [o.name, o.apiKey ? `${o.apiKey.slice(0, 6)}****` : '—', o.apiKey === data.currentApiKey ? 'Đang xem' : 'Sẵn sàng', fmtDateTime(o.createdAt)]),
+      'ToChucMiniGate'
+    ),
+    onExportPdf: () => exportCurrentTable(
+      'pdf',
+      'DANH SÁCH TỔ CHỨC MULTI-TENANT',
+      ['Tổ chức', 'API Key (Che)', 'Trạng thái', 'Ngày tạo'],
+      (data.items || []).map(o => [o.name, o.apiKey ? `${o.apiKey.slice(0, 6)}****` : '—', o.apiKey === data.currentApiKey ? 'Đang xem' : 'Sẵn sàng', fmtDateTime(o.createdAt)])
+    )
+  }, [data])
 
   const register = async (e) => {
     e.preventDefault()

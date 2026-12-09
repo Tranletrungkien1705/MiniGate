@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { api, fmtDateTime, fmtMoney, mgPost } from '../api'
+import { api, exportCurrentTable, fmtDateTime, fmtMoney, mgPost } from '../api'
 import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, TableExportButtons, paginateList } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export function InventoryPage() {
   const [tab, setTab] = useState('in') // in | out | audit | move | balance
@@ -132,6 +133,28 @@ export function InventoryPage() {
   const [pageSize, setPageSize] = useState(15)
   const currentList = tab === 'in' ? ins : tab === 'out' ? outs : tab === 'audit' ? audits : tab === 'move' ? moves : balances
   const { slice, total, safePage } = paginateList(currentList, page, pageSize)
+
+  useVinaPageExport({
+    title: tab === 'in' ? 'Danh sách Phiếu Nhập Kho'
+      : tab === 'out' ? 'Danh sách Phiếu Xuất Kho'
+      : tab === 'audit' ? 'Danh sách Phiếu Kiểm Kho'
+      : tab === 'move' ? 'Danh sách Lệnh Điều chuyển Kho'
+      : 'Báo cáo Tồn kho Theo Sản phẩm & Kho',
+    onExportExcel: () => {
+      if (tab === 'in') return exportCurrentTable('xlsx', 'Danh sách Phiếu Nhập Kho', ['Số phiếu nhập', 'Kho nhập', 'Loại', 'NCC / KH', 'Tổng tiền', 'Trạng thái', 'Ghi chú', 'Ngày tạo'], ins.map(x => [x.iF_InvInNo, x.invCodeIn, x.invInType, x.customerCode || '—', x.totalValInAfterDesc || 0, x.iF_InvInStatus, x.remark || '', fmtDateTime(x.createDTimeUTC)]), 'PhieuNhapKho')
+      if (tab === 'out') return exportCurrentTable('xlsx', 'Danh sách Phiếu Xuất Kho', ['Số phiếu xuất', 'Kho xuất', 'Loại xuất', 'Khách hàng', 'Tổng tiền', 'Trạng thái', 'Ghi chú'], outs.map(x => [x.iF_InvOutNo, x.invCodeOut, x.invOutType, x.customerName || x.customerCode || '—', x.totalValOutAfterDesc || 0, x.iF_InvOutStatus, x.remark || '']), 'PhieuXuatKho')
+      if (tab === 'audit') return exportCurrentTable('xlsx', 'Danh sách Phiếu Kiểm Kho', ['Số kiểm kho', 'Kho kiểm', 'Trạng thái', 'Ghi chú', 'Ngày tạo'], audits.map(a => [a.IF_InvAudNo, a.InvCodeAudit, a.IF_InvAuditStatus, a.Remark || '', fmtDateTime(a.CreateDTimeUTC)]), 'KiemKho')
+      if (tab === 'move') return exportCurrentTable('xlsx', 'Danh sách Lệnh Điều chuyển Kho', ['Số điều chuyển', 'Kho xuất', 'Kho nhập', 'Trạng thái', 'Ghi chú', 'Ngày tạo'], moves.map(m => [m.IF_MONo, m.InvCodeOut, m.InvCodeIn, m.IF_MOStatus, m.Remark || '', fmtDateTime(m.CreateDTimeUTC)]), 'DieuChuyenKho')
+      return exportCurrentTable('xlsx', 'Báo cáo Tồn kho Theo Sản phẩm và Kho', ['Mã kho', 'Mã sản phẩm', 'Tồn tổng OK', 'Khả dụng OK', 'Tạm khóa', 'Tồn NG', 'Cập nhật'], balances.map(b => [b.invCode, b.productCode, b.qtyTotalOK, b.qtyAvailOK, b.qtyBlockOK, b.qtyTotalNG ?? 0, fmtDateTime(b.logLUDTimeUTC)]), 'TonKho')
+    },
+    onExportPdf: () => {
+      if (tab === 'in') return exportCurrentTable('pdf', 'DANH SÁCH PHIẾU NHẬP KHO', ['Số phiếu', 'Kho nhập', 'Loại', 'NCC / KH', 'Tổng tiền', 'Trạng thái'], ins.map(x => [x.iF_InvInNo, x.invCodeIn, x.invInType, x.customerCode || '—', fmtMoney(x.totalValInAfterDesc), x.iF_InvInStatus]))
+      if (tab === 'out') return exportCurrentTable('pdf', 'DANH SÁCH PHIẾU XUẤT KHO', ['Số phiếu', 'Kho xuất', 'Loại xuất', 'Khách hàng', 'Tổng tiền', 'Trạng thái'], outs.map(x => [x.iF_InvOutNo, x.invCodeOut, x.invOutType, x.customerName || x.customerCode || '—', fmtMoney(x.totalValOutAfterDesc), x.iF_InvOutStatus]))
+      if (tab === 'audit') return exportCurrentTable('pdf', 'DANH SÁCH PHIẾU KIỂM KHO', ['Số kiểm kho', 'Kho kiểm', 'Trạng thái', 'Ghi chú', 'Ngày tạo'], audits.map(a => [a.IF_InvAudNo, a.InvCodeAudit, a.IF_InvAuditStatus, a.Remark || '', fmtDateTime(a.CreateDTimeUTC)]))
+      if (tab === 'move') return exportCurrentTable('pdf', 'DANH SÁCH LỆNH ĐIỀU CHUYỂN KHO', ['Số điều chuyển', 'Kho xuất', 'Kho nhập', 'Trạng thái', 'Ngày tạo'], moves.map(m => [m.IF_MONo, m.InvCodeOut, m.InvCodeIn, m.IF_MOStatus, fmtDateTime(m.CreateDTimeUTC)]))
+      return exportCurrentTable('pdf', 'BÁO CÁO TỒN KHO THEO SẢN PHẨM & KHO', ['Mã kho', 'Mã sản phẩm', 'Tổng OK', 'Khả dụng', 'Tạm khóa', 'Tồn NG'], balances.map(b => [b.invCode, b.productCode, b.qtyTotalOK, b.qtyAvailOK, b.qtyBlockOK, b.qtyTotalNG ?? 0]))
+    }
+  }, [tab, ins, outs, audits, moves, balances])
 
   return (
     <>

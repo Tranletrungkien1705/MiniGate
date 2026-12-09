@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, fmtDateTime, fmtMoney, mgPost } from '../api'
+import { api, exportCurrentTable, fmtDateTime, fmtMoney, mgPost } from '../api'
 import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, TableExportButtons, paginateList } from '../components/UiKit'
 import { WorkflowStepper } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export function DmsPage() {
   const [tab, setTab] = useState('orders') // orders | promos | deals | payments
@@ -118,6 +119,25 @@ export function DmsPage() {
 
   const activeList = tab === 'orders' ? allOrders : tab === 'promos' ? promos : tab === 'deals' ? deals : payments
   const { slice, total, safePage } = paginateList(activeList, page, pageSize)
+
+  useVinaPageExport({
+    title: tab === 'orders' ? 'Đơn hàng DMS & LQDMS (SO/DL/SR)'
+      : tab === 'promos' ? 'Chương trình Khuyến mại DMS'
+      : tab === 'deals' ? 'Cơ hội Kinh doanh LQDMS'
+      : 'Lệnh Thanh toán DMS',
+    onExportExcel: () => {
+      if (tab === 'orders') return exportCurrentTable('xlsx', 'Đơn hàng DMS SO DL SR', ['Loại', 'Mã đơn hệ thống', 'Khách hàng', 'Phải thu', 'Đã thanh toán', 'Trạng thái'], allOrders.map(o => [o.kind, o.no, o.cust, o.total || 0, o.paid || 0, o.status]), 'DonHangDMS')
+      if (tab === 'promos') return exportCurrentTable('xlsx', 'Chương trình Khuyến mại DMS', ['Mã KM', 'Tên chương trình', 'Từ ngày', 'Đến ngày', 'Trạng thái'], promos.map(p => [p.PrmCode, p.PrmName, p.DateStart, p.DateEnd, p.FlagActive === '1' ? 'ACTIVE' : 'OFF']), 'KhuyenMaiDMS')
+      if (tab === 'deals') return exportCurrentTable('xlsx', 'Cơ hội Kinh doanh LQDMS', ['DealCode', 'Khách hàng', 'Giá trị dự kiến', 'Trạng thái', 'Ghi chú'], deals.map(d => [d.DealCode, d.mc_CustomerName, d.ValContractExpect || 0, d.DealStatus, d.Remark || '']), 'CoHoiLQDMS')
+      return exportCurrentTable('xlsx', 'Lệnh Thanh toán DMS', ['Mã TT', 'Đơn hàng', 'Số tiền', 'Trạng thái'], payments.map(pm => [pm.PmtOrdNoSys, pm.OrderNoSys, pm.PmtVal || 0, pm.PmtStatus]), 'ThanhToanDMS')
+    },
+    onExportPdf: () => {
+      if (tab === 'orders') return exportCurrentTable('pdf', 'ĐƠN HÀNG DMS & LQDMS (SO / DL / SR)', ['Loại', 'Mã đơn', 'Khách hàng', 'Phải thu', 'Đã TT', 'Trạng thái'], allOrders.map(o => [o.kind, o.no, o.cust, fmtMoney(o.total), fmtMoney(o.paid), o.status]))
+      if (tab === 'promos') return exportCurrentTable('pdf', 'CHƯƠNG TRÌNH KHUYẾN MẠI DMS', ['Mã KM', 'Tên chương trình', 'Hiệu lực', 'Trạng thái'], promos.map(p => [p.PrmCode, p.PrmName, `${p.DateStart} -> ${p.DateEnd}`, p.FlagActive === '1' ? 'ACTIVE' : 'OFF']))
+      if (tab === 'deals') return exportCurrentTable('pdf', 'CƠ HỘI KINH DOANH LQDMS', ['DealCode', 'Khách hàng', 'Giá trị dự kiến', 'Trạng thái', 'Ghi chú'], deals.map(d => [d.DealCode, d.mc_CustomerName, fmtMoney(d.ValContractExpect), d.DealStatus, d.Remark || '']))
+      return exportCurrentTable('pdf', 'LỆNH THANH TOÁN DMS', ['Mã TT', 'Đơn hàng', 'Số tiền', 'Trạng thái'], payments.map(pm => [pm.PmtOrdNoSys, pm.OrderNoSys, fmtMoney(pm.PmtVal), pm.PmtStatus]))
+    }
+  }, [tab, allOrders, promos, deals, payments])
 
   return (
     <>
@@ -659,6 +679,12 @@ export function QContractPage() {
 
   const { slice, total, safePage } = paginateList(contracts, page, pageSize)
 
+  useVinaPageExport({
+    title: 'Danh sách Hợp đồng Điện tử QContract',
+    onExportExcel: () => exportCurrentTable('xlsx', 'Danh sách Hợp đồng Điện tử QContract', ['Mã HĐ', 'Số hiệu', 'Tên hợp đồng', 'Loại', 'Giá trị', 'Tiền tệ', 'Trạng thái'], contracts.map(c => [c.ContractCode, c.ContractNo, c.ContractName, c.ContractType, c.ValContract || 0, c.CurrencyCode || 'VND', c.ContractStatus]), 'HopDongQContract'),
+    onExportPdf: () => exportCurrentTable('pdf', 'DANH SÁCH HỢP ĐỒNG ĐIỆN TỬ QCONTRACT', ['Mã HĐ', 'Số hiệu', 'Tên hợp đồng', 'Loại', 'Giá trị', 'Trạng thái'], contracts.map(c => [c.ContractCode, c.ContractNo, c.ContractName, c.ContractType, fmtMoney(c.ValContract), c.ContractStatus]))
+  }, [contracts])
+
   return (
     <>
       <div className="toolbar">
@@ -1007,6 +1033,23 @@ export function QinvoicePage() {
   const activeList = tab === 'out' ? filteredOut : inputs
   const { slice, total, safePage } = paginateList(activeList, page, pageSize)
 
+  useVinaPageExport({
+    title: tab === 'out' ? 'Danh sách Hóa đơn Đầu ra Qinvoice' : 'Danh sách Hóa đơn Đầu vào Qinvoice',
+    onExportExcel: () => exportCurrentTable(
+      'xlsx',
+      tab === 'out' ? 'Danh sách Hóa đơn Đầu ra Qinvoice' : 'Danh sách Hóa đơn Đầu vào Qinvoice',
+      ['Mã tra cứu', 'Số HĐ', 'Mẫu / Ký hiệu', 'Khách hàng / NCC', 'MST', 'Tổng thanh toán', 'Trạng thái'],
+      activeList.map(inv => [inv.InvoiceCode, inv.InvoiceNo || '(Chưa cấp)', `${inv.FormNo || ''}/${inv.Sign || ''}`, inv.CustomerNNTName || inv.NNTFullName || '—', inv.CustomerMST || inv.MST || '—', inv.TotalValPmt || 0, inv.InvoiceStatus]),
+      tab === 'out' ? 'HoaDonDauRa' : 'HoaDonDauVao'
+    ),
+    onExportPdf: () => exportCurrentTable(
+      'pdf',
+      tab === 'out' ? 'DANH SÁCH HÓA ĐƠN ĐẦU RA QINVOICE' : 'DANH SÁCH HÓA ĐƠN ĐẦU VÀO QINVOICE',
+      ['Mã tra cứu', 'Số HĐ', 'Khách hàng / NCC', 'MST', 'Tổng TT', 'Trạng thái'],
+      activeList.map(inv => [inv.InvoiceCode, inv.InvoiceNo || '(Chưa cấp)', inv.CustomerNNTName || inv.NNTFullName || '—', inv.CustomerMST || inv.MST || '—', fmtMoney(inv.TotalValPmt), inv.InvoiceStatus])
+    )
+  }, [tab, activeList])
+
   return (
     <>
       <div className="toolbar">
@@ -1331,6 +1374,12 @@ export function ApprovalsPage() {
   }
 
   const { slice, total, safePage } = paginateList(rows, page, pageSize)
+
+  useVinaPageExport({
+    title: 'Danh sách Hồ sơ Trình ký & Phê duyệt',
+    onExportExcel: () => exportCurrentTable('xlsx', 'Danh sách Hồ sơ Trình ký Approvals', ['Mã hệ thống', 'Số hồ sơ', 'Tên hồ sơ', 'Mẫu', 'Người tạo', 'Trạng thái'], rows.map(a => [a.ApprvCodeSys, a.ApprvCode, a.ApprvName, a.TplCodeSys, a.CreateBy, a.ApprvStatus]), 'Approvals'),
+    onExportPdf: () => exportCurrentTable('pdf', 'DANH SÁCH HỒ SƠ TRÌNH KÝ APPROVALS', ['Mã hệ thống', 'Số / Tên hồ sơ', 'Mẫu', 'Người tạo', 'Trạng thái'], rows.map(a => [a.ApprvCodeSys, `${a.ApprvCode} - ${a.ApprvName}`, a.TplCodeSys, a.CreateBy, a.ApprvStatus]))
+  }, [rows])
 
   return (
     <>

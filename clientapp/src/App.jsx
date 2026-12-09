@@ -5,7 +5,7 @@
  * - Thanh bên trái nền trắng (.mg-sidebar) có thể thu gọn, chỉ hiển thị màn hình con thuộc phân hệ đang chọn.
  * - Thanh ngữ cảnh (.mg-subbar) chứa Breadcrumb động, Tenant và Token xác thực phiên.
  */
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { api, downloadExportFile, getBearerToken, setBearerToken } from './api'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
@@ -20,7 +20,13 @@ import { MobileCatalogPage } from './pages/MobileCatalogPage'
 import { ApprovalsPage, DmsPage, QContractPage, QinvoicePage } from './pages/CommercePages'
 import { ApiHubPage, IgossPage, MasterDataPage } from './pages/CrmSystemPages'
 import './vinacore-ui/styles/vinacore-responsive.css'
-import { VinaCopilotDrawer, VinaConsentCheckbox, submitVinaConsent } from './vinacore-ui'
+import {
+  VinaCopilotDrawer,
+  VinaConsentCheckbox,
+  VinaPageExportProvider,
+  submitVinaConsent,
+  useVinaPageExportContext
+} from './vinacore-ui'
 
 const MODULES = [
   {
@@ -127,10 +133,54 @@ function ShellLayout({ orgName }) {
   const [consentName, setConsentName] = useState('Quản trị viên Gateway')
   const [consentVal, setConsentVal] = useState({ consentProfileAndLogin: false, consentPreferencesAndAiHistory: true })
   const [consentMsg, setConsentMsg] = useState('')
+  const [session, setSession] = useState({
+    authenticated: false,
+    checked: false,
+    name: null,
+    email: null,
+    tenant: null,
+    roles: [],
+    ssoLoginUrl: '/api/auth/sso/login',
+    ssoRegisterUrl: 'https://minisso.onrender.com/register',
+    ssoPortalUrl: 'https://minisso.onrender.com/portal'
+  })
+  const consentDownOnBackdrop = useRef(false)
+  const { exportConfig } = useVinaPageExportContext()
   const loc = useLocation()
   const navigate = useNavigate()
 
   useEffect(() => { setMobileNavOpen(false) }, [loc.pathname])
+
+  const fetchSession = useCallback(async () => {
+    try {
+      const r = await fetch('/api/auth/session', { credentials: 'same-origin' })
+      if (r.ok) {
+        const data = await r.json()
+        setSession(prev => ({ ...prev, ...data, checked: true }))
+        return
+      }
+    } catch { /* ignore */ }
+    setSession(prev => ({ ...prev, checked: true }))
+  }, [])
+
+  useEffect(() => { fetchSession() }, [fetchSession])
+
+  const startSsoLogin = useCallback(() => {
+    const returnTo = `${window.location.pathname}${window.location.search}`
+    const base = session?.ssoLoginUrl || '/api/auth/sso/login'
+    window.location.assign(`${base}?returnTo=${encodeURIComponent(returnTo)}`)
+  }, [session?.ssoLoginUrl])
+
+  const handleLogout = async () => {
+    let ssoLogoutUrl = null
+    try {
+      const res = await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
+      const data = await res.json().catch(() => ({}))
+      ssoLogoutUrl = data?.ssoLogoutUrl || null
+    } catch { /* ignore */ }
+    setSession(prev => ({ ...prev, authenticated: false, name: null, email: null, tenant: null, roles: [] }))
+    if (ssoLogoutUrl) window.location.assign(ssoLogoutUrl)
+  }
 
   const flatItems = useMemo(
     () => PROCESS_TIERS.flatMap(m => m.items.map(it => ({ ...it, group: m.tierTitle, moduleId: m.id, path: it.to }))),
@@ -179,7 +229,10 @@ function ShellLayout({ orgName }) {
     if (exporting) return
     setExporting(type)
     try {
-      if (type === 'xlsx') {
+      const handler = type === 'xlsx' ? exportConfig?.onExportExcel : exportConfig?.onExportPdf
+      if (typeof handler === 'function') {
+        await handler()
+      } else if (type === 'xlsx') {
         await downloadExportFile('gateway.xlsx', 'minigate-gateway.xlsx')
       } else {
         await downloadExportFile('gateway.pdf', 'minigate-gateway-report.pdf')
@@ -189,12 +242,6 @@ function ShellLayout({ orgName }) {
     } finally {
       setExporting('')
     }
-  }
-
-  const handleModuleSelect = (mod) => {
-    setNavFilter('')
-    setMobileNavOpen(false)
-    if (mod.defaultTo) navigate(mod.defaultTo)
   }
 
   return (
@@ -213,23 +260,11 @@ function ShellLayout({ orgName }) {
           </Link>
         </div>
 
-        <nav className="mg-top-tabs" aria-label="Phân hệ chính">
-          {MODULES.map(mod => {
-            const isActive = mod.id === activeModule.id
-            return (
-              <button
-                key={mod.id}
-                type="button"
-                className={`mg-top-tab ${isActive ? 'active' : ''}`}
-                onClick={() => handleModuleSelect(mod)}
-                aria-current={isActive ? 'page' : undefined}
-              >
-                <Icon name={mod.icon} size={14} />
-                <span>{mod.label}</span>
-              </button>
-            )
-          })}
-        </nav>
+        <div className="mg-top-context">
+          <span>{activeModule.label}</span>
+          <span style={{ opacity: 0.45 }}>/</span>
+          <strong>{activeItem?.label || 'Tổng quan'}</strong>
+        </div>
 
         <div className="mg-top-right">
           <button
@@ -238,7 +273,7 @@ function ShellLayout({ orgName }) {
             style={{ background: '#0f766e', borderColor: '#14b8a6' }}
             disabled={!!exporting}
             onClick={() => handleExport('xlsx')}
-            title="Xuất báo cáo Gateway & Fleet Health ra Excel (.xlsx)"
+            title={`Xuất Excel (.xlsx) · ${exportConfig?.title || activeItem?.label || 'MiniGate'}`}
           >
             <span>{exporting === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}</span>
           </button>
@@ -248,7 +283,7 @@ function ShellLayout({ orgName }) {
             style={{ background: '#0369a1', borderColor: '#38bdf8' }}
             disabled={!!exporting}
             onClick={() => handleExport('pdf')}
-            title="In / Tải báo cáo Hạ tầng API Gateway (PDF)"
+            title={`In / Tải PDF · ${exportConfig?.title || activeItem?.label || 'MiniGate'}`}
           >
             <span>{exporting === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}</span>
           </button>
@@ -262,8 +297,30 @@ function ShellLayout({ orgName }) {
             <span>Tìm nhanh</span>
             <span className="mg-kbd">Ctrl+K</span>
           </button>
+          {session.authenticated ? (
+            <>
+              <span className="mg-top-btn" style={{ cursor: 'default' }}>
+                {session.tenant ? `[${session.tenant}] ` : ''}{session.name || session.email || 'Tài khoản'}
+              </span>
+              <button type="button" className="mg-top-btn" onClick={handleLogout}>
+                Đăng xuất
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="mg-top-btn" onClick={startSsoLogin}>
+                Đăng nhập MiniSSO
+              </button>
+              <a
+                href={session.ssoRegisterUrl || 'https://minisso.onrender.com/register'}
+                className="mg-top-btn"
+              >
+                Đăng ký
+              </a>
+            </>
+          )}
           <a
-            href="https://minisso.onrender.com/portal"
+            href={session.ssoPortalUrl || 'https://minisso.onrender.com/portal'}
             target="_blank"
             rel="noreferrer"
             className="mg-top-btn"
@@ -398,7 +455,14 @@ function ShellLayout({ orgName }) {
       </div>
 
       {consentOpen && (
-        <div className="modal-bg top" onClick={() => setConsentOpen(false)}>
+        <div
+          className="modal-bg top"
+          onMouseDown={e => { consentDownOnBackdrop.current = e.target === e.currentTarget }}
+          onClick={e => {
+            if (consentDownOnBackdrop.current && e.target === e.currentTarget) setConsentOpen(false)
+            consentDownOnBackdrop.current = false
+          }}
+        >
           <div className="modal" role="dialog" aria-modal="true" aria-label="Đồng thuận dữ liệu cá nhân NĐ 13/2023" onClick={e => e.stopPropagation()}>
             <div className="modal-head">
               <h2>Đồng thuận Bảo vệ Dữ liệu Cá nhân (NĐ 13/2023)</h2>
@@ -453,10 +517,11 @@ function ShellLayout({ orgName }) {
       )}
 
       <VinaCopilotDrawer
-        key={token}
+        key={session?.email || token}
         botName="GatewayCopilot"
-        roleLabel="DevOps · Tích hợp API"
+        roleLabel={(session?.roles && session.roles.join(', ')) || 'DevOps · Tích hợp API'}
         providerLabel="Gemini 3.5 Flash"
+        ssoLoginUrl="/api/auth/sso/login"
         authToken={token.replace(/^Bearer\s+/i, '').trim()}
         onActionConfirmed={() => window.dispatchEvent(new CustomEvent('vinacore:refresh'))}
       />
@@ -479,30 +544,32 @@ export default function App() {
   }, [])
 
   return (
-    <Routes>
-      <Route path="/" element={<ShellLayout orgName={orgName} />}>
-        <Route index element={<DashboardPage />} />
-        <Route path="bi" element={<FleetBiPage />} />
-        <Route path="screens" element={<PortalScreensPage />} />
-        <Route path="routes" element={<RoutesPage />} />
-        <Route path="clients" element={<ClientsPage />} />
-        <Route path="gateway/policies" element={<GatewayPolicyWebhooksPage />} />
-        <Route path="logs" element={<LogsPage />} />
-        <Route path="playground" element={<PlaygroundPage />} />
-        <Route path="orgs" element={<OrgsPage onOrgChanged={setOrgName} />} />
-        <Route path="inventory" element={<InventoryPage />} />
-        <Route path="inbrand" element={<InBrandPage />} />
-        <Route path="eqr-qrbrand" element={<EqrTracePage />} />
-        <Route path="mobile-catalog" element={<MobileCatalogPage />} />
-        <Route path="dms" element={<DmsPage />} />
-        <Route path="qcontract" element={<QContractPage />} />
-        <Route path="qinvoice" element={<QinvoicePage />} />
-        <Route path="approvals" element={<ApprovalsPage />} />
-        <Route path="igoss" element={<IgossPage />} />
-        <Route path="master-data" element={<MasterDataPage />} />
-        <Route path="api-hub" element={<ApiHubPage />} />
-        <Route path="*" element={<DashboardPage />} />
-      </Route>
-    </Routes>
+    <VinaPageExportProvider>
+      <Routes>
+        <Route path="/" element={<ShellLayout orgName={orgName} />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="bi" element={<FleetBiPage />} />
+          <Route path="screens" element={<PortalScreensPage />} />
+          <Route path="routes" element={<RoutesPage />} />
+          <Route path="clients" element={<ClientsPage />} />
+          <Route path="gateway/policies" element={<GatewayPolicyWebhooksPage />} />
+          <Route path="logs" element={<LogsPage />} />
+          <Route path="playground" element={<PlaygroundPage />} />
+          <Route path="orgs" element={<OrgsPage onOrgChanged={setOrgName} />} />
+          <Route path="inventory" element={<InventoryPage />} />
+          <Route path="inbrand" element={<InBrandPage />} />
+          <Route path="eqr-qrbrand" element={<EqrTracePage />} />
+          <Route path="mobile-catalog" element={<MobileCatalogPage />} />
+          <Route path="dms" element={<DmsPage />} />
+          <Route path="qcontract" element={<QContractPage />} />
+          <Route path="qinvoice" element={<QinvoicePage />} />
+          <Route path="approvals" element={<ApprovalsPage />} />
+          <Route path="igoss" element={<IgossPage />} />
+          <Route path="master-data" element={<MasterDataPage />} />
+          <Route path="api-hub" element={<ApiHubPage />} />
+          <Route path="*" element={<DashboardPage />} />
+        </Route>
+      </Routes>
+    </VinaPageExportProvider>
   )
 }

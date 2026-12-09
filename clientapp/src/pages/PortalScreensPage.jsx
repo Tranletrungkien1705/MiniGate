@@ -4,8 +4,9 @@
  */
 import React, { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { api, mgPost } from '../api'
+import { api, exportCurrentTable, mgPost } from '../api'
 import { Badge, Field, Flash, Pagination, TableExportButtons, paginateList } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 const SPA_SCREENS = [
   { group: 'Tổng quan & BI', title: 'Trung tâm điều hành Gateway', route: '/', desc: 'KPI, lưu lượng live, lưới sức khỏe 29 tuyến' },
@@ -70,6 +71,48 @@ export function PortalScreensPage() {
     !q.trim() || `${s.group} ${s.title} ${s.route} ${s.desc}`.toLowerCase().includes(q.trim().toLowerCase())
   )
   const { slice, total, safePage } = paginateList(filtered, page, pageSize)
+
+  useVinaPageExport({
+    title: tab === 'email' ? 'Mẫu Email Gửi Đối tác Hợp đồng' : 'Danh mục Màn hình SPA Hợp nhất',
+    onExportExcel: () => tab === 'email'
+      ? exportCurrentTable(
+          'xlsx',
+          'Mẫu Email Gửi Đối tác Hợp đồng',
+          ['Trường thông tin', 'Nội dung'],
+          [
+            ['Mã hợp đồng', emailPreview?.contractCode || contractCode],
+            ['Đối tác nhận', emailPreview?.customerName || '—'],
+            ['Email đối tác', emailPreview?.partnerEmail || '—'],
+            ['Tiêu đề Email', emailPreview?.subject || '—']
+          ],
+          'MauEmailDoiTac'
+        )
+      : exportCurrentTable(
+          'xlsx',
+          'Danh mục Màn hình SPA MiniGate',
+          ['Phân hệ', 'Chức năng', 'Đường dẫn SPA', 'Mô tả nghiệp vụ'],
+          filtered.map(s => [s.group, s.title, s.route, s.desc]),
+          'ManHinhSPA'
+        ),
+    onExportPdf: () => tab === 'email'
+      ? exportCurrentTable(
+          'pdf',
+          'MẪU EMAIL GỬI ĐỐI TÁC HỢP ĐỒNG',
+          ['Trường thông tin', 'Nội dung'],
+          [
+            ['Mã hợp đồng', emailPreview?.contractCode || contractCode],
+            ['Đối tác nhận', emailPreview?.customerName || '—'],
+            ['Email đối tác', emailPreview?.partnerEmail || '—'],
+            ['Tiêu đề Email', emailPreview?.subject || '—']
+          ]
+        )
+      : exportCurrentTable(
+          'pdf',
+          'DANH MỤC MÀN HÌNH SPA HỢP NHẤT MINIGATE',
+          ['Phân hệ', 'Chức năng', 'Đường dẫn SPA', 'Mô tả nghiệp vụ'],
+          filtered.map(s => [s.group, s.title, s.route, s.desc])
+        )
+  }, [tab, filtered, emailPreview, contractCode])
 
   return (
     <>

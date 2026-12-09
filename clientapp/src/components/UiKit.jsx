@@ -1,8 +1,8 @@
 /**
  * UiKit.jsx — Bộ thành phần UI dùng chung cho các trang nghiệp vụ MiniGate.
  */
-import React, { useEffect, useState } from 'react'
-import { downloadExportFile, statusCss } from '../api'
+import React, { useEffect, useRef, useState } from 'react'
+import { statusCss } from '../api'
 
 /**
  * Nhãn trạng thái tự động ánh xạ màu sắc theo mã nghiệp vụ hoặc HTTP status.
@@ -41,33 +41,10 @@ export function Field({ label, children, style }) {
 }
 
 /**
- * Bộ nút Xuất Excel (.xlsx) và In / Tải PDF tái sử dụng trên thanh công cụ từng bảng/màn hình.
- * @param {{ labelSuffix?: string }} props
+ * Đã chuyển Xuất Excel (.xlsx) & In / Tải PDF về một cặp nút duy nhất trên thanh đầu trang theo từng màn hình.
  */
-export function TableExportButtons({ labelSuffix = '' }) {
-  const [busy, setBusy] = useState('')
-  const run = async (type) => {
-    if (busy) return
-    setBusy(type)
-    try {
-      if (type === 'xlsx') await downloadExportFile('gateway.xlsx', 'minigate-gateway.xlsx')
-      else await downloadExportFile('gateway.pdf', 'minigate-gateway-report.pdf')
-    } catch (err) {
-      alert(err?.message || 'Không thể xuất file')
-    } finally {
-      setBusy('')
-    }
-  }
-  return (
-    <div style={{ display: 'inline-flex', gap: 6, flexShrink: 0 }}>
-      <button type="button" className="btn sm" style={{ background: '#0f766e', borderColor: '#0f766e' }} disabled={!!busy} onClick={() => run('xlsx')}>
-        {busy === 'xlsx' ? 'Đang xuất...' : `Xuất Excel (.xlsx)${labelSuffix}`}
-      </button>
-      <button type="button" className="btn sm" style={{ background: '#0369a1', borderColor: '#0369a1' }} disabled={!!busy} onClick={() => run('pdf')}>
-        {busy === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
-      </button>
-    </div>
-  )
+export function TableExportButtons() {
+  return null
 }
 
 /**
@@ -75,9 +52,17 @@ export function TableExportButtons({ labelSuffix = '' }) {
  * @param {{ title: string, onClose: ()=>void, size?: ''|'wide'|'xl', children: React.ReactNode }} props
  */
 export function Modal({ title, onClose, size = '', children }) {
+  const downOnBackdrop = useRef(false)
   return (
-    <div className="modal-bg" onClick={onClose}>
-      <div className={`modal ${size}`} onClick={e => e.stopPropagation()}>
+    <div
+      className="modal-bg"
+      onMouseDown={e => { downOnBackdrop.current = e.target === e.currentTarget }}
+      onClick={e => {
+        if (downOnBackdrop.current && e.target === e.currentTarget) onClose()
+        downOnBackdrop.current = false
+      }}
+    >
+      <div className={`modal ${size}`} role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{title}</h2>
           <button type="button" className="btn gray sm" style={{ flex: 'none' }} onClick={onClose}>Đóng</button>

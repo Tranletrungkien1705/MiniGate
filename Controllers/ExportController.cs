@@ -27,4 +27,24 @@ public class ExportController(IGatewayExportService exportService) : ControllerB
         var fileName = $"minigate-gateway-report-{DateTime.UtcNow:yyyyMMdd}.pdf";
         return File(bytes, "application/pdf", fileName);
     }
+
+    [HttpPost("table.xlsx")]
+    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
+    public IActionResult ExportTableExcel([FromBody] GatewayExportTableRequest req)
+    {
+        if (req.Columns is null || req.Columns.Count == 0)
+            return BadRequest(new { error = "Cần danh sách Columns." });
+        var bytes = exportService.ExportTableExcel(req);
+        return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"minigate-export-{DateTime.UtcNow:yyyyMMdd}.xlsx");
+    }
+
+    [HttpPost("table.pdf")]
+    [Produces("application/pdf")]
+    public IActionResult ExportTablePdf([FromBody] GatewayExportTableRequest req)
+    {
+        if (req.Columns is null || req.Columns.Count == 0)
+            return BadRequest(new { error = "Cần danh sách Columns." });
+        var bytes = exportService.ExportTablePdf(req);
+        return File(bytes, "application/pdf", $"minigate-export-{DateTime.UtcNow:yyyyMMdd}.pdf");
+    }
 }

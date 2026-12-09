@@ -1,14 +1,21 @@
+using System.Text.Json;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
 using MiniGate.Models;
+using VinaCore.Core.Excel;
+using VinaCore.Core.Pdf;
 
 namespace MiniGate.Services;
+
+public sealed record GatewayExportTableRequest(string? Title, List<string>? Columns, List<List<JsonElement>>? Rows, string? SheetName = null);
 
 public interface IGatewayExportService
 {
     Task<byte[]> ExportExcelAsync(CancellationToken ct = default);
     Task<byte[]> ExportPdfAsync(CancellationToken ct = default);
+    byte[] ExportTableExcel(GatewayExportTableRequest req);
+    byte[] ExportTablePdf(GatewayExportTableRequest req);
 }
 
 public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant) : IGatewayExportService
@@ -311,6 +318,47 @@ public sealed class GatewayExportService(AppDbContext db, ITenantContext tenant)
             }
         }
     }
+
+    public byte[] ExportTableExcel(GatewayExportTableRequest req)
+    {
+        var title = string.IsNullOrWhiteSpace(req.Title) ? "Báo cáo Dữ liệu MiniGate" : req.Title.Trim();
+        var cols = (req.Columns ?? []).Select(c => new VinaExcelColumn(c, VinaExcelFormat.Text)).ToList();
+        if (cols.Count == 0) cols.Add(new VinaExcelColumn("Dữ liệu", VinaExcelFormat.Text));
+        var rows = (req.Rows ?? []).Select(r => (IReadOnlyList<object?>)r.Select(ExtractJsonCell).ToList()).ToList();
+        return VinaExcelWriter.GenerateSingleSheet(
+            string.IsNullOrWhiteSpace(req.SheetName) ? "DuLieu" : req.SheetName.Trim(),
+            cols,
+            rows,
+            title,
+            $"MiniGate · Xuất ngày {DateTime.UtcNow.AddHours(7):dd/MM/yyyy HH:mm}");
+    }
+
+    public byte[] ExportTablePdf(GatewayExportTableRequest req)
+    {
+        var title = string.IsNullOrWhiteSpace(req.Title) ? "BÁO CÁO DỮ LIỆU MINIGATE" : req.Title.Trim();
+        var rawCols = req.Columns is { Count: > 0 } ? req.Columns : ["Dữ liệu"];
+        var cols = rawCols.Select(c => new VinaPdfColumn(c, 1.0)).ToList();
+        var rows = (req.Rows ?? []).Select(r => (IReadOnlyList<string>)r.Select(el => ExtractJsonCell(el)?.ToString() ?? string.Empty).ToList()).ToList();
+        return VinaPdfWriter.Generate(new VinaPdfDocumentRequest
+        {
+            Title = title,
+            Subtitle = $"Dữ liệu trực tiếp theo màn hình · Tổng {rows.Count} dòng",
+            SystemName = "MiniGate · API Gateway & Enterprise Hub",
+            Landscape = cols.Count > 5,
+            Columns = cols,
+            Rows = rows
+        });
+    }
+
+    private static object? ExtractJsonCell(JsonElement el) => el.ValueKind switch
+    {
+        JsonValueKind.Null or JsonValueKind.Undefined => "",
+        JsonValueKind.String => el.GetString() ?? "",
+        JsonValueKind.Number => el.TryGetInt64(out var lv) ? lv : el.TryGetDouble(out var dv) ? dv : el.ToString(),
+        JsonValueKind.True => "Có",
+        JsonValueKind.False => "Không",
+        _ => el.ToString()
+    };
 
     private sealed record AppMetricRow(string App, int Count, int Errors, double AvgLatencyMs, long MaxLatencyMs, DateTime LastAt);
 

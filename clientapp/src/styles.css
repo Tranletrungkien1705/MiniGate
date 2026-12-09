@@ -116,46 +116,21 @@ h2 { font-size: 15.5px; font-weight: 700; margin: 0 0 12px; color: var(--text); 
 .mg-brand-name { font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
 .mg-brand-sub { font-size: 10px; color: rgba(255, 255, 255, 0.72); font-weight: 500; white-space: nowrap; }
 
-.mg-top-tabs {
+.mg-top-context {
   display: flex;
-  align-items: stretch;
-  gap: 2px;
-  height: 100%;
-  overflow-x: visible;
+  align-items: center;
+  gap: 7px;
   flex: 1;
   min-width: 0;
-  padding: 0 4px;
-  scrollbar-width: none;
-}
-.mg-top-tabs::-webkit-scrollbar { display: none; }
-.mg-top-tab {
-  border: none;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.84);
   padding: 0 10px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  flex-shrink: 0;
-  position: relative;
-  transition: color .14s, background .14s;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.72);
 }
-.mg-top-tab:hover { color: #fff; background: rgba(255, 255, 255, 0.09); }
-.mg-top-tab.active { color: #fff; font-weight: 700; background: rgba(255, 255, 255, 0.06); }
-.mg-top-tab.active::after {
-  content: '';
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 0;
-  height: 3px;
-  background: #ffffff;
-  border-radius: 3px 3px 0 0;
+.mg-top-context span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mg-top-context strong { color: #fff; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 900px) {
+  .mg-top-context { display: none; }
 }
 
 .mg-top-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
@@ -729,7 +704,8 @@ pre.json {
   .mg-shell, .mg-body, .mg-main, .content-body { min-width: 0; max-width: 100%; overflow-x: clip; }
   .mg-topbar { height: auto; min-height: 54px; padding: 8px 12px; gap: 8px; flex-wrap: wrap; row-gap: 6px; }
   .mg-brand-sub { display: none; }
-  .mg-top-tabs { order: 3; flex: 1 1 100%; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .mg-top-right { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; gap: 5px; }
+  .mg-top-btn { padding: 5px 8px; font-size: 11.5px; }
   .mg-top-btn .mg-kbd { display: none; }
   .mg-subbar { padding: 10px 12px; }
   .content-body { padding: 12px; }

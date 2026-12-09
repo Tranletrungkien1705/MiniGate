@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { fmtDateTime, mgPost } from '../api'
+import { exportCurrentTable, fmtDateTime, mgPost } from '../api'
 import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, TableExportButtons, paginateList } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export function IgossPage() {
   const [tab, setTab] = useState('conv') // conv | work | kb
@@ -90,6 +91,20 @@ export function IgossPage() {
 
   const list = tab === 'conv' ? convs : tab === 'work' ? works : kbs
   const { slice, total, safePage } = paginateList(list, page, pageSize)
+
+  useVinaPageExport({
+    title: tab === 'conv' ? 'Hội thoại CSKH iGoss' : tab === 'work' ? 'Danh sách Công việc iGoss' : 'Kho Tri thức KB iGoss',
+    onExportExcel: () => {
+      if (tab === 'conv') return exportCurrentTable('xlsx', 'Hội thoại CSKH iGoss', ['ConvId', 'Tiêu đề', 'Tin cuối', 'Khách hàng', 'Trạng thái'], convs.map(c => [c.ConvId, c.Title, c.LastMessageSumary || '—', customers.find(cu => cu.CustomerId === c.CustomerId)?.Name || `KH#${c.CustomerId}`, statuses.find(s => s.StatusId === c.StatusId)?.Name || `#${c.StatusId}`]), 'IgossConv')
+      if (tab === 'work') return exportCurrentTable('xlsx', 'Danh sách Công việc iGoss', ['WorkId', 'Tên công việc', 'Ưu tiên', 'Trạng thái'], works.map(w => [w.WorkId, w.Name, w.Priority, w.Status]), 'IgossWork')
+      return exportCurrentTable('xlsx', 'Kho Tri thức KB iGoss', ['KBId', 'Tiêu đề', 'Nội dung', 'Trạng thái'], kbs.map(k => [k.KBId, k.Title, k.Detail, k.Status || 'Public']), 'IgossKB')
+    },
+    onExportPdf: () => {
+      if (tab === 'conv') return exportCurrentTable('pdf', 'HỘI THOẠI CSKH IGOSS', ['ConvId', 'Tiêu đề', 'Tin cuối', 'Khách hàng', 'Trạng thái'], convs.map(c => [c.ConvId, c.Title, c.LastMessageSumary || '—', customers.find(cu => cu.CustomerId === c.CustomerId)?.Name || `KH#${c.CustomerId}`, statuses.find(s => s.StatusId === c.StatusId)?.Name || `#${c.StatusId}`]))
+      if (tab === 'work') return exportCurrentTable('pdf', 'DANH SÁCH CÔNG VIỆC IGOSS', ['WorkId', 'Tên công việc', 'Ưu tiên', 'Trạng thái'], works.map(w => [w.WorkId, w.Name, w.Priority, w.Status]))
+      return exportCurrentTable('pdf', 'KHO TRI THỨC KB IGOSS', ['KBId', 'Tiêu đề', 'Nội dung', 'Trạng thái'], kbs.map(k => [k.KBId, k.Title, k.Detail, k.Status || 'Public']))
+    }
+  }, [tab, convs, works, kbs, customers, statuses])
 
   return (
     <>
@@ -320,6 +335,32 @@ export function MasterDataPage() {
   const filtered = rows.filter(r => !q.trim() || JSON.stringify(r).toLowerCase().includes(q.trim().toLowerCase()))
   const { slice, total, safePage } = paginateList(filtered, page, pageSize)
 
+  useVinaPageExport({
+    title: `Danh mục Master MiniGate (${tab.toUpperCase()})`,
+    onExportExcel: () => {
+      if (tab === 'nnt') return exportCurrentTable('xlsx', 'Danh mục Doanh nghiệp NNT', ['MST', 'Tên doanh nghiệp', 'Email', 'Đăng ký', 'Trạng thái'], filtered.map(r => [r.MST, r.NNTFullName, r.ContactEmail || '', r.RegisterStatus || '', r.FlagActive === '1' ? 'ACTIVE' : 'OFF']), 'MstNNT')
+      if (tab === 'dealer') return exportCurrentTable('xlsx', 'Danh mục Đại lý MstDealer', ['Mã ĐL', 'Tên đại lý', 'Email', 'SĐT', 'Trạng thái'], filtered.map(r => [r.DLCode, r.DLName, r.DLEmail || '', r.DLPhoneNo || '', r.FlagActive === '1' ? 'ACTIVE' : 'OFF']), 'MstDealer')
+      if (tab === 'brand') return exportCurrentTable('xlsx', 'Danh mục Thương hiệu', ['BrandCode', 'BrandName', 'Trạng thái'], filtered.map(r => [r.BrandCode, r.BrandName, r.FlagActive === '1' ? 'ACTIVE' : 'OFF']), 'MstBrand')
+      if (tab === 'dept') return exportCurrentTable('xlsx', 'Danh mục Phòng ban', ['Mã PB', 'Tên phòng ban', 'Trạng thái'], filtered.map(r => [r.DepartmentCode, r.DepartmentName, r.FlagActive === '1' ? 'ACTIVE' : 'OFF']), 'MstDept')
+      if (tab === 'country') return exportCurrentTable('xlsx', 'Danh mục Quốc gia', ['CountryCode', 'CountryName', 'Trạng thái'], filtered.map(r => [r.CountryCode, r.CountryName, r.FlagActive === '1' ? 'ACTIVE' : 'OFF']), 'MstCountry')
+      if (tab === 'sysuser') return exportCurrentTable('xlsx', 'Danh sách Tài khoản Hệ thống SysUser', ['UserCode', 'Họ tên', 'Email', 'Quyền', 'Trạng thái'], filtered.map(r => [r.UserCode, r.UserName, r.EMail || '', r.FlagSysAdmin === '1' ? 'SysAdmin' : 'User', r.FlagActive === '1' ? 'ACTIVE' : 'LOCKED']), 'SysUser')
+      if (tab === 'sysgroup') return exportCurrentTable('xlsx', 'Danh sách Nhóm quyền SysGroup', ['GroupCode', 'GroupName', 'Trạng thái'], filtered.map(r => [r.GroupCode, r.GroupName, r.FlagActive === '1' ? 'ACTIVE' : 'OFF']), 'SysGroup')
+      if (tab === 'sysmod') return exportCurrentTable('xlsx', 'Danh sách Phân hệ SysModules', ['ModuleCode', 'ModuleName', 'Solution', 'Trạng thái'], filtered.map(r => [r.ModuleCode, r.ModuleName, r.SolutionCode || '', r.FlagActive === '1' ? 'ACTIVE' : 'OFF']), 'SysModules')
+      return exportCurrentTable('xlsx', 'Danh mục Hành chính và Thuế', ['Danh mục', 'Mã', 'Tên / Mô tả', 'Trạng thái'], filtered.map(r => [r.kind, r.code, r.name, r.active === '1' ? 'ACTIVE' : 'OFF']), 'Catalog')
+    },
+    onExportPdf: () => {
+      if (tab === 'nnt') return exportCurrentTable('pdf', 'DANH MỤC DOANH NGHIỆP NNT', ['MST', 'Tên doanh nghiệp', 'Email', 'Đăng ký', 'Trạng thái'], filtered.map(r => [r.MST, r.NNTFullName, r.ContactEmail || '', r.RegisterStatus || '', r.FlagActive === '1' ? 'ACTIVE' : 'OFF']))
+      if (tab === 'dealer') return exportCurrentTable('pdf', 'DANH MỤC ĐẠI LÝ (MSTDEALER)', ['Mã ĐL', 'Tên đại lý', 'Email / SĐT', 'Trạng thái'], filtered.map(r => [r.DLCode, r.DLName, `${r.DLEmail || ''} ${r.DLPhoneNo || ''}`.trim(), r.FlagActive === '1' ? 'ACTIVE' : 'OFF']))
+      if (tab === 'brand') return exportCurrentTable('pdf', 'DANH MỤC THƯƠNG HIỆU', ['BrandCode', 'BrandName', 'Trạng thái'], filtered.map(r => [r.BrandCode, r.BrandName, r.FlagActive === '1' ? 'ACTIVE' : 'OFF']))
+      if (tab === 'dept') return exportCurrentTable('pdf', 'DANH MỤC PHÒNG BAN', ['Mã PB', 'Tên phòng ban', 'Trạng thái'], filtered.map(r => [r.DepartmentCode, r.DepartmentName, r.FlagActive === '1' ? 'ACTIVE' : 'OFF']))
+      if (tab === 'country') return exportCurrentTable('pdf', 'DANH MỤC QUỐC GIA', ['CountryCode', 'CountryName', 'Trạng thái'], filtered.map(r => [r.CountryCode, r.CountryName, r.FlagActive === '1' ? 'ACTIVE' : 'OFF']))
+      if (tab === 'sysuser') return exportCurrentTable('pdf', 'DANH SÁCH TÀI KHOẢN HỆ THỐNG', ['UserCode', 'Họ tên', 'Email', 'Quyền', 'Trạng thái'], filtered.map(r => [r.UserCode, r.UserName, r.EMail || '', r.FlagSysAdmin === '1' ? 'SysAdmin' : 'User', r.FlagActive === '1' ? 'ACTIVE' : 'LOCKED']))
+      if (tab === 'sysgroup') return exportCurrentTable('pdf', 'DANH SÁCH NHÓM QUYỀN', ['GroupCode', 'GroupName', 'Trạng thái'], filtered.map(r => [r.GroupCode, r.GroupName, r.FlagActive === '1' ? 'ACTIVE' : 'OFF']))
+      if (tab === 'sysmod') return exportCurrentTable('pdf', 'DANH SÁCH PHÂN HỆ HỆ THỐNG', ['ModuleCode', 'ModuleName', 'Solution', 'Trạng thái'], filtered.map(r => [r.ModuleCode, r.ModuleName, r.SolutionCode || '', r.FlagActive === '1' ? 'ACTIVE' : 'OFF']))
+      return exportCurrentTable('pdf', 'DANH MỤC HÀNH CHÍNH & THUẾ', ['Danh mục', 'Mã', 'Tên / Mô tả', 'Trạng thái'], filtered.map(r => [r.kind, r.code, r.name, r.active === '1' ? 'ACTIVE' : 'OFF']))
+    }
+  }, [tab, filtered])
+
   return (
     <>
       <div className="toolbar">
@@ -472,6 +513,12 @@ export function ApiHubPage() {
   const [busy, setBusy] = useState(false)
 
   const filtered = HUB_CATALOG.filter(x => !kw.trim() || `${x.group} ${x.name} ${x.path}`.toLowerCase().includes(kw.trim().toLowerCase()))
+
+  useVinaPageExport({
+    title: 'Danh mục Endpoint API Nghiệp vụ MiniGate',
+    onExportExcel: () => exportCurrentTable('xlsx', 'Danh mục Endpoint API Nghiệp vụ', ['Nhóm', 'Tên Endpoint', 'Đường dẫn POST', 'Payload mẫu'], filtered.map(x => [x.group, x.name, x.path, x.body]), 'ApiHub'),
+    onExportPdf: () => exportCurrentTable('pdf', 'DANH MỤC ENDPOINT API NGHIỆP VỤ', ['Nhóm', 'Tên Endpoint', 'Đường dẫn POST'], filtered.map(x => [x.group, x.name, x.path]))
+  }, [filtered])
 
   const invoke = async (e) => {
     e?.preventDefault()

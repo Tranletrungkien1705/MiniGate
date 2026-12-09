@@ -3,8 +3,9 @@
  */
 import React, { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { api, fmtDateTime } from '../api'
+import { api, exportCurrentTable, fmtDateTime } from '../api'
 import { Badge, Field, Flash, Modal, Pagination, TableExportButtons, paginateList } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export function GatewayPolicyWebhooksPage() {
   const [sp] = useSearchParams()
@@ -107,6 +108,65 @@ export function GatewayPolicyWebhooksPage() {
   const currentList = tab === 'scopes' ? filteredScopes : tab === 'subs' ? filteredSubs : filteredDel
   const { slice, total, safePage } = paginateList(currentList, page, pageSize)
   const dlqCount = deliveries.filter(d => d.status === 'DEAD_LETTER').length
+
+  useVinaPageExport({
+    title: tab === 'scopes'
+      ? 'Phân quyền Route Scope & Rate-Limit'
+      : tab === 'subs'
+        ? 'Danh sách Webhook Subscriptions'
+        : 'Hàng đợi Webhook Delivery & DLQ',
+    onExportExcel: () => {
+      if (tab === 'scopes') {
+        return exportCurrentTable(
+          'xlsx',
+          'Phân quyền Route Scope và Rate-Limit',
+          ['API Client', 'Tuyến (/gw)', 'HTTP Methods', 'Rate Limit Riêng', 'Chính sách'],
+          filteredScopes.map(s => [s.clientName, `/gw/${s.routePrefix}`, s.allowedMethods, s.customRateLimitPerMin || 'Theo Client', s.isAllowed ? 'ALLOWED' : 'DENIED']),
+          'RouteScopes'
+        )
+      }
+      if (tab === 'subs') {
+        return exportCurrentTable(
+          'xlsx',
+          'Danh sách Webhook Subscriptions',
+          ['Đối tác nhận', 'Target URL', 'Sự kiện', 'Max Retries', 'Trạng thái'],
+          filteredSubs.map(w => [w.partnerName, w.targetUrl, w.eventTypes, w.maxRetries, w.isActive ? 'ACTIVE' : 'SUSPENDED']),
+          'WebhookSubs'
+        )
+      }
+      return exportCurrentTable(
+        'xlsx',
+        'Hàng đợi Webhook Delivery và DLQ',
+        ['Thời gian', 'Đối tác', 'Sự kiện', 'Lần thử', 'HTTP', 'Trạng thái', 'Lỗi / Ghi chú'],
+        filteredDel.map(d => [fmtDateTime(d.createdAt), d.partnerName, d.eventType, d.attemptCount, d.lastHttpStatus || '—', d.status, d.lastError || '—']),
+        'WebhookDLQ'
+      )
+    },
+    onExportPdf: () => {
+      if (tab === 'scopes') {
+        return exportCurrentTable(
+          'pdf',
+          'PHÂN QUYỀN ROUTE SCOPE & RATE-LIMIT',
+          ['API Client', 'Tuyến (/gw)', 'HTTP Methods', 'Rate Limit', 'Chính sách'],
+          filteredScopes.map(s => [s.clientName, `/gw/${s.routePrefix}`, s.allowedMethods, s.customRateLimitPerMin || 'Theo Client', s.isAllowed ? 'ALLOWED' : 'DENIED'])
+        )
+      }
+      if (tab === 'subs') {
+        return exportCurrentTable(
+          'pdf',
+          'DANH SÁCH WEBHOOK SUBSCRIPTIONS',
+          ['Đối tác nhận', 'Target URL', 'Sự kiện', 'Max Retries', 'Trạng thái'],
+          filteredSubs.map(w => [w.partnerName, w.targetUrl, w.eventTypes, w.maxRetries, w.isActive ? 'ACTIVE' : 'SUSPENDED'])
+        )
+      }
+      return exportCurrentTable(
+        'pdf',
+        'HÀNG ĐỢI WEBHOOK DELIVERY & DLQ',
+        ['Thời gian', 'Đối tác', 'Sự kiện', 'Lần thử', 'HTTP', 'Trạng thái'],
+        filteredDel.map(d => [fmtDateTime(d.createdAt), d.partnerName, d.eventType, d.attemptCount, d.lastHttpStatus || '—', d.status])
+      )
+    }
+  }, [tab, filteredScopes, filteredSubs, filteredDel])
 
   return (
     <>

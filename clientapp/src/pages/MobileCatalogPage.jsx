@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { api, mgPost } from '../api'
+import { api, exportCurrentTable, mgPost } from '../api'
 import { Badge, Field, Flash, Pagination, TableExportButtons, paginateList } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export function MobileCatalogPage() {
   const [tab, setTab] = useState('spec') // spec | model | price | pid | sync
@@ -93,6 +94,28 @@ export function MobileCatalogPage() {
 
   const filtered = rows.filter(r => !q.trim() || JSON.stringify(r).toLowerCase().includes(q.trim().toLowerCase()))
   const { slice, total, safePage } = paginateList(filtered, page, pageSize)
+
+  useVinaPageExport({
+    title: tab === 'model' ? 'Danh mục Dòng Sản phẩm (MstModel)'
+      : tab === 'spec' ? 'Danh mục Đặc tả Hàng hóa (MstSpec)'
+      : tab === 'price' ? 'Bảng giá Đặc tả (MstSpecPrice)'
+      : tab === 'pid' ? 'Danh sách Serial / ProductID'
+      : 'Nhật ký Đồng bộ Mobile Catalog',
+    onExportExcel: () => {
+      if (tab === 'model') return exportCurrentTable('xlsx', 'Danh mục Dòng Sản phẩm MstModel', ['ModelCode', 'Tên Model', 'Brand', 'Trạng thái'], filtered.map(r => [r.ModelCode, r.ModelName, r.BrandCode, r.FlagActive === '1' ? 'ACTIVE' : 'OFF']), 'MstModel')
+      if (tab === 'spec') return exportCurrentTable('xlsx', 'Danh mục Đặc tả Hàng hóa MstSpec', ['SpecCode', 'Tên Đặc tả', 'Model', 'ĐVT', 'Trạng thái'], filtered.map(r => [r.SpecCode, r.SpecName, r.ModelCode, r.DefaultUnitCode, r.FlagActive === '1' ? 'ACTIVE' : 'OFF']), 'MstSpec')
+      if (tab === 'price') return exportCurrentTable('xlsx', 'Bảng giá Đặc tả MstSpecPrice', ['SpecCode', 'ĐVT', 'Giá nhập', 'Giá bán', 'VAT', 'Hiệu lực'], filtered.map(r => [r.SpecCode, r.UnitCode, r.BuyPrice || 0, r.SellPrice || 0, r.VATRateCode || '', `${r.EffectDTimeStart || ''} -> ${r.EffectDTimeEnd || ''}`]), 'MstSpecPrice')
+      if (tab === 'pid') return exportCurrentTable('xlsx', 'Danh sách Serial ProductID', ['ProductID', 'SpecCode', 'Số LOT', 'Khách hàng', 'Trạng thái'], filtered.map(r => [r.ProductID, r.SpecCode, r.LOTNo, r.Buyer || '—', r.ProductIDStatus]), 'ProductID')
+      return exportCurrentTable('xlsx', 'Nhật ký Đồng bộ Mobile Catalog', ['Device', 'Cursor', 'Models', 'Specs', 'Prices', 'PIDs', 'Checksum', 'Thời gian UTC'], filtered.map(r => [r.DeviceCode, r.SyncCursorUtc || 'FULL', r.SyncedModels, r.SyncedSpecs, r.SyncedPrices, r.SyncedProductIds, r.ChecksumSha256 || '', r.SyncedAtUtc]), 'SyncLogs')
+    },
+    onExportPdf: () => {
+      if (tab === 'model') return exportCurrentTable('pdf', 'DANH MỤC DÒNG SẢN PHẨM (MSTMODEL)', ['ModelCode', 'Tên Model', 'Brand', 'Trạng thái'], filtered.map(r => [r.ModelCode, r.ModelName, r.BrandCode, r.FlagActive === '1' ? 'ACTIVE' : 'OFF']))
+      if (tab === 'spec') return exportCurrentTable('pdf', 'DANH MỤC ĐẶC TẢ HÀNG HÓA (MSTSPEC)', ['SpecCode', 'Tên Đặc tả', 'Model', 'ĐVT', 'Trạng thái'], filtered.map(r => [r.SpecCode, r.SpecName, r.ModelCode, r.DefaultUnitCode, r.FlagActive === '1' ? 'ACTIVE' : 'OFF']))
+      if (tab === 'price') return exportCurrentTable('pdf', 'BẢNG GIÁ ĐẶC TẢ (MSTSPECPRICE)', ['SpecCode', 'ĐVT', 'Giá nhập', 'Giá bán', 'VAT'], filtered.map(r => [r.SpecCode, r.UnitCode, Number(r.BuyPrice || 0).toLocaleString('vi-VN'), Number(r.SellPrice || 0).toLocaleString('vi-VN'), r.VATRateCode || '']))
+      if (tab === 'pid') return exportCurrentTable('pdf', 'DANH SÁCH SERIAL / PRODUCTID', ['ProductID', 'SpecCode', 'Số LOT', 'Khách hàng', 'Trạng thái'], filtered.map(r => [r.ProductID, r.SpecCode, r.LOTNo, r.Buyer || '—', r.ProductIDStatus]))
+      return exportCurrentTable('pdf', 'NHẬT KÝ ĐỒNG BỘ MOBILE CATALOG', ['Device', 'Cursor', 'Models', 'Specs', 'Prices', 'PIDs', 'Thời gian'], filtered.map(r => [r.DeviceCode, r.SyncCursorUtc || 'FULL', r.SyncedModels, r.SyncedSpecs, r.SyncedPrices, r.SyncedProductIds, r.SyncedAtUtc]))
+    }
+  }, [tab, filtered])
 
   return (
     <>

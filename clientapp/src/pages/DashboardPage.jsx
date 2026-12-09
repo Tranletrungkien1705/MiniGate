@@ -3,10 +3,10 @@
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, fmtMoney } from '../api'
+import { api, downloadExportFile, fmtMoney } from '../api'
 import { Badge, Flash, TableExportButtons } from '../components/UiKit'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
-import { VinaWorkflowMap } from '../vinacore-ui/index.js'
+import { VinaWorkflowMap, useVinaPageExport } from '../vinacore-ui/index.js'
 
 export function DashboardPage() {
   const navigate = useNavigate()
@@ -47,6 +47,12 @@ export function DashboardPage() {
     window.addEventListener('vinacore:refresh', onRefresh)
     return () => window.removeEventListener('vinacore:refresh', onRefresh)
   }, [days])
+
+  useVinaPageExport({
+    title: 'Tổng quan Hạ tầng API Gateway & Fleet BI',
+    onExportExcel: () => downloadExportFile('gateway.xlsx', 'minigate-gateway.xlsx'),
+    onExportPdf: () => downloadExportFile('gateway.pdf', 'minigate-gateway-report.pdf')
+  }, [])
 
   const dayBars = useMemo(() => {
     const items = bi?.perDay || []

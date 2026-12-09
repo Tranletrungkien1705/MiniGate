@@ -7,9 +7,10 @@
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { api, fmtDateTime, fmtMoney } from '../api'
+import { api, exportCurrentTable, fmtDateTime, fmtMoney } from '../api'
 import { Badge, Field, Flash, Pagination, TableExportButtons, paginateList } from '../components/UiKit'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export function FleetBiPage() {
   const [sp] = useSearchParams()
@@ -82,6 +83,40 @@ export function FleetBiPage() {
 
   const activeList = tab === 'routes' ? routeRows : quotaRows
   const { slice, total, safePage } = paginateList(activeList, page, pageSize)
+
+  useVinaPageExport({
+    title: tab === 'routes'
+      ? `Thống kê Telemetry & Latency P95 (${days} ngày)`
+      : 'Đo đếm Quota & Đối soát Đối tác',
+    onExportExcel: () => tab === 'routes'
+      ? exportCurrentTable(
+          'xlsx',
+          `Thống kê Telemetry P95 theo Tuyến ${days} ngày`,
+          ['Tuyến / Dịch vụ', 'Tổng Calls', 'Số lỗi >=400', 'Tỷ lệ lỗi (%)', 'TB (ms)', 'P50 (ms)', 'P95 (ms)', 'P99 (ms)', 'Max (ms)'],
+          routeRows.map(r => [r.route, r.requests, r.errors, r.errorRatePct, r.avgLatencyMs, r.p50Ms, r.p95Ms, r.p99Ms, r.maxLatencyMs]),
+          'TelemetryP95'
+        )
+      : exportCurrentTable(
+          'xlsx',
+          'Đo đếm Quota và Đối soát Đối tác',
+          ['Đối tác / Client', 'Gói cước', 'Trạng thái', 'Scopes', 'Rate Limit/phút', 'Daily Quota', 'Đã dùng', 'Gọi gần nhất'],
+          quotaRows.map(c => [c.partnerName || c.name, c.planCode, c.status, c.allowedScopes || '*', c.rateLimitPerMin, c.dailyQuota, c.dailyUsed, fmtDateTime(c.lastAt)]),
+          'PartnerQuota'
+        ),
+    onExportPdf: () => tab === 'routes'
+      ? exportCurrentTable(
+          'pdf',
+          `THỐNG KÊ TELEMETRY & LATENCY P95 (${days} NGÀY)`,
+          ['Tuyến / Dịch vụ', 'Tổng Calls', 'Lỗi', 'Tỷ lệ lỗi %', 'TB (ms)', 'P50 (ms)', 'P95 (ms)', 'P99 (ms)'],
+          routeRows.map(r => [r.route, r.requests, r.errors, `${r.errorRatePct}%`, r.avgLatencyMs, r.p50Ms, r.p95Ms, r.p99Ms])
+        )
+      : exportCurrentTable(
+          'pdf',
+          'ĐO ĐẾM QUOTA & ĐỐI SOÁT ĐỐI TÁC',
+          ['Đối tác / Client', 'Gói cước', 'Trạng thái', 'Rate/phút', 'Daily Quota', 'Đã dùng'],
+          quotaRows.map(c => [c.partnerName || c.name, c.planCode, c.status, c.rateLimitPerMin, c.dailyQuota, c.dailyUsed])
+        )
+  }, [tab, days, routeRows, quotaRows])
 
   if (loading && !bi) {
     return (

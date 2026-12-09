@@ -100,6 +100,34 @@ export async function downloadExportFile(endpoint, fallbackName) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+export async function exportCurrentTable(kind, title, columns, rows, sheetName) {
+  const endpoint = kind === 'xlsx' ? 'table.xlsx' : 'table.pdf'
+  const slug = String(title || 'minigate-export')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+  const filename = `${slug || 'minigate-export'}.${kind}`
+  const res = await fetch(`${V1_BASE}/export/${endpoint}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, columns, rows, sheetName })
+  })
+  if (!res.ok) throw new Error(`Xuất tệp thất bại (${res.status})`)
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1500)
+}
+
 // Gọi trực tiếp các action POST MobileGate chuẩn /{Controller}/{Action}
 export async function mgPost(url, payload = {}, customToken) {
   const token = (customToken || activeBearerToken || '').trim()
