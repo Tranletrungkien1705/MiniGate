@@ -1,4 +1,10 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Authorization;
+using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +40,7 @@ builder.Services.AddSingleton<RateLimiter>();
 builder.Services.AddSingleton<GatewayProxy>();
 
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
-var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? "service-secret-demo";
+var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
 {
     o.Authority = ssoAuthority;
@@ -58,11 +64,43 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         }
     };
 });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, ApiKeyAuthHandler>(ApiKeyAuthHandler.SchemeName, _ => { });
+
+// Policy mặc định: /api/* bắt buộc JWT hoặc X-Api-Key hợp lệ; chỉ auth/health/static/SPA/gw được ẩn danh.
+var apiOrAnonPolicy = new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme, ApiKeyAuthHandler.SchemeName)
+    .RequireAssertion(c =>
+    {
+        var http = c.Resource switch
+        {
+            HttpContext h => h,
+            Microsoft.AspNetCore.Mvc.Filters.AuthorizationFilterContext f => f.HttpContext,
+            _ => null
+        };
+        if (http == null) return c.User.Identity?.IsAuthenticated == true;
+        return c.User.Identity?.IsAuthenticated == true || AuthPaths.IsAnonymous(http.Request.Path);
+    })
+    .Build();
+builder.Services.AddAuthorization(o =>
+{
+    o.FallbackPolicy = apiOrAnonPolicy;
+    // Quản trị/xuyên tenant: chỉ người dùng SSO (JWT), không chấp nhận API key của một org.
+    o.AddPolicy("PlatformAdmin", p => p
+        .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
+        .RequireAuthenticatedUser());
+});
+
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
+    .SetIsOriginAllowed(origin =>
+    {
+        if (!Uri.TryCreate(origin, UriKind.Absolute, out var u)) return false;
+        return u.Host == "localhost" || u.Host == "127.0.0.1"
+            || u.Host == "onrender.com" || u.Host.EndsWith(".onrender.com", StringComparison.OrdinalIgnoreCase);
+    })
+    .AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
 builder.Services.AddFleetObs();
 builder.Services.AddMiniGateVinaPlatform(conn);
-builder.Services.AddControllers();
+builder.Services.AddControllers(o => o.Filters.Add(new AuthorizeFilter(apiOrAnonPolicy)));
 
 var app = builder.Build();
 var fwdOptions = new ForwardedHeadersOptions
@@ -72,6 +110,7 @@ var fwdOptions = new ForwardedHeadersOptions
 fwdOptions.KnownNetworks.Clear();
 fwdOptions.KnownProxies.Clear();
 app.UseForwardedHeaders(fwdOptions);
+app.UseCors();
 if (DbUtil.IsPostgres(conn))
 {
     app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
@@ -97,7 +136,7 @@ FleetObs.ReportLicense(Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "h
 app.Map("/gw/{**path}", async (HttpContext ctx, string? path, GatewayProxy proxy) =>
 {
     await proxy.InvokeAsync(ctx, path ?? "");
-});
+}).AllowAnonymous(); // proxy tự xác thực client/API key của đối tác
 
 // Multi-tenant cho ADMIN UI: org từ cookie org_key / header (không dùng cho /gw).
 app.Use(async (ctx, next) =>
@@ -128,8 +167,9 @@ app.Use(async (ctx, next) =>
 });
 app.UseDefaultFiles();
 app.UseStaticFiles();
-app.MapGet("/healthz", () => "ok");
-app.MapGet("/favicon.ico", () => Results.NoContent());
+app.MapGet("/healthz", () => "ok").AllowAnonymous();
+app.MapGet("/health", () => "ok").AllowAnonymous();
+app.MapGet("/favicon.ico", () => Results.NoContent()).AllowAnonymous();
 
 app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
 {
@@ -137,7 +177,7 @@ app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
     var org = new Org { Name = dto.Name.Trim(), ApiKey = "gate_" + Guid.NewGuid().ToString("N") };
     db.Orgs.Add(org); await db.SaveChangesAsync();
     return Results.Ok(new { orgId = org.Id, apiKey = org.ApiKey });
-});
+}).RequireAuthorization("PlatformAdmin");
 
 // ─── BI dashboard xuyên app: gom nhật ký cổng (RequestLog) — nguồn số liệu trung tâm cả fleet ───
 // Đọc xuyên tenant (IgnoreQueryFilters): traffic/lỗi/độ trễ theo từng app + theo ngày + top tuyến.
@@ -218,18 +258,49 @@ app.MapGet("/api/bi/summary", async (AppDbContext db, int? days) =>
             deadLetterWebhooks },
         perApp, perStatus, perDay, perClient
     });
-});
+}).RequireAuthorization("PlatformAdmin");
 
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapVinaSsoAuthEndpoints(o =>
 {
     o.Authority = ssoAuthority;
-    o.LegacyPasswordClientSecret = ssoClientSecret;
+    if (!string.IsNullOrWhiteSpace(ssoClientSecret)) o.LegacyPasswordClientSecret = ssoClientSecret;
 });
 app.MapControllers();
 app.UseVinaCorePlatform();
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html").AllowAnonymous();
 app.Run();
 
 record RegisterOrgDto(string Name);
+
+static class AuthPaths
+{
+    public static bool IsAnonymous(PathString p)
+    {
+        if (!p.StartsWithSegments("/api")) return true; // static, SPA fallback, /health, /healthz, /gw, SSO endpoints
+        return p.StartsWithSegments("/api/auth") || p.StartsWithSegments("/api/v1/auth");
+    }
+}
+
+sealed class ApiKeyAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+{
+    public const string SchemeName = "ApiKey";
+    public ApiKeyAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+        : base(options, logger, encoder) { }
+
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        var key = Request.Headers["X-Api-Key"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(key)) return AuthenticateResult.NoResult();
+        var db = Context.RequestServices.GetRequiredService<AppDbContext>();
+        var org = await db.Orgs.AsNoTracking().FirstOrDefaultAsync(o => o.ApiKey == key);
+        if (org == null) return AuthenticateResult.Fail("Invalid API key");
+        var identity = new ClaimsIdentity(new[]
+        {
+            new Claim("org_id", org.Id.ToString()),
+            new Claim("name", org.Name ?? "org")
+        }, SchemeName);
+        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
+    }
+}
