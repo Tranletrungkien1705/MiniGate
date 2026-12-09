@@ -7,7 +7,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { api, downloadExportFile, getBearerToken, setBearerToken } from './api'
+import { api, getBearerToken, setBearerToken } from './api'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
 import { DashboardPage } from './pages/DashboardPage'
 import { ClientsPage, LogsPage, OrgsPage, PlaygroundPage, RoutesPage } from './pages/GatewayPages'
@@ -121,8 +121,15 @@ function matchItem(item, loc) {
   return loc.pathname === p || loc.pathname.startsWith(p + '/')
 }
 
+// Màn hình không dạng bảng/báo cáo: tuyệt đối không hiển thị nút xuất.
+const NON_EXPORT_PATHS = ['/', '/playground', '/screens', '/bi', '/gateway/policies', '/api-hub', '/mobile-catalog', '/master-data']
+
 function ShellLayout({ orgName }) {
   const [navFilter, setNavFilter] = useState('')
+  const [openGroups, setOpenGroups] = useState({ tier1: true })
+  const [ssoError] = useState(() => {
+    try { return new URLSearchParams(window.location.search).get('sso_error') || '' } catch { return '' }
+  })
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
@@ -150,6 +157,17 @@ function ShellLayout({ orgName }) {
   const navigate = useNavigate()
 
   useEffect(() => { setMobileNavOpen(false) }, [loc.pathname])
+
+  useEffect(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search)
+      if (sp.has('sso_error')) {
+        sp.delete('sso_error')
+        const qs = sp.toString()
+        window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash)
+      }
+    } catch { /* ignore */ }
+  }, [])
 
   const fetchSession = useCallback(async () => {
     try {
@@ -202,6 +220,15 @@ function ShellLayout({ orgName }) {
   )
 
   const q = navFilter.trim().toLowerCase()
+
+  useEffect(() => {
+    setOpenGroups(prev => (activeModule?.tierNo && !prev[activeModule.id] ? { ...prev, [activeModule.id]: true } : prev))
+  }, [activeModule])
+
+  useEffect(() => {
+    if (session.checked && !session.authenticated && !ssoError) startSsoLogin()
+  }, [session.checked, session.authenticated, ssoError, startSsoLogin])
+
   const filterItems = (items) => {
     if (!q) return items
     return items.filter(it => `${it.label} ${it.tag} ${it.to}`.toLowerCase().includes(q))
@@ -230,18 +257,37 @@ function ShellLayout({ orgName }) {
     setExporting(type)
     try {
       const handler = type === 'xlsx' ? exportConfig?.onExportExcel : exportConfig?.onExportPdf
-      if (typeof handler === 'function') {
-        await handler()
-      } else if (type === 'xlsx') {
-        await downloadExportFile('gateway.xlsx', 'minigate-gateway.xlsx')
-      } else {
-        await downloadExportFile('gateway.pdf', 'minigate-gateway-report.pdf')
-      }
+      if (typeof handler === 'function') await handler()
     } catch (err) {
       alert(err?.message || 'Không thể xuất báo cáo')
     } finally {
       setExporting('')
     }
+  }
+
+  const exportAllowed = !NON_EXPORT_PATHS.includes(loc.pathname)
+  const canExcel = exportAllowed && typeof exportConfig?.onExportExcel === 'function'
+  const canPdf = exportAllowed && typeof exportConfig?.onExportPdf === 'function'
+
+  if (!session.checked || (!session.authenticated && !ssoError)) {
+    return (
+      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', color: '#e2e8f0', padding: 24, textAlign: 'center' }}>
+        <div>Đang đồng bộ phiên đăng nhập tập trung MiniSSO...</div>
+      </div>
+    )
+  }
+
+  if (!session.authenticated) {
+    return (
+      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 24 }}>
+        <div className="card" style={{ maxWidth: 420, width: '100%', textAlign: 'center', display: 'grid', gap: 12 }}>
+          <h2 style={{ margin: 0 }}>MiniGate · API Gateway</h2>
+          <div className="muted">Không thể xác thực phiên đăng nhập ({ssoError}). Vui lòng thử lại.</div>
+          <button type="button" className="btn" onClick={startSsoLogin}>Đăng nhập tập trung qua MiniSSO</button>
+          <a href={session.ssoRegisterUrl || 'https://minisso.onrender.com/register'}>Đăng ký tài khoản mới</a>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -250,6 +296,15 @@ function ShellLayout({ orgName }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <button type="button" className="mg-mobile-toggle" onClick={() => setMobileNavOpen(o => !o)} aria-label="Mở menu">
             <Icon name="menu" size={18} />
+          </button>
+          <button
+            type="button"
+            className="mg-top-btn mg-desktop-toggle"
+            onClick={() => setSidebarCollapsed(v => !v)}
+            title={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+            aria-label={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+          >
+            {sidebarCollapsed ? '☰' : '⇄'}
           </button>
           <Link to="/" className="mg-brand">
             <div className="mg-brand-mark">MG</div>
@@ -270,26 +325,6 @@ function ShellLayout({ orgName }) {
           <button
             type="button"
             className="mg-top-btn"
-            style={{ background: '#0f766e', borderColor: '#14b8a6' }}
-            disabled={!!exporting}
-            onClick={() => handleExport('xlsx')}
-            title={`Xuất Excel (.xlsx) · ${exportConfig?.title || activeItem?.label || 'MiniGate'}`}
-          >
-            <span>{exporting === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}</span>
-          </button>
-          <button
-            type="button"
-            className="mg-top-btn"
-            style={{ background: '#0369a1', borderColor: '#38bdf8' }}
-            disabled={!!exporting}
-            onClick={() => handleExport('pdf')}
-            title={`In / Tải PDF · ${exportConfig?.title || activeItem?.label || 'MiniGate'}`}
-          >
-            <span>{exporting === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}</span>
-          </button>
-          <button
-            type="button"
-            className="mg-top-btn"
             onClick={() => setCmdOpen(true)}
             title="Tìm nhanh chức năng (Ctrl+K)"
           >
@@ -297,28 +332,12 @@ function ShellLayout({ orgName }) {
             <span>Tìm nhanh</span>
             <span className="mg-kbd">Ctrl+K</span>
           </button>
-          {session.authenticated ? (
-            <>
-              <span className="mg-top-btn" style={{ cursor: 'default' }}>
-                {session.tenant ? `[${session.tenant}] ` : ''}{session.name || session.email || 'Tài khoản'}
-              </span>
-              <button type="button" className="mg-top-btn" onClick={handleLogout}>
-                Đăng xuất
-              </button>
-            </>
-          ) : (
-            <>
-              <button type="button" className="mg-top-btn" onClick={startSsoLogin}>
-                Đăng nhập MiniSSO
-              </button>
-              <a
-                href={session.ssoRegisterUrl || 'https://minisso.onrender.com/register'}
-                className="mg-top-btn"
-              >
-                Đăng ký
-              </a>
-            </>
-          )}
+          <span className="mg-top-btn" style={{ cursor: 'default' }}>
+            {session.tenant ? `[${session.tenant}] ` : ''}{session.name || session.email || 'Tài khoản'}
+          </span>
+          <button type="button" className="mg-top-btn" onClick={handleLogout}>
+            Đăng xuất
+          </button>
           <a
             href={session.ssoPortalUrl || 'https://minisso.onrender.com/portal'}
             target="_blank"
@@ -338,15 +357,6 @@ function ShellLayout({ orgName }) {
           <div className="mg-sidebar-head">
             <span className="mg-sidebar-title">Quy trình 4 Tầng · Gateway</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <button
-                type="button"
-                className="mg-collapse-btn"
-                onClick={() => setSidebarCollapsed(v => !v)}
-                title={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-                aria-label={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-              >
-                <Icon name={sidebarCollapsed ? 'chevron-right' : 'chevron-left'} size={15} />
-              </button>
               {mobileNavOpen && (
                 <button
                   type="button"
@@ -374,13 +384,23 @@ function ShellLayout({ orgName }) {
               const visible = filterItems(tier.items)
               if (visible.length === 0) return null
               const isTierActive = activeModule.id === tier.id
+              const isOpen = !!q || !!openGroups[tier.id]
               return (
                 <div key={tier.id} className={`mg-tier-block ${isTierActive ? 'tier-active' : ''}`}>
-                  <div className={`mg-tier-head tier-phase-${tier.phase}`} title={tier.tierTitle}>
-                    <span className="mg-tier-no">{tier.tierNo}</span>
-                    <span className="mg-tier-name">{tier.tierTitle.replace(/^Tầng \d+ · /, '')}</span>
-                  </div>
-                  {visible.map(it => {
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    className={`mg-tier-head mg-tier-toggle tier-phase-${tier.phase}`}
+                    title={tier.tierTitle}
+                    onClick={() => setOpenGroups(prev => ({ ...prev, [tier.id]: !prev[tier.id] }))}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                      <span className="mg-tier-no">{tier.tierNo}</span>
+                      <span className="mg-tier-name">{tier.tierTitle.replace(/^Tầng \d+ · /, '')}</span>
+                    </span>
+                    <span aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+                  </button>
+                  {isOpen && visible.map(it => {
                     const active = matchItem(it, loc)
                     return (
                       <NavLink
@@ -449,6 +469,20 @@ function ShellLayout({ orgName }) {
           </div>
 
           <main className="content-body">
+            {(canExcel || canPdf) && (
+              <div className="toolbar no-print" style={{ justifyContent: 'flex-end' }}>
+                {canExcel && (
+                  <button type="button" className="btn success sm" disabled={!!exporting} onClick={() => handleExport('xlsx')}>
+                    {exporting === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
+                  </button>
+                )}
+                {canPdf && (
+                  <button type="button" className="btn primary sm" disabled={!!exporting} onClick={() => handleExport('pdf')}>
+                    {exporting === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
+                  </button>
+                )}
+              </div>
+            )}
             <Outlet />
           </main>
         </div>
