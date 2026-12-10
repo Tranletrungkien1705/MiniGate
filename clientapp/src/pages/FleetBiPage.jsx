@@ -134,7 +134,7 @@ export function FleetBiPage() {
     <>
       <div className="toolbar">
         <div style={{ flex: 1 }}>
-          <h1 style={{ margin: 0 }}>Fleet BI &amp; Latency Telemetry (P50 / P95 / P99)</h1>
+          <h1 style={{ margin: 0 }}>Báo cáo tốc độ &amp; hiệu năng hệ thống</h1>
           <div className="muted">Giám sát độ trễ theo phân vị SLA, tỷ lệ lỗi toàn hệ sinh thái và mức tiêu thụ Quota đối tác</div>
         </div>
         <TableExportButtons />

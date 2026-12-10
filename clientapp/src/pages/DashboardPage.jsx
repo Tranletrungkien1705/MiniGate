@@ -49,7 +49,7 @@ export function DashboardPage() {
   }, [days])
 
   useVinaPageExport({
-    title: 'Tổng quan Hạ tầng API Gateway & Fleet BI',
+    title: 'Tổng quan hoạt động hệ thống',
     onExportExcel: () => downloadExportFile('gateway.xlsx', 'minigate-gateway.xlsx'),
     onExportPdf: () => downloadExportFile('gateway.pdf', 'minigate-gateway-report.pdf')
   }, [])
@@ -199,7 +199,7 @@ export function DashboardPage() {
   return (
     <>
       <VinaWorkflowMap
-        title="Bản đồ Luồng API Gateway & Đối soát Đối tác 7 Bước"
+        title="Bản đồ quy trình làm việc với đối tác"
         subtitle="Từ Đăng ký KYC & Gói cước → Cấp API Key & Scope → Định tuyến /gw → Telemetry P95 → Webhook DLQ → Quota Overage → Báo cáo SLA."
         steps={workflowSteps}
         activeStepId={dlqCount > 0 ? 'b5' : 'b4'}
@@ -210,14 +210,14 @@ export function DashboardPage() {
         <div className="toolbar" style={{ marginBottom: 0 }}>
           <div style={{ flex: 1 }}>
             <h1 style={{ margin: 0, fontSize: 21 }}>
-              Trung tâm điều hành API Gateway &amp; Fleet BI
+              Trung tâm điều hành cổng kết nối
               {cache && <span className="pill" style={{ marginLeft: 8, verticalAlign: 'middle' }}>cache: {cache}</span>}
             </h1>
             <div className="muted" style={{ marginTop: 4 }}>
               Giám sát lưu lượng cổng <code>/gw/*</code>, Scoped Rate-Limit, Webhook DLQ &amp; toàn bộ các phân hệ nghiệp vụ hợp nhất
             </div>
           </div>
-          <Link to="/bi" className="btn ghost sm">Fleet BI &amp; P95</Link>
+          <Link to="/bi" className="btn ghost sm">Báo cáo tốc độ & hiệu năng</Link>
           <Link to="/gateway/policies" className="btn ghost sm">Scope &amp; DLQ ({ov.deadLetterWebhooks ?? 0})</Link>
           <Link to="/screens" className="btn ghost sm">Cổng SPA &amp; Email ĐT</Link>
           <TableExportButtons />

@@ -179,6 +179,7 @@ h2 { font-size: 15.5px; font-weight: 700; margin: 0 0 12px; color: var(--text); 
 }
 .mg-desktop-toggle { font-size: 15px; padding: 5px 10px; }
 .mg-tier-toggle {
+  min-height: 38px;
   width: 100%; display: flex; justify-content: space-between; align-items: center;
   background: transparent; border: 0; border-bottom: 1px dashed #e2e8f0; cursor: pointer; font-family: inherit;
   text-align: left;

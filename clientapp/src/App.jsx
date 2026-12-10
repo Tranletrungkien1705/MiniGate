@@ -40,15 +40,15 @@ const MODULES = [
     id: 'tier1',
     tierNo: 1,
     phase: 'input',
-    label: '1. KYC & API Keys',
-    tierTitle: 'Tầng 1 · Đối tác KYC & Cấp phát Key',
+    label: 'Đối tác & Khóa truy cập',
+    tierTitle: 'Đối tác & Cấp khóa truy cập',
     icon: 'key',
     defaultTo: '/orgs',
     items: [
       { to: '/', label: 'Tổng quan & Điều hành', tag: 'KPI', icon: 'dashboard', end: true },
-      { to: '/orgs', label: 'Đối tác KYC & Tenant', tag: 'Orgs', icon: 'building' },
-      { to: '/clients', label: 'API Client & Key Lifecycle', tag: 'Keys', icon: 'key' },
-      { to: '/gateway/policies?tab=scopes', label: 'Phân quyền Route Scope', tag: 'Scope', icon: 'shield' },
+      { to: '/orgs', label: 'Đối tác & Doanh nghiệp', tag: 'Orgs', icon: 'building' },
+      { to: '/clients', label: 'Ứng dụng kết nối & Khóa truy cập', tag: 'Keys', icon: 'key' },
+      { to: '/gateway/policies?tab=scopes', label: 'Phân quyền truy cập', tag: 'Scope', icon: 'shield' },
       { to: '/screens', label: 'Cổng SPA & Mẫu Email', tag: 'Portal', icon: 'globe' },
     ],
   },
@@ -56,15 +56,15 @@ const MODULES = [
     id: 'tier2',
     tierNo: 2,
     phase: 'process',
-    label: '2. Định tuyến & Kho',
-    tierTitle: 'Tầng 2 · Định tuyến & Tích hợp API',
+    label: 'Kết nối & Kho hàng',
+    tierTitle: 'Kết nối hệ thống & Kho hàng',
     icon: 'gateway',
     defaultTo: '/routes',
     items: [
-      { to: '/routes', label: 'Tuyến định tuyến /gw', tag: 'Routes', icon: 'gateway' },
-      { to: '/playground', label: 'Thử nghiệm /gw Proxy', tag: 'Proxy', icon: 'terminal' },
+      { to: '/routes', label: 'Đường kết nối dữ liệu', tag: 'Routes', icon: 'gateway' },
+      { to: '/playground', label: 'Thử kết nối', tag: 'Proxy', icon: 'terminal' },
       { to: '/api-hub', label: 'Trung tâm API Nghiệp vụ', tag: 'Hub', icon: 'globe' },
-      { to: '/mobile-catalog', label: 'Mobile Catalog & Sync', tag: 'PIM', icon: 'layers' },
+      { to: '/mobile-catalog', label: 'Danh mục sản phẩm di động', tag: 'PIM', icon: 'layers' },
       { to: '/inventory', label: 'Kho & Tồn kho', tag: 'Kho', icon: 'warehouse' },
       { to: '/inbrand', label: 'Tem InBrand & Thùng', tag: 'QR', icon: 'qr' },
       { to: '/eqr-qrbrand', label: 'EQR · QRBrand · ETemNN', tag: 'Truy xuất', icon: 'layers' },
@@ -74,15 +74,15 @@ const MODULES = [
     id: 'tier3',
     tierNo: 3,
     phase: 'approve',
-    label: '3. SRE & Webhook',
-    tierTitle: 'Tầng 3 · SRE, Webhook & Phê duyệt',
+    label: 'Giám sát & Phê duyệt',
+    tierTitle: 'Giám sát, Cảnh báo & Phê duyệt',
     icon: 'shield',
     defaultTo: '/bi?tab=routes',
     items: [
-      { to: '/bi?tab=routes', label: 'Telemetry & Latency P95', tag: 'P95', icon: 'chart' },
-      { to: '/gateway/policies?tab=subs', label: 'Webhook Subscriptions', tag: 'Hook', icon: 'shield' },
-      { to: '/gateway/policies?tab=dlq', label: 'Sự cố Webhook & DLQ', tag: 'DLQ', icon: 'activity' },
-      { to: '/approvals', label: 'Approvals Trình ký', tag: 'Duyệt', icon: 'wrench' },
+      { to: '/bi?tab=routes', label: 'Tốc độ phản hồi hệ thống', tag: 'P95', icon: 'chart' },
+      { to: '/gateway/policies?tab=subs', label: 'Đăng ký nhận thông báo tự động', tag: 'Hook', icon: 'shield' },
+      { to: '/gateway/policies?tab=dlq', label: 'Thông báo gửi lỗi', tag: 'DLQ', icon: 'activity' },
+      { to: '/approvals', label: 'Phê duyệt & Trình ký', tag: 'Duyệt', icon: 'wrench' },
       { to: '/dms', label: 'DMS & LQDMS Bán hàng', tag: 'Đơn hàng', icon: 'order' },
       { to: '/qcontract', label: 'QContract Hợp đồngĐT', tag: 'ESign', icon: 'shield' },
     ],
@@ -91,14 +91,14 @@ const MODULES = [
     id: 'tier4',
     tierNo: 4,
     phase: 'done',
-    label: '4. Quota & SLA BI',
-    tierTitle: 'Tầng 4 · Quota, Cước & Báo cáo SLA',
+    label: 'Hạn mức & Báo cáo',
+    tierTitle: 'Hạn mức, Cước phí & Báo cáo',
     icon: 'chart',
     defaultTo: '/bi?tab=quotas',
     items: [
-      { to: '/bi?tab=quotas', label: 'Đo đếm Quota & Đối soát', tag: 'Quota', icon: 'finance' },
+      { to: '/bi?tab=quotas', label: 'Theo dõi hạn mức & Đối soát', tag: 'Quota', icon: 'finance' },
       { to: '/qinvoice', label: 'Qinvoice Hóa đơnĐT', tag: 'HĐĐT', icon: 'finance' },
-      { to: '/logs', label: 'Nhật ký lưu lượng /gw', tag: 'Logs', icon: 'activity' },
+      { to: '/logs', label: 'Nhật ký truy cập', tag: 'Logs', icon: 'activity' },
       { to: '/igoss', label: 'iGoss CSKH & Công việc', tag: 'CSKH', icon: 'users' },
       { to: '/master-data', label: 'Danh mục & Tài khoản', tag: 'Master', icon: 'settings' },
     ],
@@ -127,7 +127,7 @@ const NON_EXPORT_PATHS = ['/', '/playground', '/screens', '/bi', '/gateway/polic
 
 function ShellLayout({ orgName }) {
   const [navFilter, setNavFilter] = useState('')
-  const [openGroups, setOpenGroups] = useState({ tier1: true })
+  const [openGroups, setOpenGroups] = useState({})
   const [ssoError] = useState(() => {
     try { return new URLSearchParams(window.location.search).get('sso_error') || '' } catch { return '' }
   })
@@ -223,10 +223,6 @@ function ShellLayout({ orgName }) {
   const q = navFilter.trim().toLowerCase()
 
   useEffect(() => {
-    setOpenGroups(prev => (activeModule?.tierNo && !prev[activeModule.id] ? { ...prev, [activeModule.id]: true } : prev))
-  }, [activeModule])
-
-  useEffect(() => {
     if (session.checked && !session.authenticated && !ssoError) startSsoLogin()
   }, [session.checked, session.authenticated, ssoError, startSsoLogin])
 
@@ -282,7 +278,7 @@ function ShellLayout({ orgName }) {
     return (
       <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 24 }}>
         <div className="card" style={{ maxWidth: 420, width: '100%', textAlign: 'center', display: 'grid', gap: 12 }}>
-          <h2 style={{ margin: 0 }}>MiniGate · API Gateway</h2>
+          <h2 style={{ margin: 0 }}>MiniGate · Cổng kết nối</h2>
           <div className="muted">Không thể xác thực phiên đăng nhập ({ssoError}). Vui lòng thử lại.</div>
           <button type="button" className="btn" onClick={startSsoLogin}>Đăng nhập tập trung qua MiniSSO</button>
           <a href={session.ssoRegisterUrl || 'https://minisso.onrender.com/register'}>Đăng ký tài khoản mới</a>
@@ -313,7 +309,7 @@ function ShellLayout({ orgName }) {
             <div className="mg-brand-mark">MG</div>
             <div>
               <div className="mg-brand-name">MiniGate</div>
-              <div className="mg-brand-sub">API Gateway</div>
+              <div className="mg-brand-sub">Cổng kết nối</div>
             </div>
           </Link>
         </div>
@@ -358,7 +354,7 @@ function ShellLayout({ orgName }) {
         {mobileNavOpen && <div className="mobile-nav-backdrop" onClick={() => setMobileNavOpen(false)} />}
         <aside className={`mg-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Menu phân hệ con">
           <div className="mg-sidebar-head">
-            <span className="mg-sidebar-title">Quy trình 4 Tầng · Gateway</span>
+            <span className="mg-sidebar-title">Danh mục chức năng</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               {mobileNavOpen && (
                 <button
@@ -377,7 +373,7 @@ function ShellLayout({ orgName }) {
             <input
               value={navFilter}
               onChange={e => setNavFilter(e.target.value)}
-              placeholder="Lọc 4 tầng chức năng..."
+              placeholder="Tìm chức năng..."
               aria-label="Lọc chức năng con"
             />
           </div>
@@ -398,8 +394,7 @@ function ShellLayout({ orgName }) {
                     onClick={() => setOpenGroups(prev => ({ ...prev, [tier.id]: !prev[tier.id] }))}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
-                      <span className="mg-tier-no">{tier.tierNo}</span>
-                      <span className="mg-tier-name">{tier.tierTitle.replace(/^Tầng \d+ · /, '')}</span>
+                      <span className="mg-tier-name">{tier.tierTitle}</span>
                     </span>
                     <span aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
                   </button>
@@ -447,8 +442,8 @@ function ShellLayout({ orgName }) {
             </div>
 
             <div className="subbar-right">
-              <div className="topbar-pill" title="Tenant đang hoạt động">
-                <span className="muted">Tenant:</span>
+              <div className="topbar-pill" title="Doanh nghiệp đang hoạt động">
+                <span className="muted">Doanh nghiệp:</span>
                 <b>{orgName || 'Demo Gate'}</b>
               </div>
               <div className="topbar-pill" style={{ padding: '2px 8px' }}>

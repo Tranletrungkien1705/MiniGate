@@ -10,12 +10,12 @@ import { useVinaPageExport } from '../vinacore-ui'
 
 const SPA_SCREENS = [
   { group: 'Tổng quan & BI', title: 'Trung tâm điều hành Gateway', route: '/', desc: 'KPI, lưu lượng live, lưới sức khỏe 29 tuyến' },
-  { group: 'Tổng quan & BI', title: 'Fleet BI & Latency Percentiles', route: '/bi', desc: 'Độ trễ P50/P95/P99 & Partner Quota' },
+  { group: 'Tổng quan & BI', title: 'Báo cáo tốc độ & hiệu năng', route: '/bi', desc: 'Độ trễ P50/P95/P99 & Partner Quota' },
   { group: 'Tổng quan & BI', title: 'Nhật ký lưu lượng /gw', route: '/logs', desc: 'Tra cứu RequestLog & Correlation ID' },
   { group: 'Cổng kết nối', title: 'Tuyến định tuyến Gateway', route: '/routes', desc: 'CRUD tuyến /gw/{prefix} tới upstream' },
   { group: 'Cổng kết nối', title: 'API Client & Vòng đời Key', route: '/clients', desc: 'SANDBOX/ACTIVE/ROTATING/SUSPENDED/REVOKED & Quota' },
   { group: 'Cổng kết nối', title: 'Route Scopes & Webhook DLQ', route: '/gateway/policies', desc: 'Rate-limit theo tuyến, HMAC webhook & Replay DLQ' },
-  { group: 'Cổng kết nối', title: 'Thử nghiệm /gw Playground', route: '/playground', desc: 'Kiểm tra gọi trực tiếp /gw & X-RateLimit headers' },
+  { group: 'Cổng kết nối', title: 'Thử kết nối', route: '/playground', desc: 'Kiểm tra gọi trực tiếp /gw & X-RateLimit headers' },
   { group: 'Cổng kết nối', title: 'Trung tâm API Nghiệp vụ', route: '/api-hub', desc: 'Danh mục 18+ REST endpoints hệ sinh thái' },
   { group: 'Kho & Tem', title: 'Kho & Tồn kho MobileGate', route: '/inventory', desc: 'Phiếu nhập/xuất, kiểm kê, điều chuyển & tồn kho' },
   { group: 'Kho & Tem', title: 'Tem InBrand & Ghép Thùng', route: '/inbrand', desc: 'Sinh lô tem QR, đối soát & tem hỏng' },
