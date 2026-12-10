@@ -468,9 +468,9 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         var rq = await ReadRequestOrBoundAsync(bound);
         var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
-        // Nguồn canonical InBrandController:1502/3237/12651 cho phép kích hoạt PIN công khai không bắt buộc Bearer login
+        // Kích hoạt PIN công khai (bảo vệ bằng idNo + PIN + gateway auth). Không tin định danh do client tự khai khi chưa đăng nhập.
         var (ok, authUser) = await CheckAuthorizeAsync(token, orgId);
-        var user = ok ? authUser : (!string.IsNullOrWhiteSpace(rq.WAUserCode) ? rq.WAUserCode.Trim() : "public-pin");
+        var user = ok ? authUser : "public-pin";
 
         try
         {
@@ -511,7 +511,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
         var (ok, authUser) = await CheckAuthorizeAsync(token, orgId);
-        var user = ok ? authUser : (!string.IsNullOrWhiteSpace(rq.WAUserCode) ? rq.WAUserCode.Trim() : "public-pin");
+        var user = ok ? authUser : "public-pin";
 
         try
         {

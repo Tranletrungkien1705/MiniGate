@@ -379,9 +379,16 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
             if (string.IsNullOrEmpty(code))
                 throw new MgBizException(MgErr.InBrand_InvalidInput, "Thiếu mã tra cứu hóa đơn (invoiceCode).");
             var inv = await Db.InvoiceInvoices.FirstOrDefaultAsync(x => x.InvoiceCode == code);
-            var pdfUrl = inv != null && !string.IsNullOrWhiteSpace(inv.InvoiceFilePathFull)
-                ? inv.InvoiceFilePathFull
-                : $"https://qinvoicelite.onrender.com/{provider}/pdf/{Uri.EscapeDataString(code)}.pdf";
+            string pdfUrl;
+            if (inv != null && !string.IsNullOrWhiteSpace(inv.InvoiceFilePathFull))
+                pdfUrl = inv.InvoiceFilePathFull;
+            else
+            {
+                var baseUrl = Cfg["QInvoiceLiteBaseUrl"]?.TrimEnd('/');
+                if (string.IsNullOrWhiteSpace(baseUrl))
+                    throw new MgBizException(MgErr.InBrand_InvalidInput, "Thiếu cấu hình 'QInvoiceLiteBaseUrl'.");
+                pdfUrl = $"{baseUrl}/{provider}/pdf/{Uri.EscapeDataString(code)}.pdf";
+            }
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), InvoiceCode = code, LinkPDF = pdfUrl, UrlPDF = pdfUrl }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, actionName, tid)); }
@@ -505,7 +512,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         var (token, _, orgId, _) = ExtractHeaders();
         var tid = GetNextTId();
         var (ok, authUser) = await CheckAuthorizeAsync(token, orgId);
-        var user = ok ? authUser : (!string.IsNullOrWhiteSpace(rq.WAUserCode) ? rq.WAUserCode.Trim() : "public-pin");
+        var user = ok ? authUser : "public-pin";
 
         try
         {

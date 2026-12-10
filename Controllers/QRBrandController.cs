@@ -101,7 +101,9 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var net = await Db.MstSvNetworks.FirstOrDefaultAsync(x => x.NetworkID == netId);
-            var pimUrl = Cfg["ProductCenterApiUrl"] ?? "https://minipim.onrender.com/api";
+            var pimUrl = Cfg["ProductCenterApiUrl"];
+            if (string.IsNullOrWhiteSpace(pimUrl))
+                throw new MgBizException(MgErr.InBrand_InvalidInput, "Thiếu cấu hình 'ProductCenterApiUrl'.");
             return PascalJson(BuildOkEntry(new
             {
                 c_K_DT_Sys = BuildSysInfo(tid),

@@ -938,7 +938,9 @@ public class DMSController : MgApiControllerBase
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var net = await Db.MstSvNetworks.AsNoTracking().FirstOrDefaultAsync(x => x.NetworkID == netId);
-            var url = Cfg["ProductCenterApiUrl"] ?? "https://minipim.onrender.com/api";
+            var url = Cfg["ProductCenterApiUrl"];
+            if (string.IsNullOrWhiteSpace(url))
+                throw new MgBizException(MgErr.InBrand_InvalidInput, "Thiếu cấu hình 'ProductCenterApiUrl'.");
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), ApiUrl = url, ProductCenterApiUrl = url, WSUrlAddr = net?.WSUrlAddr ?? url }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_MstSv_ProductCenter_ApiUrl_Get), tid)); }

@@ -652,7 +652,7 @@ public class QContractController : MgApiControllerBase
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var net = await Db.MstSvNetworks.AsNoTracking().FirstOrDefaultAsync(x => x.NetworkID == netId);
-            var url = Cfg["QContractApiUrl"] ?? net?.WSUrlAddr ?? "https://minigate.onrender.com";
+            var url = Cfg["QContractApiUrl"] ?? net?.WSUrlAddr ?? $"{Request.Scheme}://{Request.Host}";
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), ApiUrl = url, QContractApiUrl = url, WSUrlAddr = net?.WSUrlAddr ?? url }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_MstSv_QContract_ApiUrl_Get), tid)); }

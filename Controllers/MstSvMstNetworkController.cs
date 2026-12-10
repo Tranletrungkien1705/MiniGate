@@ -115,7 +115,7 @@ public class MstSvMstNetworkController : MgApiControllerBase
                         OrgID = effOrgId,
                         OrgIDSln = effOrgIdSln,
                         NetworkName = string.IsNullOrWhiteSpace(inosOrg.Name) ? nnt.NNTFullName : inosOrg.Name,
-                        WSUrlAddr = "https://miniwms.onrender.com",
+                        WSUrlAddr = Cfg["DefaultWsUrlAddr"] ?? "",
                         DBUrlAddr = "sqlite://minigate",
                         FlagActive = "1",
                         LogLUDTimeUTC = now,
@@ -143,7 +143,7 @@ public class MstSvMstNetworkController : MgApiControllerBase
                     {
                         NetworkID = targetNetId,
                         NetworkName = string.IsNullOrWhiteSpace(mq.NetworkName) ? nnt.NNTFullName : mq.NetworkName,
-                        WSUrlAddr = string.IsNullOrWhiteSpace(mq.WSUrlAddr) ? "https://miniwms.onrender.com" : mq.WSUrlAddr,
+                        WSUrlAddr = string.IsNullOrWhiteSpace(mq.WSUrlAddr) ? (Cfg["DefaultWsUrlAddr"] ?? "") : mq.WSUrlAddr,
                         DBUrlAddr = mq.DBUrlAddr,
                         FlagActive = "1",
                         MST = mst,

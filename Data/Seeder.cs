@@ -26,49 +26,40 @@ public static class Seeder
         }
 
         // Tuyến trỏ tới CHÍNH các dịch vụ fleet. UPSERT theo Prefix (idempotent).
-        var desired = new (string Name, string Prefix, string Url, bool Auth)[]
+        // URL KHÔNG còn viết cứng: đọc từ biến môi trường GATE_UPSTREAM_<PREFIX> (vd GATE_UPSTREAM_PIM).
+        // Thiếu cấu hình -> bỏ qua tuyến đó (không seed URL đoán), quản trị viên khai báo qua màn hình Tuyến.
+        var desired = new (string Name, string Prefix, bool Auth)[]
         {
-            ("Identity (SSO/OIDC)", "sso", "https://minisso.onrender.com", false),
-            ("Product Center (PIM)", "pim", "https://minipim.onrender.com", false),
-            ("Warehouse (WMS)", "wms", "https://miniwms.onrender.com", false),
-            ("E-Invoice", "invoice", "https://qinvoicelite.onrender.com", false),
-            ("Anti-counterfeit Stamp", "stamp", "https://ministamp.onrender.com", false),
-            ("Traceability (nguồn gốc)", "trace", "https://minitrace.onrender.com", false),
-            ("Car Service (RO)", "service", "https://miniservice-hytf.onrender.com", false),
-            ("Showroom (bán xe)", "showroom", "https://minishowroom.onrender.com", false),
-            ("Insurance (bảo hiểm)", "insurance", "https://miniinsurance.onrender.com", false),
-            ("Contract (bảo mật)", "contract", "https://minicontract-512u.onrender.com", true),
-            ("HR (nhân sự)", "hr", "https://minihr-kz1i.onrender.com", false),
-            ("Reconcile (đối soát công nợ)", "reconcile", "https://minireconcile.onrender.com", false),
-            ("Promo (khuyến mãi/quay thưởng)", "promo", "https://minipromo-zoq3.onrender.com", false),
-            ("Origin (truy xuất GS1 theo lô)", "origin", "https://miniorigin-huug.onrender.com", false),
-            ("T-VAN (truyền HĐĐT tới TCT)", "tvan", "https://minitvan-tk.onrender.com", false),
-            ("Sign (cổng ký số RSA)", "sign", "https://minisign-9tjk.onrender.com", false),
-            ("Geo (danh mục hành chính 2025)", "geo", "https://minigeo-fz3y.onrender.com", false),
-            ("Notify (thông báo đa kênh)", "notify", "https://mininotify-yw4g.onrender.com", false),
-            ("Loyalty (hội viên/điểm)", "loyalty", "https://miniloyalty-pj9w.onrender.com", false),
-            ("CSKH (chăm sóc khách hàng)", "cskh", "https://minicskh-4pir.onrender.com", false),
-            ("Payment (VNPay/MoMo)", "pay", "https://minipay-mje6.onrender.com", false),
-            ("Vehicle (sổ đăng ký xe VIN)", "vehicle", "https://minivehicle.onrender.com", false),
-            ("Parts (phụ tùng + đặt hàng ĐL)", "parts", "https://miniparts.onrender.com", false),
-            ("Booking (đặt lịch dịch vụ)", "booking", "https://minibooking.onrender.com", false),
-            ("Form (phôi/ấn chỉ)", "form", "https://miniform.onrender.com", false),
-            ("RBAC (phân quyền Sys_Access)", "rbac", "https://minirbac.onrender.com", false),
-            ("Pricing (bảng giá)", "pricing", "https://minipricing.onrender.com", false),
-            ("Sales (hợp đồng bán xe)", "sales", "https://minisales.onrender.com", false),
-            ("HTC (2010.HTC port màn 1:1)", "htc", "https://minihtc.onrender.com", false),
+            ("Identity (SSO/OIDC)", "sso", false), ("Product Center (PIM)", "pim", false),
+            ("Warehouse (WMS)", "wms", false), ("E-Invoice", "invoice", false),
+            ("Anti-counterfeit Stamp", "stamp", false), ("Traceability (nguồn gốc)", "trace", false),
+            ("Car Service (RO)", "service", false), ("Showroom (bán xe)", "showroom", false),
+            ("Insurance (bảo hiểm)", "insurance", false), ("Contract (bảo mật)", "contract", true),
+            ("HR (nhân sự)", "hr", false), ("Reconcile (đối soát công nợ)", "reconcile", false),
+            ("Promo (khuyến mãi/quay thưởng)", "promo", false), ("Origin (truy xuất GS1 theo lô)", "origin", false),
+            ("T-VAN (truyền HĐĐT tới TCT)", "tvan", false), ("Sign (cổng ký số RSA)", "sign", false),
+            ("Geo (danh mục hành chính 2025)", "geo", false), ("Notify (thông báo đa kênh)", "notify", false),
+            ("Loyalty (hội viên/điểm)", "loyalty", false), ("CSKH (chăm sóc khách hàng)", "cskh", false),
+            ("Payment (VNPay/MoMo)", "pay", false), ("Vehicle (sổ đăng ký xe VIN)", "vehicle", false),
+            ("Parts (phụ tùng + đặt hàng ĐL)", "parts", false), ("Booking (đặt lịch dịch vụ)", "booking", false),
+            ("Form (phôi/ấn chỉ)", "form", false), ("RBAC (phân quyền Sys_Access)", "rbac", false),
+            ("Pricing (bảng giá)", "pricing", false), ("Sales (hợp đồng bán xe)", "sales", false),
+            ("HTC (2010.HTC port màn 1:1)", "htc", false),
         };
         var existing = await db.Routes.ToDictionaryAsync(r => r.Prefix);
         var changed = false;
         foreach (var d in desired)
         {
+            var url = Environment.GetEnvironmentVariable("GATE_UPSTREAM_" + d.Prefix.ToUpperInvariant());
+            if (string.IsNullOrWhiteSpace(url)) continue;
+            url = url.Trim().TrimEnd('/');
             if (existing.TryGetValue(d.Prefix, out var r))
             {
-                if (r.UpstreamBaseUrl != d.Url) { r.UpstreamBaseUrl = d.Url; changed = true; }
+                if (r.UpstreamBaseUrl != url) { r.UpstreamBaseUrl = url; changed = true; }
             }
             else
             {
-                db.Routes.Add(new GwRoute { Name = d.Name, Prefix = d.Prefix, UpstreamBaseUrl = d.Url, RequireAuth = d.Auth, IsActive = true });
+                db.Routes.Add(new GwRoute { Name = d.Name, Prefix = d.Prefix, UpstreamBaseUrl = url, RequireAuth = d.Auth, IsActive = true });
                 changed = true;
             }
         }

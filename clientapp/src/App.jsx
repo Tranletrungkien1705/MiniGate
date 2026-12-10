@@ -24,6 +24,7 @@ import {
   VinaAppRail,
   VinaCopilotDrawer,
   VinaConsentCheckbox,
+  VinaLanguageSwitcher,
   VinaPageExportProvider,
   submitVinaConsent,
   useVinaPageExportContext
@@ -334,6 +335,7 @@ function ShellLayout({ orgName }) {
           <span className="mg-top-btn" style={{ cursor: 'default' }}>
             {session.tenant ? `[${session.tenant}] ` : ''}{session.name || session.email || 'Tài khoản'}
           </span>
+          <VinaLanguageSwitcher />
           <button type="button" className="mg-top-btn" onClick={handleLogout}>
             Đăng xuất
           </button>
