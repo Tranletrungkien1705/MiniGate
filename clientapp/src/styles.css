@@ -80,8 +80,9 @@ h2 { font-size: 15.5px; font-weight: 700; margin: 0 0 12px; color: var(--text); 
 
 .mg-topbar {
   height: 56px;
-  background: var(--brand);
-  color: #fff;
+  background: #ffffff;
+  color: #0e223d;
+  border-bottom: 1px solid #e2e8f0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -90,23 +91,22 @@ h2 { font-size: 15.5px; font-weight: 700; margin: 0 0 12px; color: var(--text); 
   position: sticky;
   top: 0;
   z-index: 40;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
 .mg-brand {
   display: flex;
   align-items: center;
   gap: 8px;
   text-decoration: none;
-  color: #fff;
+  color: #0e223d;
   flex-shrink: 0;
 }
-.mg-brand:hover { text-decoration: none; color: #fff; }
+.mg-brand:hover { text-decoration: none; color: #0e223d; }
 .mg-brand-mark {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: #00703c;
+  border: 1px solid #00703c;
   display: grid;
   place-items: center;
   font-weight: 800;
@@ -114,7 +114,7 @@ h2 { font-size: 15.5px; font-weight: 700; margin: 0 0 12px; color: var(--text); 
   color: #fff;
 }
 .mg-brand-name { font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
-.mg-brand-sub { font-size: 10px; color: rgba(255, 255, 255, 0.72); font-weight: 500; white-space: nowrap; }
+.mg-brand-sub { font-size: 10px; color: #64748b; font-weight: 500; white-space: nowrap; }
 
 .mg-top-context {
   display: flex;
@@ -125,10 +125,10 @@ h2 { font-size: 15.5px; font-weight: 700; margin: 0 0 12px; color: var(--text); 
   padding: 0 10px;
   overflow: hidden;
   font-size: 12.5px;
-  color: rgba(255, 255, 255, 0.72);
+  color: #64748b;
 }
 .mg-top-context span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mg-top-context strong { color: #fff; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mg-top-context strong { color: #0e223d; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 900px) {
   .mg-top-context { display: none; }
 }
@@ -140,9 +140,9 @@ h2 { font-size: 15.5px; font-weight: 700; margin: 0 0 12px; color: var(--text); 
   gap: 5px;
   padding: 5px 9px;
   border-radius: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.11);
-  color: #fff;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #0e223d;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -151,14 +151,14 @@ h2 { font-size: 15.5px; font-weight: 700; margin: 0 0 12px; color: var(--text); 
   transition: background .14s;
   white-space: nowrap;
 }
-.mg-top-btn:hover { background: rgba(255, 255, 255, 0.2); text-decoration: none; color: #fff; }
+.mg-top-btn:hover { background: #f1f5f9; text-decoration: none; color: #00703c; }
 .mg-kbd {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   padding: 1px 4px;
   border-radius: 4px;
-  background: rgba(0, 0, 0, 0.28);
-  color: #fff;
+  background: #f1f5f9;
+  color: #0e223d;
 }
 
 .mg-body { display: flex; flex: 1; min-height: calc(100vh - 56px); }
@@ -694,8 +694,8 @@ pre.json {
 .mg-mobile-toggle {
   display: none; align-items: center; justify-content: center;
   width: 40px; height: 40px; border-radius: 8px;
-  border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.14);
-  color: #fff; cursor: pointer; flex-shrink: 0;
+  border: 1px solid #e2e8f0; background: #fff;
+  color: #0e223d; cursor: pointer; flex-shrink: 0;
 }
 .mobile-nav-backdrop {
   position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 1190;

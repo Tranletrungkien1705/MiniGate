@@ -21,6 +21,7 @@ import { ApprovalsPage, DmsPage, QContractPage, QinvoicePage } from './pages/Com
 import { ApiHubPage, IgossPage, MasterDataPage } from './pages/CrmSystemPages'
 import './vinacore-ui/styles/vinacore-responsive.css'
 import {
+  VinaAppRail,
   VinaCopilotDrawer,
   VinaConsentCheckbox,
   VinaPageExportProvider,
@@ -291,7 +292,9 @@ function ShellLayout({ orgName }) {
   }
 
   return (
-    <div className="mg-shell">
+    <div style={{ display: 'flex', minHeight: '100dvh' }}>
+    <VinaAppRail activeKey="SSO" />
+    <div className="mg-shell" style={{ flex: 1, minWidth: 0 }}>
       <header className="mg-topbar">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <button type="button" className="mg-mobile-toggle" onClick={() => setMobileNavOpen(o => !o)} aria-label="Mở menu">
@@ -566,6 +569,7 @@ function ShellLayout({ orgName }) {
         items={flatItems}
         onNavigate={(p) => navigate(p)}
       />
+    </div>
     </div>
   )
 }
