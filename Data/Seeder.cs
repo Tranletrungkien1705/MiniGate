@@ -623,7 +623,7 @@ public static class Seeder
             db.InvGenTimesList.Add(new InvGenTimes
             {
                 GenTimesNo = "GT20260001", NetworkID = netId, OrgID = orgStr, PrintTempCode = "TMP_QR_01",
-                ConfigDomain = "https://inbrand.vn/check", QRType = "QR", FlagMap = "1", Qty = 1000,
+                ConfigDomain = "https://vinacore.vn/check", QRType = "QR", FlagMap = "1", Qty = 1000,
                 ProductCode = "PRD001", ProductionLotNo = "LOT-2026-01", ProductionDate = "2026-01-15",
                 ShiftInCode = "CA1", UserKCS = "kcs01", Remark = "Lô sinh tem QR đợt 1",
                 CreateDTimeUTC = nowUtc, CreateBy = "kien", LogLUDTimeUTC = nowUtc, LogLUBy = "kien"
@@ -958,7 +958,7 @@ public static class Seeder
             db.MstNotifyUpdVersions.Add(new MstNotifyUpdVersion
             {
                 NotifyNo = "VER_2_1_0", NetworkID = netId, OrgID = orgStr, NotifyName = "Cập nhật QRBrand v2.1.0",
-                NotifyContent = "Bổ sung quét block DVP & tích điểm QRBrand.", LinkUpdUrl = "https://inbrand.vn/app/download",
+                NotifyContent = "Bổ sung quét block DVP & tích điểm QRBrand.", LinkUpdUrl = "https://vinacore.vn/app/download",
                 MinVersion = "1.5.0", LatestVersion = "2.1.0", FlagNewVersion = "1", FlagForcedUpdate = "0",
                 FlagStrongForcedUpdate = "0", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
             });
@@ -1243,7 +1243,7 @@ public static class Seeder
         {
             db.InosLicOrgSolutions.AddRange(
                 new InosLicOrgSolution { SolutionCode = "DMS", Name = "Skycic DMS", Domain = "dms.vinacore.vn", UserCode = "kien", FlagCurrentUser = "1" },
-                new InosLicOrgSolution { SolutionCode = "QCONTRACT", Name = "QContract Hợp đồng điện tử", Domain = "qcontract.vinacore.vn", UserCode = "kien", FlagCurrentUser = "1" }
+                new InosLicOrgSolution { SolutionCode = "QCONTRACT", Name = "VinaCore Hợp đồng điện tử", Domain = "contract.vinacore.vn", UserCode = "kien", FlagCurrentUser = "1" }
             );
         }
 

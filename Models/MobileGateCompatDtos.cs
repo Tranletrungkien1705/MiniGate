@@ -81,14 +81,14 @@ public static class MgErr
     public const string DMS_Pmt_PaymentOrder_Process = "ErroriNOSDMS.DMS_WA_Pmt_PaymentOrder_Process";
 
     // Wave 3: QContractController errors (MG.MobileGate.Constants/Error.MG.InBrand.cs)
-    public const string QContract_Contract_Get = "ErroriNOSQContract.WAS_Contract_Contract_Get";
-    public const string QContract_Contract_Save = "ErroriNOSQContract.WAS_Contract_Contract_Save";
-    public const string QContract_Checker_Accept = "ErroriNOSQContract.WAS_Contract_Checker_Accept";
-    public const string QContract_Party_UpdAfterApproved = "ErroriNOSQContract.WAS_Contract_ContractParty_UpdAfterApproved";
-    public const string QContract_Party_Cancel = "ErroriNOSQContract.WAS_Contract_ContractParty_Cancel";
-    public const string QContract_Sys_Access_Save = "ErroriNOSQContract.QContract_WAS_Sys_Access_Save";
-    public const string QContract_UserInContract_Save = "ErroriNOSQContract.WAS_Contract_UserInContract_Save";
-    public const string QContract_User_Login = "ErroriNOSQContract.QContract_WA_MstSv_Sys_User_Login";
+    public const string QContract_Contract_Get = "ErrorVinaCoreContract.WAS_Contract_Contract_Get";
+    public const string QContract_Contract_Save = "ErrorVinaCoreContract.WAS_Contract_Contract_Save";
+    public const string QContract_Checker_Accept = "ErrorVinaCoreContract.WAS_Contract_Checker_Accept";
+    public const string QContract_Party_UpdAfterApproved = "ErrorVinaCoreContract.WAS_Contract_ContractParty_UpdAfterApproved";
+    public const string QContract_Party_Cancel = "ErrorVinaCoreContract.WAS_Contract_ContractParty_Cancel";
+    public const string QContract_Sys_Access_Save = "ErrorVinaCoreContract.QContract_WAS_Sys_Access_Save";
+    public const string QContract_UserInContract_Save = "ErrorVinaCoreContract.WAS_Contract_UserInContract_Save";
+    public const string QContract_User_Login = "ErrorVinaCoreContract.QContract_WA_MstSv_Sys_User_Login";
     public const string QContract_ESign = "ErroriNOSInventory.WAS_Contract_ESign";
     public const string QContract_SendMail = "ErroriNOSInventory.WAS_Contract_SendMail";
     public const string QContract_SendParty = "ErroriNOSInventory.WAS_Contract_SendParty";

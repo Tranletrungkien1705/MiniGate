@@ -707,7 +707,7 @@ public class QContractController : MgApiControllerBase
             var uLower = ucode.ToLowerInvariant();
             var user = await Db.SysUserAccounts.AsNoTracking().FirstOrDefaultAsync(x => x.FlagActive == "1" && (x.UserCode.ToLower() == uLower || (x.EMail != null && x.EMail.ToLower() == uLower)));
             if (user == null || string.IsNullOrEmpty(pwd) || !MgPasswordHelper.Verify(user.UserPassword, pwd))
-                throw new MgBizException(MgErr.QContract_User_Login, "Sai tài khoản hoặc mật khẩu QContract.");
+                throw new MgBizException(MgErr.QContract_User_Login, "Sai tài khoản hoặc mật khẩu Hợp đồng điện tử.");
 
             var safeUser = RedactUser(user);
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), MstSv_Sys_User = safeUser, Lst_MstSv_Sys_User = new[] { safeUser } }));
@@ -846,7 +846,7 @@ public class QContractController : MgApiControllerBase
                 : await Db.MstNNTs.AsNoTracking().FirstOrDefaultAsync(x => x.FlagActive == "1" && (x.OrgID == contract.OrgID || x.NetworkID == contract.NetworkID))
                   ?? await Db.MstNNTs.AsNoTracking().FirstOrDefaultAsync();
             var emailPreviews = new List<ContractPartnerEmailPreview>();
-            var baseUrl = Request != null ? $"{Request.Scheme}://{Request.Host}" : "https://qcontract.vn";
+            var baseUrl = Request != null ? $"{Request.Scheme}://{Request.Host}" : "https://vinacore.vn";
 
             var now = NowUtcStr();
             var hists = new List<ContractSendHist>();

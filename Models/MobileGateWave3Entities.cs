@@ -1826,7 +1826,7 @@ public class MstContractType : IOrgOwned
     public string LogLUBy { get; set; } = "";
 }
 
-/// <summary>Tỷ giá ngoại tệ — port 1:1 QContract.Mst_CurrencyEx.cs (11 cột).</summary>
+/// <summary>Tỷ giá ngoại tệ — port 1:1 Contract_Mst_CurrencyEx (11 cột).</summary>
 public class MstCurrencyEx : IOrgOwned
 {
     public int Id { get; set; }
