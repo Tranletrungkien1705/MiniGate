@@ -1,10 +1,8 @@
 name: Keep fleet warm
 
-# Render free ngủ sau ~15 phút không request → cold-start ~30-50s (app báo lỗi).
-# Cron này ping /healthz mọi service mỗi 10 phút để giữ thức.
+# Đã TẮT lịch cron giữ ấm tự động theo yêu cầu để bảo toàn 100% hạn mức 750h/tháng trên 5 tài khoản Render Free.
+# Chỉ chạy thủ công qua workflow_dispatch khi cần kiểm tra sức khỏe toàn hệ.
 on:
-  schedule:
-    - cron: '*/10 * * * *'
   workflow_dispatch: {}
 
 jobs:
