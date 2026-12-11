@@ -1,9 +1,9 @@
 /**
- * App.jsx — Khung ứng dụng điều hành 2 tầng cho VinaCore API Gateway & Hub (MiniGate).
- * Kiến trúc 2 tầng chuẩn Enterprise:
- * - Thanh đỉnh 56px (.mg-topbar) màu Slate Enterprise (#1e293b) với 5 phân hệ cấp 1, Excel/PDF, Ctrl+K và Portal.
- * - Thanh bên trái nền trắng (.mg-sidebar) có thể thu gọn, chỉ hiển thị màn hình con thuộc phân hệ đang chọn.
- * - Thanh ngữ cảnh (.mg-subbar) chứa Breadcrumb động, Tenant và Token xác thực phiên.
+ * App.jsx — Khung ứng dụng điều hành chuẩn VinaCore UI/UX Pro Max cho MiniGate.
+ * Kiến trúc 1-Sidebar + Topbar Hub thống nhất với MiniSSO:
+ * - Thanh đỉnh 56px nền trắng (.mg-topbar) với VinaAppSwitcherButton, Ctrl+K, VinaNotifBell, VinaLanguageSwitcher.
+ * - Thanh bên trái duy nhất nền trắng (.mg-sidebar) thu gọn mặc định theo nhóm, có thể đóng/mở linh hoạt.
+ * - Thanh ngữ cảnh (.mg-subbar) chứa Breadcrumb động, Doanh nghiệp và Token xác thực phiên.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -21,11 +21,13 @@ import { ApprovalsPage, DmsPage, QContractPage, QinvoicePage } from './pages/Com
 import { ApiHubPage, IgossPage, MasterDataPage } from './pages/CrmSystemPages'
 import './vinacore-ui/styles/vinacore-responsive.css'
 import {
-  VinaAppRail,
+  VinaAppSwitcherButton,
   VinaCopilotDrawer,
   VinaConsentCheckbox,
   VinaLanguageSwitcher,
+  VinaNotifBell,
   VinaPageExportProvider,
+  VinaRowDetailHost,
   submitVinaConsent,
   useVinaPageExportContext
 } from './vinacore-ui'
@@ -289,23 +291,23 @@ function ShellLayout({ orgName }) {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100dvh' }}>
-    <VinaAppRail activeKey="SSO" />
-    <div className="mg-shell" style={{ flex: 1, minWidth: 0 }}>
+    <div className="mg-shell">
+      <VinaRowDetailHost />
       <header className="mg-topbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-          <button type="button" className="mg-mobile-toggle" onClick={() => setMobileNavOpen(o => !o)} aria-label="Mở menu">
+        <div className="mg-top-left">
+          <button type="button" className="mg-mobile-toggle" onClick={() => setMobileNavOpen(o => !o)} aria-label="Mở menu" aria-expanded={mobileNavOpen}>
             <Icon name="menu" size={18} />
           </button>
           <button
             type="button"
-            className="mg-top-btn mg-desktop-toggle"
+            className="vc-tb-btn vc-tb-icon mg-desktop-toggle"
             onClick={() => setSidebarCollapsed(v => !v)}
             title={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
             aria-label={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
           >
-            {sidebarCollapsed ? '☰' : '⇄'}
+            <Icon name={sidebarCollapsed ? 'panel-open' : 'panel-close'} size={17} />
           </button>
+          <VinaAppSwitcherButton />
           <Link to="/" className="mg-brand">
             <div className="mg-brand-mark">MG</div>
             <div>
@@ -324,31 +326,24 @@ function ShellLayout({ orgName }) {
         <div className="mg-top-right">
           <button
             type="button"
-            className="mg-top-btn"
+            className="mg-top-btn mg-search-trigger"
             onClick={() => setCmdOpen(true)}
             title="Tìm nhanh chức năng (Ctrl+K)"
+            aria-label="Tìm nhanh chức năng"
           >
             <Icon name="search" size={14} />
-            <span>Tìm nhanh</span>
+            <span className="mg-hide-sm">Tìm nhanh</span>
             <span className="mg-kbd">Ctrl+K</span>
           </button>
-          <span className="mg-top-btn" style={{ cursor: 'default' }}>
+          <VinaNotifBell />
+          <VinaLanguageSwitcher />
+          <span className="mg-top-btn mg-user-pill" title={`${session.tenant ? `[${session.tenant}] ` : ''}${session.name || session.email || 'Tài khoản'}`}>
             {session.tenant ? `[${session.tenant}] ` : ''}{session.name || session.email || 'Tài khoản'}
           </span>
-          <VinaLanguageSwitcher />
-          <button type="button" className="mg-top-btn" onClick={handleLogout}>
-            Đăng xuất
+          <button type="button" className="mg-top-btn" onClick={handleLogout} title="Đăng xuất">
+            <Icon name="logout" size={14} />
+            <span className="mg-hide-xs">Đăng xuất</span>
           </button>
-          <a
-            href={session.ssoPortalUrl || 'https://minisso-pw2f.onrender.com/portal'}
-            target="_blank"
-            rel="noreferrer"
-            className="mg-top-btn"
-            title="Mở MiniSSO Portal"
-          >
-            <span>Portal</span>
-            <Icon name="external" size={13} />
-          </a>
         </div>
       </header>
 
@@ -365,7 +360,7 @@ function ShellLayout({ orgName }) {
                   onClick={() => setMobileNavOpen(false)}
                   aria-label="Đóng menu"
                 >
-                  ✕
+                  <Icon name="x" size={15} />
                 </button>
               )}
             </div>
@@ -395,10 +390,13 @@ function ShellLayout({ orgName }) {
                     title={tier.tierTitle}
                     onClick={() => setOpenGroups(prev => ({ ...prev, [tier.id]: !prev[tier.id] }))}
                   >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                    <span className="mg-tier-label">
+                      <Icon name={tier.icon} size={15} />
                       <span className="mg-tier-name">{tier.tierTitle}</span>
                     </span>
-                    <span aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+                    <span className="mg-tier-chev" aria-hidden="true">
+                      <Icon name={isOpen ? 'chevron-down' : 'chevron-right'} size={15} />
+                    </span>
                   </button>
                   {isOpen && visible.map(it => {
                     const active = matchItem(it, loc)
@@ -429,7 +427,7 @@ function ShellLayout({ orgName }) {
 
           <div className="mg-sidebar-foot">
             <span>MiniGate v2.1</span>
-            <span className="mono" style={{ fontSize: 10.5, color: 'var(--brand)' }}>VinaCore</span>
+            <span className="mono" style={{ fontSize: 10.5, color: 'var(--brand)', fontWeight: 700 }}>VinaCore</span>
           </div>
         </aside>
 
@@ -566,7 +564,6 @@ function ShellLayout({ orgName }) {
         items={flatItems}
         onNavigate={(p) => navigate(p)}
       />
-    </div>
     </div>
   )
 }
