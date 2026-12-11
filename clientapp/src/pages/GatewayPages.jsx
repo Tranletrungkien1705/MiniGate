@@ -737,7 +737,7 @@ export function OrgsPage({ onOrgChanged }) {
   useEffect(() => { load() }, [])
 
   useVinaPageExport({
-    title: 'Danh sách Tổ chức Multi-Tenant (MiniGate)',
+    title: 'Danh sách Tổ chức Multi-Tenant',
     onExportExcel: () => exportCurrentTable(
       'xlsx',
       'Danh sách Tổ chức Multi-Tenant MiniGate',

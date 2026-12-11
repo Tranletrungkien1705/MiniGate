@@ -54,7 +54,7 @@ export function MobileCatalogPage() {
     try {
       await mgPost('/MstSpec/WA_Mst_Spec_Add', { Mst_Spec: { ...specF, StandardUnitCode: specF.DefaultUnitCode, FlagActive: '1' } })
       setSpecF({ SpecCode: '', SpecName: '', ModelCode: 'MDL-PDA-ZEBRA', DefaultUnitCode: 'CAI' })
-      setMsg({ ok: true, text: 'Đã thêm Đặc tả hàng hóa (MstSpec).' })
+      setMsg({ ok: true, text: 'Đã thêm Đặc tả hàng hóa.' })
       loadTab('spec')
     } catch (ex) { setMsg({ ok: false, text: ex.message }) }
   }
@@ -96,9 +96,9 @@ export function MobileCatalogPage() {
   const { slice, total, safePage } = paginateList(filtered, page, pageSize)
 
   useVinaPageExport({
-    title: tab === 'model' ? 'Danh mục Dòng Sản phẩm (MstModel)'
-      : tab === 'spec' ? 'Danh mục Đặc tả Hàng hóa (MstSpec)'
-      : tab === 'price' ? 'Bảng giá Đặc tả (MstSpecPrice)'
+    title: tab === 'model' ? 'Danh mục Dòng Sản phẩm'
+      : tab === 'spec' ? 'Danh mục Đặc tả Hàng hóa'
+      : tab === 'price' ? 'Bảng giá Đặc tả'
       : tab === 'pid' ? 'Danh sách Serial / ProductID'
       : 'Nhật ký Đồng bộ Mobile Catalog',
     onExportExcel: () => {
@@ -129,9 +129,9 @@ export function MobileCatalogPage() {
       <Flash msg={msg} onClose={() => setMsg(null)} />
 
       <div className="tabs">
-        <button type="button" className={`tab-btn ${tab === 'spec' ? 'active' : ''}`} onClick={() => setTab('spec')}>Đặc tả (MstSpec)</button>
-        <button type="button" className={`tab-btn ${tab === 'model' ? 'active' : ''}`} onClick={() => setTab('model')}>Dòng SP (MstModel)</button>
-        <button type="button" className={`tab-btn ${tab === 'price' ? 'active' : ''}`} onClick={() => setTab('price')}>Bảng giá (MstSpecPrice)</button>
+        <button type="button" className={`tab-btn ${tab === 'spec' ? 'active' : ''}`} onClick={() => setTab('spec')}>Đặc tả</button>
+        <button type="button" className={`tab-btn ${tab === 'model' ? 'active' : ''}`} onClick={() => setTab('model')}>Dòng SP</button>
+        <button type="button" className={`tab-btn ${tab === 'price' ? 'active' : ''}`} onClick={() => setTab('price')}>Bảng giá</button>
         <button type="button" className={`tab-btn ${tab === 'pid' ? 'active' : ''}`} onClick={() => setTab('pid')}>Serial / ProductID</button>
         <button type="button" className={`tab-btn ${tab === 'sync' ? 'active' : ''}`} onClick={() => setTab('sync')}>Đồng bộ Catalog Mobile</button>
       </div>
@@ -186,7 +186,7 @@ export function MobileCatalogPage() {
       {tab === 'sync' && (
         <div className="card">
           <div className="row">
-            <Field label="Mã Thiết bị Đồng bộ (DeviceCode)"><input value={deviceCode} onChange={e => setDeviceCode(e.target.value)} /></Field>
+            <Field label="Mã Thiết bị Đồng bộ"><input value={deviceCode} onChange={e => setDeviceCode(e.target.value)} /></Field>
             <button type="button" className="btn primary" style={{ flex: 'none' }} onClick={triggerSync}>Chạy Đồng bộ Mobile Catalog ngay</button>
           </div>
           {syncInfo && (

@@ -177,7 +177,7 @@ export function PortalScreensPage() {
       ) : (
         <div className="card">
           <div className="toolbar">
-            <Field label="Mã hợp đồng (ContractCode)" style={{ maxWidth: 260 }}>
+            <Field label="Mã hợp đồng" style={{ maxWidth: 260 }}>
               <input value={contractCode} onChange={e => setContractCode(e.target.value)} placeholder="HD20260001" />
             </Field>
             <button type="button" className="btn sm" disabled={busy} onClick={() => loadEmail(contractCode)}>

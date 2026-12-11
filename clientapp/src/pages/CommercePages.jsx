@@ -566,7 +566,7 @@ function DmsOrderCreateModal({ onClose, onSaved }) {
 
         <div className="toolbar" style={{ marginBottom: 8 }}>
           <b style={{ flex: 1 }}>Dòng hàng hóa</b>
-          <button type="button" className="btn sm gray" onClick={calcPrm}>Tính khuyến mại (CalcPrm)</button>
+          <button type="button" className="btn sm gray" onClick={calcPrm}>Tính khuyến mại</button>
           <button type="button" className="btn sm ghost" onClick={() => setLines([...lines, { ProductCode: '', ProductName: '', UnitCode: 'CAI', Qty: 1, Price: 100000, VATRate: 10 }])}>+ Thêm dòng</button>
         </div>
         <div className="table-wrap" style={{ marginBottom: 12 }}>
@@ -944,7 +944,7 @@ function ContractCreateModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Lập Hợp đồng điện tử mới (QContract)" size="wide" onClose={onClose}>
+    <Modal title="Lập Hợp đồng điện tử mới" size="wide" onClose={onClose}>
       {err && <Flash msg={{ ok: false, text: err }} />}
       <form onSubmit={save}>
         <div className="row" style={{ marginBottom: 10 }}>

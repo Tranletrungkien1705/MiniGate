@@ -122,7 +122,7 @@ export function IgossPage() {
 
       {tab === 'conv' && (
         <form onSubmit={saveConv} className="card">
-          <h2>Tạo Hội thoại CSKH (iGoss_ConvSave)</h2>
+          <h2>Tạo Hội thoại CSKH</h2>
           <div className="row">
             <Field label="Tiêu đề hội thoại"><input value={convTitle} onChange={e => setConvTitle(e.target.value)} /></Field>
             <Field label="Khách hàng (Picker)"><PickerInput value={convCustName || String(convCustId)} onChange={v => { setConvCustName(v); if (!isNaN(Number(v))) setConvCustId(Number(v)) }} onPick={() => setPicker(true)} /></Field>
@@ -133,7 +133,7 @@ export function IgossPage() {
 
       {tab === 'work' && (
         <form onSubmit={addWork} className="card">
-          <h2>Thêm Công việc mới (iGoss_WorkAdd)</h2>
+          <h2>Thêm Công việc mới</h2>
           <div className="row">
             <Field label="Tên công việc"><input value={workName} onChange={e => setWorkName(e.target.value)} /></Field>
             <button type="submit" className="btn" style={{ flex: 'none' }}>+ Thêm việc</button>
@@ -143,7 +143,7 @@ export function IgossPage() {
 
       {tab === 'kb' && (
         <form onSubmit={saveKb} className="card">
-          <h2>Lưu Bài viết Tri thức (iGoss_KBSave)</h2>
+          <h2>Lưu Bài viết Tri thức</h2>
           <div className="row">
             <Field label="Tiêu đề bài viết"><input value={kbTitle} onChange={e => setKbTitle(e.target.value)} /></Field>
             <Field label="Nội dung tóm tắt"><input value={kbDetail} onChange={e => setKbDetail(e.target.value)} /></Field>
@@ -371,11 +371,11 @@ export function MasterDataPage() {
 
       <div className="tabs">
         <button type="button" className={`tab-btn ${tab === 'nnt' ? 'active' : ''}`} onClick={() => setTab('nnt')}>Doanh nghiệp NNT</button>
-        <button type="button" className={`tab-btn ${tab === 'dealer' ? 'active' : ''}`} onClick={() => setTab('dealer')}>Đại lý (MstDealer)</button>
+        <button type="button" className={`tab-btn ${tab === 'dealer' ? 'active' : ''}`} onClick={() => setTab('dealer')}>Đại lý</button>
         <button type="button" className={`tab-btn ${tab === 'brand' ? 'active' : ''}`} onClick={() => setTab('brand')}>Thương hiệu</button>
         <button type="button" className={`tab-btn ${tab === 'dept' ? 'active' : ''}`} onClick={() => setTab('dept')}>Phòng ban</button>
         <button type="button" className={`tab-btn ${tab === 'country' ? 'active' : ''}`} onClick={() => setTab('country')}>Quốc gia</button>
-        <button type="button" className={`tab-btn ${tab === 'sysuser' ? 'active' : ''}`} onClick={() => setTab('sysuser')}>Tài khoản (SysUser)</button>
+        <button type="button" className={`tab-btn ${tab === 'sysuser' ? 'active' : ''}`} onClick={() => setTab('sysuser')}>Tài khoản</button>
         <button type="button" className={`tab-btn ${tab === 'sysgroup' ? 'active' : ''}`} onClick={() => setTab('sysgroup')}>Nhóm quyền</button>
         <button type="button" className={`tab-btn ${tab === 'sysmod' ? 'active' : ''}`} onClick={() => setTab('sysmod')}>Phân hệ</button>
         <button type="button" className={`tab-btn ${tab === 'catalog' ? 'active' : ''}`} onClick={() => setTab('catalog')}>Tỉnh / VAT / PTTT / Loại HĐ</button>

@@ -169,7 +169,7 @@ export function InBrandPage() {
           <Field label="Tìm theo IDNo / BoxNo / Mã SP">
             <input value={q} onChange={e => setQ(e.target.value)} placeholder="ID..., BOX..., PRD001..." />
           </Field>
-          <Field label="Mã thùng (BoxNo)" style={{ maxWidth: 220 }}>
+          <Field label="Mã thùng" style={{ maxWidth: 220 }}>
             <input value={boxNo} onChange={e => setBoxNo(e.target.value)} placeholder="BOX001" />
           </Field>
           <div style={{ flex: 'none', display: 'flex', gap: 6 }}>
@@ -183,10 +183,10 @@ export function InBrandPage() {
         <form onSubmit={doMapBox} className="card" style={{ marginBottom: 0 }}>
           <h2>1. Ghép tem vào thùng</h2>
           <div className="row" style={{ marginBottom: 8 }}>
-            <Field label="Mã tem (IDNo)">
+            <Field label="Mã định danh tem">
               <PickerInput value={mapF.idNo} onChange={v => setMapF({ ...mapF, idNo: v })} onPick={() => setPicker('stampMap')} />
             </Field>
-            <Field label="Mã thùng (BoxNo)">
+            <Field label="Mã thùng">
               <input value={mapF.boxNo} onChange={e => setMapF({ ...mapF, boxNo: e.target.value })} placeholder="BOX_NEW_01" />
             </Field>
           </div>
@@ -204,10 +204,10 @@ export function InBrandPage() {
         <form onSubmit={doActivatePin} className="card" style={{ marginBottom: 0 }}>
           <h2>2. Kích hoạt bảo hành PIN</h2>
           <div className="row" style={{ marginBottom: 8 }}>
-            <Field label="Mã tem (IDNo)">
+            <Field label="Mã định danh tem">
               <PickerInput value={pinF.idNo} onChange={v => setPinF({ ...pinF, idNo: v })} onPick={() => setPicker('stampPin')} />
             </Field>
-            <Field label="Mã PIN (SecretNo)">
+            <Field label="Mã PIN">
               <input value={pinF.pin} onChange={e => setPinF({ ...pinF, pin: e.target.value })} placeholder="PIN..." />
             </Field>
           </div>
@@ -249,7 +249,7 @@ export function InBrandPage() {
         <div className="table-wrap">
           {tab === 'stamps' && (
             <table>
-              <thead><tr><th>IDNo</th><th>Sản phẩm</th><th>Kho</th><th>Thùng (BoxNo)</th><th>Block</th><th>Nhập / Bán</th><th>Bảo hành PIN</th><th className="right">Thao tác</th></tr></thead>
+              <thead><tr><th>IDNo</th><th>Sản phẩm</th><th>Kho</th><th>Thùng</th><th>Block</th><th>Nhập / Bán</th><th>Bảo hành PIN</th><th className="right">Thao tác</th></tr></thead>
               <tbody>
                 {slice.map(s => (
                   <tr key={s.idNo || s.id} className="clickable" onClick={() => inspectStamp(s.idNo)}>
@@ -346,7 +346,7 @@ export function InBrandPage() {
           {extraDetail.kind === 'block' && (
             <div className="dl">
               <div className="dl-item"><span className="k">Mã Block</span><span className="v mono">{extraDetail.row.blockNo}</span></div>
-              <div className="dl-item"><span className="k">Mã thùng (BoxNo)</span><span className="v mono">{extraDetail.row.boxNo}</span></div>
+              <div className="dl-item"><span className="k">Mã thùng</span><span className="v mono">{extraDetail.row.boxNo}</span></div>
               <div className="dl-item"><span className="k">Kho lưu trữ</span><span className="v mono">{extraDetail.row.invCode || '—'}</span></div>
               <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><Badge text={extraDetail.row.flagActive === '1' ? 'ACTIVE' : 'OFF'} /></span></div>
               <div className="dl-item"><span className="k">Người cập nhật</span><span className="v">{extraDetail.row.logLUBy || '—'}</span></div>
@@ -436,7 +436,7 @@ function InBrandStampDetailModal({ detail, onClose }) {
       <div className="dl">
         <div className="dl-item"><span className="k">Sản phẩm</span><span className="v"><code>{s.productCode || '—'}</code> {s.mp_ProductName || ''}</span></div>
         <div className="dl-item"><span className="k">Kho lưu trữ</span><span className="v mono">{s.invCode || '—'}</span></div>
-        <div className="dl-item"><span className="k">Thùng (BoxNo)</span><span className="v mono">{s.boxNo || 'Chưa ghép thùng'}</span></div>
+        <div className="dl-item"><span className="k">Thùng</span><span className="v mono">{s.boxNo || 'Chưa ghép thùng'}</span></div>
         <div className="dl-item"><span className="k">Số lô / Can</span><span className="v">{s.productionLotNo || '—'} · Can: {s.canNo || '—'}</span></div>
         <div className="dl-item"><span className="k">Phiếu xuất bán</span><span className="v mono">{s.iF_InvOutNo || '—'}</span></div>
         <div className="dl-item"><span className="k">Khách hàng hiện tại</span><span className="v">{s.customerCodeCurr || s.customerCode || '—'}</span></div>
@@ -466,7 +466,7 @@ function InBrandStampDetailModal({ detail, onClose }) {
       <div className="section-h">Lịch sử ghép thùng ({mappings.length})</div>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Mã thùng (BoxNo)</th><th>Kho</th><th>Sản phẩm</th><th>Thùng gốc</th><th>Trạng thái gộp</th><th>Thời gian quét</th></tr></thead>
+          <thead><tr><th>Mã thùng</th><th>Kho</th><th>Sản phẩm</th><th>Thùng gốc</th><th>Trạng thái gộp</th><th>Thời gian quét</th></tr></thead>
           <tbody>
             {mappings.map((m, i) => (
               <tr key={i}>
@@ -640,7 +640,7 @@ export function EqrTracePage() {
               <button type="submit" className="btn">Tạo Block SamePrd</button>
             </form>
             <form onSubmit={addMixBlock} className="card" style={{ marginBottom: 0 }}>
-              <h2>Tạo Block hỗn hợp (MixPrd)</h2>
+              <h2>Tạo Block hỗn hợp</h2>
               <div className="row" style={{ marginBottom: 10 }}>
                 <Field label="BlockMixNo (trống tự sinh)"><input value={mixF.blockMixNo} onChange={e => setMixF({ ...mixF, blockMixNo: e.target.value })} placeholder="BLKM..." /></Field>
                 <Field label="Số lô"><input value={mixF.lotNo} onChange={e => setMixF({ ...mixF, lotNo: e.target.value })} /></Field>
@@ -710,7 +710,7 @@ export function EqrTracePage() {
             <h2 style={{ padding: '14px 16px 0' }}>Phiên sản xuất ({sessions.length})</h2>
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Mã phiên (IF_PSNo)</th><th>Ca SX</th><th>Lô SX</th><th>Sản phẩm</th><th className="right">Đã xác thực / Đầu vào</th><th>Người tạo</th><th>Trạng thái</th><th className="right">Chi tiết</th></tr></thead>
+                <thead><tr><th>Mã phiên</th><th>Ca SX</th><th>Lô SX</th><th>Sản phẩm</th><th className="right">Đã xác thực / Đầu vào</th><th>Người tạo</th><th>Trạng thái</th><th className="right">Chi tiết</th></tr></thead>
                 <tbody>
                   {sessions.map((s, i) => (
                     <tr key={s.id || i} className="clickable" onClick={() => setDetail({ kind: 'session', row: s })}>

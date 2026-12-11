@@ -186,7 +186,7 @@ export function InventoryPage() {
           <Field label="Từ khóa (Số phiếu / Mã SP / Ghi chú)">
             <input value={q} onChange={e => setQ(e.target.value)} placeholder="IFIN..., IFOUT..., PRD001..." />
           </Field>
-          <Field label="Mã kho (InvCode)">
+          <Field label="Mã kho">
             <PickerInput value={invCode} onChange={setInvCode} placeholder="-- Tất cả kho --" onPick={() => setFilterPicker(true)} />
           </Field>
           <Field label="Trạng thái" style={{ maxWidth: 180 }}>
@@ -538,11 +538,11 @@ function InventoryCreateModal({ mode, outTypes, onClose, onSaved }) {
               {mode !== 'audit' && <button type="button" className="btn sm gray" onClick={genSeq}>Sinh Seq</button>}
             </div>
           </Field>
-          <Field label={mode === 'out' || mode === 'move' ? 'Kho xuất (InvCodeOut)' : mode === 'audit' ? 'Kho kiểm kê' : 'Kho nhập (InvCodeIn)'}>
+          <Field label={mode === 'out' || mode === 'move' ? 'Kho xuất' : mode === 'audit' ? 'Kho kiểm kê' : 'Kho nhập'}>
             <PickerInput value={invCode} onChange={setInvCode} onPick={() => setPicker({ type: 'wh' })} />
           </Field>
           {mode === 'move' && (
-            <Field label="Kho nhận (InvCodeIn)">
+            <Field label="Kho nhận">
               <PickerInput value={invCodeDest} onChange={setInvCodeDest} onPick={() => setPicker({ type: 'whDest' })} />
             </Field>
           )}
@@ -561,7 +561,7 @@ function InventoryCreateModal({ mode, outTypes, onClose, onSaved }) {
 
         <div className="row" style={{ marginBottom: 12 }}>
           {(mode === 'in' || mode === 'out') && (
-            <Field label="Khách hàng / NCC (CustomerCode)">
+            <Field label="Khách hàng / NCC">
               <PickerInput value={customerCode} onChange={setCustomerCode} onPick={() => setPicker({ type: 'cust' })} />
             </Field>
           )}
@@ -609,7 +609,7 @@ function InventoryCreateModal({ mode, outTypes, onClose, onSaved }) {
 
       {(picker?.type === 'wh' || picker?.type === 'whDest') && (
         <PopupPickerModal
-          title="Chọn Kho từ danh mục (Mst_Inventory)"
+          title="Chọn Kho từ danh mục"
           columns={[{ label: 'Mã kho', key: 'InvCode' }, { label: 'Tên kho', key: 'InvName' }, { label: 'Loại', key: 'InvType' }]}
           loadItems={async () => (await mgPost('/Inventory/WA_Mst_Inventory_Get', {}))?.Lst_Mst_Inventory || []}
           onSelect={w => {
@@ -623,7 +623,7 @@ function InventoryCreateModal({ mode, outTypes, onClose, onSaved }) {
 
       {picker?.type === 'cust' && (
         <PopupPickerModal
-          title="Chọn Khách hàng / NCC (Mst_Customer)"
+          title="Chọn Khách hàng / NCC"
           columns={[{ label: 'Mã hệ thống', key: 'CustomerCodeSys' }, { label: 'Mã KH', key: 'CustomerCode' }, { label: 'Tên khách hàng', key: 'CustomerName' }, { label: 'SĐT', key: 'CustomerPhoneNo' }]}
           loadItems={async () => (await mgPost('/Inventory/WA_Mst_Customer_Get', {}))?.Lst_Mst_Customer || []}
           onSelect={c => {
