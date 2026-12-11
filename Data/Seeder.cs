@@ -122,7 +122,7 @@ public static class Seeder
             var baseDay = DateTime.Now.Date;
             var seedLogs = new (int DayOffset, int HourOffset, string Route, string Client, string Method, string Path, string Upstream, int Status, long Latency)[]
             {
-                (-6, 9,  "Identity (SSO/OIDC)", "Mobile App Demo (Android/iOS)", "GET", "/gw/sso/healthz", "https://minisso.onrender.com/healthz", 200, 28),
+                (-6, 9,  "Identity (SSO/OIDC)", "Mobile App Demo (Android/iOS)", "GET", "/gw/sso/healthz", "https://minisso-pw2f.onrender.com/healthz", 200, 28),
                 (-6, 10, "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "POST", "/gw/wms/api/v1/inventory/in", "https://miniwms.onrender.com/api/v1/inventory/in", 200, 74),
                 (-6, 14, "E-Invoice", "Máy tính tiền & Hóa đơn POS", "POST", "/gw/invoice/api/v1/issue", "https://qinvoicelite.onrender.com/api/v1/issue", 201, 142),
                 (-6, 16, "Anti-counterfeit Stamp", "Máy quét PDA Kho & Tem InBrand", "GET", "/gw/stamp/verify/TEM2026000001", "https://ministamp.onrender.com/verify/TEM2026000001", 200, 39),
@@ -136,7 +136,7 @@ public static class Seeder
                 (-4, 11, "Sign (cổng ký số RSA)", "Dịch vụ Ký số QContract ESign", "POST", "/gw/sign/api/rsa/sign", "https://minisign-9tjk.onrender.com/api/rsa/sign", 200, 112),
                 (-4, 14, "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "GET", "/gw/wms/api/v1/balance", "https://miniwms.onrender.com/api/v1/balance", 200, 44),
                 (-4, 16, "CSKH (chăm sóc khách hàng)", "Tổng đài CSKH iGoss Omnichannel", "POST", "/gw/cskh/api/tickets", "https://minicskh-4pir.onrender.com/api/tickets", 201, 88),
-                (-3, 8,  "Identity (SSO/OIDC)", "Cổng Đại lý DMS Toàn Quốc", "POST", "/gw/sso/token", "https://minisso.onrender.com/token", 200, 47),
+                (-3, 8,  "Identity (SSO/OIDC)", "Cổng Đại lý DMS Toàn Quốc", "POST", "/gw/sso/token", "https://minisso-pw2f.onrender.com/token", 200, 47),
                 (-3, 10, "Payment (VNPay/MoMo)", "Cổng Đại lý DMS Toàn Quốc", "POST", "/gw/pay/api/vnpay/ipn", "https://minipay-mje6.onrender.com/api/vnpay/ipn", 200, 134),
                 (-3, 12, "Booking (đặt lịch dịch vụ)", "Mobile App Demo (Android/iOS)", "POST", "/gw/booking/api/slots", "https://minibooking.onrender.com/api/slots", 200, 67),
                 (-3, 15, "Origin (truy xuất GS1 theo lô)", "Mobile App Demo (Android/iOS)", "GET", "/gw/origin/api/gs1/LOT-2026-01", "https://miniorigin-huug.onrender.com/api/gs1/LOT-2026-01", 404, 31),
@@ -146,13 +146,13 @@ public static class Seeder
                 (-2, 13, "Anti-counterfeit Stamp", "Mobile App Demo (Android/iOS)", "GET", "/gw/stamp/verify/TEM2026000002", "https://ministamp.onrender.com/verify/TEM2026000002", 200, 36),
                 (-2, 15, "Reconcile (đối soát công nợ)", "Hệ thống ERP & Kế toán Bravo Sync", "POST", "/gw/reconcile/api/sync", "https://minireconcile.onrender.com/api/sync", 502, 285),
                 (-2, 17, "Reconcile (đối soát công nợ)", "Hệ thống ERP & Kế toán Bravo Sync", "POST", "/gw/reconcile/api/sync", "https://minireconcile.onrender.com/api/sync", 200, 148),
-                (-1, 8,  "Identity (SSO/OIDC)", "Mobile App Demo (Android/iOS)", "GET", "/gw/sso/.well-known/jwks.json", "https://minisso.onrender.com/.well-known/jwks.json", 200, 22),
+                (-1, 8,  "Identity (SSO/OIDC)", "Mobile App Demo (Android/iOS)", "GET", "/gw/sso/.well-known/jwks.json", "https://minisso-pw2f.onrender.com/.well-known/jwks.json", 200, 22),
                 (-1, 10, "Product Center (PIM)", "Hệ thống ERP & Kế toán Bravo Sync", "GET", "/gw/pim/api/specs", "https://minipim.onrender.com/api/specs", 200, 49),
                 (-1, 12, "Loyalty (hội viên/điểm)", "Mobile App Demo (Android/iOS)", "POST", "/gw/loyalty/api/points/add", "https://miniloyalty-pj9w.onrender.com/api/points/add", 200, 72),
                 (-1, 14, "Notify (thông báo đa kênh)", "Tổng đài CSKH iGoss Omnichannel", "POST", "/gw/notify/api/push", "https://mininotify-yw4g.onrender.com/api/push", 200, 61),
                 (-1, 16, "Contract (bảo mật)", "Dịch vụ Ký số QContract ESign", "POST", "/gw/contract/api/verify", "https://minicontract-512u.onrender.com/api/verify", 429, 9),
                 (-1, 19, "Sales (hợp đồng bán xe)", "Cổng Đại lý DMS Toàn Quốc", "GET", "/gw/sales/api/orders", "https://minisales.onrender.com/api/orders", 200, 77),
-                (0, 8,   "Identity (SSO/OIDC)", "Mobile App Demo (Android/iOS)", "GET", "/gw/sso/healthz", "https://minisso.onrender.com/healthz", 200, 18),
+                (0, 8,   "Identity (SSO/OIDC)", "Mobile App Demo (Android/iOS)", "GET", "/gw/sso/healthz", "https://minisso-pw2f.onrender.com/healthz", 200, 18),
                 (0, 9,   "E-Invoice", "Máy tính tiền & Hóa đơn POS", "POST", "/gw/invoice/api/v1/issue", "https://qinvoicelite.onrender.com/api/v1/issue", 200, 108),
                 (0, 10,  "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "GET", "/gw/wms/api/v1/inventory/in", "https://miniwms.onrender.com/api/v1/inventory/in", 200, 41),
                 (0, 11,  "Anti-counterfeit Stamp", "Máy quét PDA Kho & Tem InBrand", "POST", "/gw/stamp/api/box-map", "https://ministamp.onrender.com/api/box-map", 200, 56),

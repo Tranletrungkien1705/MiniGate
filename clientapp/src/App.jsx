@@ -150,8 +150,8 @@ function ShellLayout({ orgName }) {
     tenant: null,
     roles: [],
     ssoLoginUrl: '/api/auth/sso/login',
-    ssoRegisterUrl: 'https://minisso.onrender.com/register',
-    ssoPortalUrl: 'https://minisso.onrender.com/portal'
+    ssoRegisterUrl: 'https://minisso-pw2f.onrender.com/register',
+    ssoPortalUrl: 'https://minisso-pw2f.onrender.com/portal'
   })
   const consentDownOnBackdrop = useRef(false)
   const { exportConfig } = useVinaPageExportContext()
@@ -282,7 +282,7 @@ function ShellLayout({ orgName }) {
           <h2 style={{ margin: 0 }}>MiniGate · Cổng kết nối</h2>
           <div className="muted">Không thể xác thực phiên đăng nhập ({ssoError}). Vui lòng thử lại.</div>
           <button type="button" className="btn" onClick={startSsoLogin}>Đăng nhập tập trung qua MiniSSO</button>
-          <a href={session.ssoRegisterUrl || 'https://minisso.onrender.com/register'}>Đăng ký tài khoản mới</a>
+          <a href={session.ssoRegisterUrl || 'https://minisso-pw2f.onrender.com/register'}>Đăng ký tài khoản mới</a>
         </div>
       </div>
     )
@@ -340,7 +340,7 @@ function ShellLayout({ orgName }) {
             Đăng xuất
           </button>
           <a
-            href={session.ssoPortalUrl || 'https://minisso.onrender.com/portal'}
+            href={session.ssoPortalUrl || 'https://minisso-pw2f.onrender.com/portal'}
             target="_blank"
             rel="noreferrer"
             className="mg-top-btn"
