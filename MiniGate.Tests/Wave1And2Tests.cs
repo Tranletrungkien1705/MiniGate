@@ -37,7 +37,8 @@ public class Wave1And2Tests
         {
             ["Biz_GwUserCode"] = "GW_USER",
             ["Biz_GwPassword"] = "GW_PASSWORD",
-            ["MbGAccessToken"] = ""
+            ["MbGAccessToken"] = "",
+            ["ProductCenterApiUrl"] = "https://pim.test.local"
         };
         if (extraCfg != null)
             foreach (var kv in extraCfg) dict[kv.Key] = kv.Value;

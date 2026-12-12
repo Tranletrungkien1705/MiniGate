@@ -72,6 +72,15 @@ public class Phase2FGatewayTests
         using var scope = sp.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         Seeder.SeedAsync(db).GetAwaiter().GetResult();
+        if (!db.Routes.Any(r => r.Prefix == "sso"))
+        {
+            db.Routes.AddRange(
+                new GwRoute { Name = "Identity (SSO/OIDC)", Prefix = "sso", UpstreamBaseUrl = "http://upstream.test.local/sso", RequireAuth = false, IsActive = true },
+                new GwRoute { Name = "E-Invoice", Prefix = "invoice", UpstreamBaseUrl = "http://upstream.test.local/invoice", RequireAuth = false, IsActive = true },
+                new GwRoute { Name = "Warehouse (WMS)", Prefix = "wms", UpstreamBaseUrl = "http://upstream.test.local/wms", RequireAuth = false, IsActive = true }
+            );
+            db.SaveChanges();
+        }
         return (sp, sp.CreateScope().ServiceProvider.GetRequiredService<AppDbContext>(), cfg, conn);
     }
 
@@ -94,7 +103,7 @@ public class Phase2FGatewayTests
         var res1 = Assert.IsType<OkObjectResult>(await ctrl.Overview());
         Assert.Equal("MISS", ctrl.Response.Headers["X-Cache"].ToString());
         var dto1 = Assert.IsType<OverviewDto>(res1.Value);
-        Assert.True(dto1.Routes >= 15);
+        Assert.True(dto1.Routes >= 3);
         Assert.True(dto1.Clients >= 7);
         Assert.True(dto1.Logs >= 30);
         Assert.True(dto1.RouteScopes >= 5);

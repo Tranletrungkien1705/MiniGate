@@ -32,7 +32,8 @@ public class Wave3AndAuditFixTests
         {
             ["Biz_GwUserCode"] = "GW_USER",
             ["Biz_GwPassword"] = "GW_PASSWORD",
-            ["MbGAccessToken"] = ""
+            ["MbGAccessToken"] = "",
+            ["ProductCenterApiUrl"] = "https://pim.test.local"
         }).Build();
         return (db, cfg, conn);
     }

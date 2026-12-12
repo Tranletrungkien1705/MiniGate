@@ -110,9 +110,21 @@ public sealed class CopilotAndConsentTests
     {
         await using var host = await PlatformTestHost.CreateAsync();
 
-        // 1. Guest meta + read-only health & specs
+        // 1. Meta + Unauthenticated guest blocked (401 Unauthorized)
         var meta = await host.Client.GetFromJsonAsync<JsonElement>("/api/v1/copilot/meta");
         Assert.Equal("GatewayCopilot", meta.GetProperty("persona").GetProperty("botName").GetString());
+
+        var guestHealth = await host.Client.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Kiểm tra sức khỏe và độ trễ P95 Gateway" });
+        Assert.Equal(HttpStatusCode.Unauthorized, guestHealth.StatusCode);
+
+        // 2. RBAC: Unauthenticated guest blocked on partner API keys & catalog sync (401/403)
+        var guestKeys = await host.Client.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Danh sách Partner API Keys" });
+        Assert.True(guestKeys.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden);
+        var guestSync = await host.Client.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Kích hoạt đồng bộ Mobile Catalog" });
+        Assert.True(guestSync.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden);
+
+        // 3. Enterprise client Bearer gk_demo_mobile -> allowed read tools, list keys & trigger sync via Confirm-Before-Write
+        host.Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "gk_demo_mobile");
 
         var health = await host.Client.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Kiểm tra sức khỏe và độ trễ P95 Gateway" });
         Assert.Equal(HttpStatusCode.OK, health.StatusCode);
@@ -121,15 +133,6 @@ public sealed class CopilotAndConsentTests
         var specs = await host.Client.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Tra cứu danh mục MstSpec và MstModel" });
         Assert.Equal(HttpStatusCode.OK, specs.StatusCode);
         Assert.Equal("search_vehicle_specs", (await specs.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("toolExecuted").GetString());
-
-        // 2. RBAC: Guest blocked on partner API keys & catalog sync (403)
-        var guestKeys = await host.Client.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Danh sách Partner API Keys" });
-        Assert.Equal(HttpStatusCode.Forbidden, guestKeys.StatusCode);
-        var guestSync = await host.Client.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Kích hoạt đồng bộ Mobile Catalog" });
-        Assert.Equal(HttpStatusCode.Forbidden, guestSync.StatusCode);
-
-        // 3. Enterprise client Bearer gk_demo_mobile -> allowed to list keys & trigger sync via Confirm-Before-Write
-        host.Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "gk_demo_mobile");
 
         var keys = await host.Client.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Danh sách Partner API Keys" });
         Assert.Equal(HttpStatusCode.OK, keys.StatusCode);

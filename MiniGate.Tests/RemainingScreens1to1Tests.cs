@@ -43,10 +43,15 @@ public class RemainingScreens1to1Tests
         await using var _ = db;
         await using var __ = conn;
 
+        var routesBefore = await db.Routes.CountAsync(r => r.IsActive);
+        var clientsBefore = await db.Clients.CountAsync();
+
         // Chạy seed lần 2 để chắc chắn idempotent 100%
         await Seeder.SeedAsync(db);
 
-        Assert.True(await db.Routes.CountAsync(r => r.IsActive) >= 15);
+        // Tuyến chỉ được seed khi có biến môi trường GATE_UPSTREAM_<PREFIX>, nên kiểm tra tính idempotent tuyệt đối
+        Assert.Equal(routesBefore, await db.Routes.CountAsync(r => r.IsActive));
+        Assert.Equal(clientsBefore, await db.Clients.CountAsync());
         Assert.True(await db.Clients.CountAsync() >= 6);
         Assert.True(await db.Logs.CountAsync() >= 30);
         Assert.True(await db.ContractContracts.CountAsync() >= 3);
