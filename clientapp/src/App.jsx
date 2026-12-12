@@ -1,12 +1,8 @@
 /**
- * App.jsx — Khung ứng dụng điều hành chuẩn VinaCore UI/UX Pro Max cho MiniGate.
- * Kiến trúc 1-Sidebar + Topbar Hub thống nhất với MiniSSO:
- * - Thanh đỉnh 56px nền trắng (.mg-topbar) với VinaAppSwitcherButton, Ctrl+K, VinaNotifBell, VinaLanguageSwitcher.
- * - Thanh bên trái duy nhất nền trắng (.mg-sidebar) thu gọn mặc định theo nhóm, có thể đóng/mở linh hoạt.
- * - Thanh ngữ cảnh (.mg-subbar) chứa Breadcrumb động, Doanh nghiệp và Token xác thực phiên.
+ * App.jsx — Khung ứng dụng điều hành chuẩn SkyCS Priority+ Horizontal Topbar cho MiniGate.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { api, getBearerToken, setBearerToken } from './api'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
 import { DashboardPage } from './pages/DashboardPage'
@@ -27,13 +23,13 @@ import {
 } from './pages/GateDetailPages'
 import './vinacore-ui/styles/vinacore-responsive.css'
 import {
-  VinaAppSwitcherButton,
   VinaCopilotDrawer,
   VinaConsentCheckbox,
   VinaLanguageSwitcher,
   VinaNotifBell,
   VinaPageExportProvider,
   VinaRowDetailHost,
+  VinaSkyTopbar,
   submitVinaConsent,
   useVinaPageExportContext
 } from './vinacore-ui'
@@ -135,13 +131,9 @@ function matchItem(item, loc) {
 const NON_EXPORT_PATHS = ['/', '/playground', '/screens', '/bi', '/gateway/policies', '/api-hub', '/mobile-catalog', '/master-data']
 
 function ShellLayout({ orgName }) {
-  const [navFilter, setNavFilter] = useState('')
-  const [openGroups, setOpenGroups] = useState({})
   const [ssoError] = useState(() => {
     try { return new URLSearchParams(window.location.search).get('sso_error') || '' } catch { return '' }
   })
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
   const [exporting, setExporting] = useState('')
   const [token, setToken] = useState(getBearerToken())
@@ -165,8 +157,6 @@ function ShellLayout({ orgName }) {
   const { exportConfig } = useVinaPageExportContext()
   const loc = useLocation()
   const navigate = useNavigate()
-
-  useEffect(() => { setMobileNavOpen(false) }, [loc.pathname])
 
   useEffect(() => {
     try {
@@ -215,6 +205,22 @@ function ShellLayout({ orgName }) {
     []
   )
 
+  const topbarGroups = useMemo(
+    () => PROCESS_TIERS.map(tier => ({
+      id: tier.id,
+      label: tier.label,
+      items: tier.items.map(it => ({
+        id: it.to,
+        to: it.to,
+        label: it.label,
+        badge: it.tag,
+        end: it.end,
+        active: matchItem(it, loc),
+      })),
+    })),
+    [loc]
+  )
+
   const activeModule = useMemo(() => {
     if (loc.pathname === '/') return MODULES[0]
     const matchedTier = PROCESS_TIERS.find(m => m.items.some(it => it.to !== '/' && matchItem(it, loc)))
@@ -228,8 +234,6 @@ function ShellLayout({ orgName }) {
     () => flatItems.find(it => matchItem(it, loc)) || flatItems[0],
     [flatItems, loc]
   )
-
-  const q = navFilter.trim().toLowerCase()
 
   const ssoRetrying = Boolean(
     ssoError &&
@@ -262,11 +266,6 @@ function ShellLayout({ orgName }) {
       }
     } catch {}
   }, [session.checked, session.authenticated, ssoError, startSsoLogin])
-
-  const filterItems = (items) => {
-    if (!q) return items
-    return items.filter(it => `${it.label} ${it.tag} ${it.to}`.toLowerCase().includes(q))
-  }
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -324,200 +323,92 @@ function ShellLayout({ orgName }) {
   }
 
   return (
-    <div className="mg-shell">
+    <div className="vsky-shell">
       <VinaRowDetailHost />
-      <header className="mg-topbar">
-        <div className="mg-top-left">
-          <button type="button" className="mg-mobile-toggle" onClick={() => setMobileNavOpen(o => !o)} aria-label="Mở menu" aria-expanded={mobileNavOpen}>
-            <Icon name="menu" size={18} />
-          </button>
-          <button
-            type="button"
-            className="vc-tb-btn vc-tb-icon mg-desktop-toggle"
-            onClick={() => setSidebarCollapsed(v => !v)}
-            title={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-            aria-label={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-          >
-            <Icon name={sidebarCollapsed ? 'panel-open' : 'panel-close'} size={17} />
-          </button>
-          <VinaAppSwitcherButton />
-          <Link to="/" className="mg-brand">
-            <div className="mg-brand-mark">MG</div>
-            <div>
-              <div className="mg-brand-name">MiniGate</div>
-              <div className="mg-brand-sub">Cổng kết nối</div>
-            </div>
-          </Link>
-        </div>
+      <VinaSkyTopbar
+        brandName="MiniGate"
+        brandSub="Gateway"
+        brandMark="MG"
+        onBrandClick={() => navigate('/')}
+        groups={topbarGroups}
+        activePath={loc.pathname}
+        onNavigate={(item) => item?.to && navigate(item.to)}
+        showAppSwitcher={true}
+        rightSlot={(
+          <>
+            <button
+              type="button"
+              className="mg-top-btn mg-search-trigger"
+              onClick={() => setCmdOpen(true)}
+              title="Tìm nhanh chức năng (Ctrl+K)"
+              aria-label="Tìm nhanh chức năng"
+            >
+              <Icon name="search" size={14} />
+              <span className="mg-hide-sm">Tìm nhanh</span>
+              <span className="mg-kbd">Ctrl+K</span>
+            </button>
+            <VinaNotifBell />
+            <VinaLanguageSwitcher />
+            <span className="mg-top-btn mg-user-pill" title={`${session.tenant ? `[${session.tenant}] ` : ''}${session.name || session.email || 'Tài khoản'}`}>
+              {session.tenant ? `[${session.tenant}] ` : ''}{session.name || session.email || 'Tài khoản'}
+            </span>
+            <button type="button" className="mg-top-btn" onClick={handleLogout} title="Đăng xuất">
+              <Icon name="logout" size={14} />
+              <span className="mg-hide-xs">Đăng xuất</span>
+            </button>
+          </>
+        )}
+      />
 
-        <div className="mg-top-context">
-          <span>{activeModule.label}</span>
-          <span style={{ opacity: 0.45 }}>/</span>
-          <strong>{activeItem?.label || 'Tổng quan'}</strong>
-        </div>
-
-        <div className="mg-top-right">
-          <button
-            type="button"
-            className="mg-top-btn mg-search-trigger"
-            onClick={() => setCmdOpen(true)}
-            title="Tìm nhanh chức năng (Ctrl+K)"
-            aria-label="Tìm nhanh chức năng"
-          >
-            <Icon name="search" size={14} />
-            <span className="mg-hide-sm">Tìm nhanh</span>
-            <span className="mg-kbd">Ctrl+K</span>
-          </button>
-          <VinaNotifBell />
-          <VinaLanguageSwitcher />
-          <span className="mg-top-btn mg-user-pill" title={`${session.tenant ? `[${session.tenant}] ` : ''}${session.name || session.email || 'Tài khoản'}`}>
-            {session.tenant ? `[${session.tenant}] ` : ''}{session.name || session.email || 'Tài khoản'}
-          </span>
-          <button type="button" className="mg-top-btn" onClick={handleLogout} title="Đăng xuất">
-            <Icon name="logout" size={14} />
-            <span className="mg-hide-xs">Đăng xuất</span>
-          </button>
-        </div>
-      </header>
-
-      <div className="mg-body">
-        {mobileNavOpen && <div className="mobile-nav-backdrop" onClick={() => setMobileNavOpen(false)} />}
-        <aside className={`mg-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Menu phân hệ con">
-          <div className="mg-sidebar-head">
-            <span className="mg-sidebar-title">Danh mục chức năng</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              {mobileNavOpen && (
-                <button
-                  type="button"
-                  className="mg-collapse-btn"
-                  onClick={() => setMobileNavOpen(false)}
-                  aria-label="Đóng menu"
-                >
-                  <Icon name="x" size={15} />
-                </button>
-              )}
-            </div>
+      <main className="vsky-main">
+        <div className="mg-subbar no-print">
+          <div className="breadcrumb">
+            <span>MiniGate</span>
+            <span>›</span>
+            <span>{activeModule.label}</span>
+            <span>›</span>
+            <strong>{activeItem?.label || 'Tổng quan'}</strong>
           </div>
 
-          <div className="mg-sidebar-search">
-            <input
-              value={navFilter}
-              onChange={e => setNavFilter(e.target.value)}
-              placeholder="Tìm chức năng..."
-              aria-label="Lọc chức năng con"
-            />
-          </div>
-
-          <nav className="mg-subnav">
-            {PROCESS_TIERS.map(tier => {
-              const visible = filterItems(tier.items)
-              if (visible.length === 0) return null
-              const isTierActive = activeModule.id === tier.id
-              const isOpen = !!q || !!openGroups[tier.id]
-              return (
-                <div key={tier.id} className={`mg-tier-block ${isTierActive ? 'tier-active' : ''}`}>
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    className={`mg-tier-head mg-tier-toggle tier-phase-${tier.phase}`}
-                    title={tier.tierTitle}
-                    onClick={() => setOpenGroups(prev => ({ ...prev, [tier.id]: !prev[tier.id] }))}
-                  >
-                    <span className="mg-tier-label">
-                      <Icon name={tier.icon} size={15} />
-                      <span className="mg-tier-name">{tier.tierTitle}</span>
-                    </span>
-                    <span className="mg-tier-chev" aria-hidden="true">
-                      <Icon name={isOpen ? 'chevron-down' : 'chevron-right'} size={15} />
-                    </span>
-                  </button>
-                  {isOpen && visible.map(it => {
-                    const active = matchItem(it, loc)
-                    return (
-                      <NavLink
-                        key={it.to}
-                        to={it.to}
-                        end={it.end}
-                        title={it.label}
-                        onClick={() => setMobileNavOpen(false)}
-                        className={() => `mg-sublink ${active ? 'active' : ''}`}
-                      >
-                        <Icon name={it.icon} size={15} />
-                        <span>{it.label}</span>
-                        {it.tag && <span className="mg-sub-badge">{it.tag}</span>}
-                      </NavLink>
-                    )
-                  })}
-                </div>
-              )
-            })}
-            {PROCESS_TIERS.every(tier => filterItems(tier.items).length === 0) && (
-              <div className="muted" style={{ padding: '12px 10px', fontSize: 12 }}>
-                Không tìm thấy mục khớp. Nhấn <code>Ctrl+K</code> để tìm toàn hệ thống.
-              </div>
-            )}
-          </nav>
-
-          <div className="mg-sidebar-foot">
-            <span>MiniGate v2.1</span>
-            <span className="mono" style={{ fontSize: 10.5, color: 'var(--brand)', fontWeight: 700 }}>VinaCore</span>
-          </div>
-        </aside>
-
-        <div className="mg-main">
-          <div className="mg-subbar">
-            <div className="breadcrumb">
-              <span>MiniGate</span>
-              <span>›</span>
-              <span>{activeModule.label}</span>
-              <span>›</span>
-              <strong>{activeItem?.label || 'Tổng quan'}</strong>
-            </div>
-
-            <div className="subbar-right">
-              <div className="topbar-pill" title="Doanh nghiệp đang hoạt động">
-                <span className="muted">Doanh nghiệp:</span>
-                <b>{orgName || 'Demo Gate'}</b>
-              </div>
-              <div className="topbar-pill" style={{ padding: '2px 8px' }}>
-                <span className="muted">Token:</span>
-                <input
-                  value={token}
-                  onChange={e => onTokenChange(e.target.value)}
-                  style={{ width: 155, border: 'none', padding: '3px 4px', background: 'transparent', fontSize: 12, boxShadow: 'none' }}
-                  title="Authorization Bearer token dùng cho hệ thống API"
-                  aria-label="Authorization Bearer token"
-                />
-              </div>
-              <button
-                type="button"
-                className="btn ghost xs"
-                onClick={() => { setConsentMsg(''); setConsentOpen(true) }}
-              >
-                NĐ 13/2023
+          <div className="subbar-right">
+            {canExcel && (
+              <button type="button" className="btn success sm" disabled={!!exporting} onClick={() => handleExport('xlsx')}>
+                {exporting === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
               </button>
-            </div>
-          </div>
-
-          <main className="content-body">
-            {(canExcel || canPdf) && (
-              <div className="toolbar no-print" style={{ justifyContent: 'flex-end' }}>
-                {canExcel && (
-                  <button type="button" className="btn success sm" disabled={!!exporting} onClick={() => handleExport('xlsx')}>
-                    {exporting === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
-                  </button>
-                )}
-                {canPdf && (
-                  <button type="button" className="btn primary sm" disabled={!!exporting} onClick={() => handleExport('pdf')}>
-                    {exporting === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
-                  </button>
-                )}
-              </div>
             )}
-            <Outlet />
-          </main>
+            {canPdf && (
+              <button type="button" className="btn primary sm" disabled={!!exporting} onClick={() => handleExport('pdf')}>
+                {exporting === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
+              </button>
+            )}
+            <div className="topbar-pill" title="Doanh nghiệp đang hoạt động">
+              <span className="muted">Doanh nghiệp:</span>
+              <b>{orgName || 'Demo Gate'}</b>
+            </div>
+            <div className="topbar-pill" style={{ padding: '2px 8px' }}>
+              <span className="muted">Token:</span>
+              <input
+                value={token}
+                onChange={e => onTokenChange(e.target.value)}
+                style={{ width: 155, border: 'none', padding: '3px 4px', background: 'transparent', fontSize: 12, boxShadow: 'none' }}
+                title="Authorization Bearer token dùng cho hệ thống API"
+                aria-label="Authorization Bearer token"
+              />
+            </div>
+            <button
+              type="button"
+              className="btn ghost xs"
+              onClick={() => { setConsentMsg(''); setConsentOpen(true) }}
+            >
+              NĐ 13/2023
+            </button>
+          </div>
         </div>
-      </div>
+
+        <div className="content-body">
+          <Outlet />
+        </div>
+      </main>
 
       {consentOpen && (
         <div
