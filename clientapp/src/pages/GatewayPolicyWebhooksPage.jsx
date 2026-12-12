@@ -10,23 +10,27 @@ import { useVinaPageExport } from '../vinacore-ui'
 export function GatewayPolicyWebhooksPage() {
   const [sp] = useSearchParams()
   const initTab = sp.get('tab') || 'scopes'
-  const [tab, setTab] = useState(['scopes', 'subs', 'dlq'].includes(initTab) ? initTab : 'scopes') // scopes | subs | dlq
+  const validTabs = ['scopes', 'subs', 'dlq', 'app-access']
+  const [tab, setTab] = useState(validTabs.includes(initTab) ? initTab : 'scopes') // scopes | subs | dlq | app-access
 
   useEffect(() => {
     const t = sp.get('tab')
-    if (t && ['scopes', 'subs', 'dlq'].includes(t)) setTab(t)
+    if (t && validTabs.includes(t)) setTab(t)
   }, [sp])
   const [scopes, setScopes] = useState([])
   const [clients, setClients] = useState([])
   const [routes, setRoutes] = useState([])
   const [subs, setSubs] = useState([])
   const [deliveries, setDeliveries] = useState([])
+  const [appPolicies, setAppPolicies] = useState([])
+  const [policyTypeFilter, setPolicyTypeFilter] = useState('')
   const [dlqFilter, setDlqFilter] = useState('')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(15)
   const [scopeModal, setScopeModal] = useState(null)
   const [subModal, setSubModal] = useState(null)
+  const [appPolicyModal, setAppPolicyModal] = useState(null)
   const [dispatchEventType, setDispatchEventType] = useState('invoice.issued')
   const [dispatchPayload, setDispatchPayload] = useState('{"invoiceCode":"INV20260088","total":12500000}')
   const [inspectDelivery, setInspectDelivery] = useState(null)
@@ -34,18 +38,20 @@ export function GatewayPolicyWebhooksPage() {
 
   const loadAll = async () => {
     try {
-      const [rSc, rCl, rRt, rSub, rDel] = await Promise.all([
+      const [rSc, rCl, rRt, rSub, rDel, rAp] = await Promise.all([
         api.routeScopes(),
         api.clients(),
         api.routes(),
         api.webhookSubscriptions(),
-        api.webhookDeliveries(dlqFilter)
+        api.webhookDeliveries(dlqFilter),
+        api.appAccessPolicies()
       ])
       setScopes(rSc.data || [])
       setClients(rCl.data || [])
       setRoutes(rRt.data || [])
       setSubs(rSub.data || [])
       setDeliveries(rDel.data || [])
+      setAppPolicies(rAp.data || [])
     } catch (e) {
       setMsg({ ok: false, text: e.message })
     }
@@ -100,12 +106,74 @@ export function GatewayPolicyWebhooksPage() {
     } catch (ex) { setMsg({ ok: false, text: ex.message }) }
   }
 
+  const saveAppPolicy = async (e) => {
+    e.preventDefault()
+    try {
+      const payload = {
+        principalType: appPolicyModal.principalType,
+        principalKey: appPolicyModal.principalKey,
+        displayName: appPolicyModal.displayName,
+        allowedAppsCsv: appPolicyModal.allowedAppsCsv,
+        allowCrossAppSwitcher: !!appPolicyModal.allowCrossAppSwitcher,
+        isActive: !!appPolicyModal.isActive,
+        note: appPolicyModal.note || ''
+      }
+      if (appPolicyModal.id) {
+        await api.updateAppAccessPolicy(appPolicyModal.id, payload)
+        setMsg({ ok: true, text: `Đã cập nhật chính sách App Access cho ${payload.principalType}:${payload.principalKey}.` })
+      } else {
+        await api.createAppAccessPolicy(payload)
+        setMsg({ ok: true, text: `Đã thêm chính sách App Access cho ${payload.principalType}:${payload.principalKey}.` })
+      }
+      setAppPolicyModal(null)
+      loadAll()
+    } catch (ex) { setMsg({ ok: false, text: ex.message }) }
+  }
+
+  const togglePolicySwitcher = async (p) => {
+    try {
+      await api.updateAppAccessPolicy(p.id, {
+        principalType: p.principalType,
+        principalKey: p.principalKey,
+        displayName: p.displayName,
+        allowedAppsCsv: p.allowedAppsCsv,
+        allowCrossAppSwitcher: !p.allowCrossAppSwitcher,
+        isActive: p.isActive,
+        note: p.note || ''
+      })
+      setMsg({
+        ok: true,
+        text: `${!p.allowCrossAppSwitcher ? 'Đã BẬT' : 'Đã TẮT'} App Switcher cho ${p.principalType}:${p.principalKey}.`
+      })
+      loadAll()
+    } catch (ex) { setMsg({ ok: false, text: ex.message }) }
+  }
+
+  const deleteAppPolicy = async (id, label) => {
+    try {
+      await api.deleteAppAccessPolicy(id)
+      setMsg({ ok: true, text: `Đã xóa chính sách App Access ${label}.` })
+      loadAll()
+    } catch (ex) { setMsg({ ok: false, text: ex.message }) }
+  }
+
   const kw = q.trim().toLowerCase()
   const filteredScopes = scopes.filter(s => !kw || `${s.clientName} ${s.routePrefix} ${s.allowedMethods}`.toLowerCase().includes(kw))
   const filteredSubs = subs.filter(w => !kw || `${w.partnerName} ${w.targetUrl} ${w.eventTypes}`.toLowerCase().includes(kw))
   const filteredDel = deliveries.filter(d => !kw || `${d.partnerName} ${d.eventType} ${d.status} ${d.lastError || ''}`.toLowerCase().includes(kw))
+  const filteredPolicies = appPolicies.filter(p => {
+    if (policyTypeFilter && p.principalType !== policyTypeFilter) return false
+    if (!kw) return true
+    return `${p.principalType} ${p.principalKey} ${p.displayName} ${p.allowedAppsCsv} ${p.note || ''}`.toLowerCase().includes(kw)
+  })
 
-  const currentList = tab === 'scopes' ? filteredScopes : tab === 'subs' ? filteredSubs : filteredDel
+  const currentList = tab === 'scopes'
+    ? filteredScopes
+    : tab === 'subs'
+      ? filteredSubs
+      : tab === 'dlq'
+        ? filteredDel
+        : filteredPolicies
   const { slice, total, safePage } = paginateList(currentList, page, pageSize)
   const dlqCount = deliveries.filter(d => d.status === 'DEAD_LETTER').length
 
@@ -114,7 +182,9 @@ export function GatewayPolicyWebhooksPage() {
       ? 'Phân quyền Route Scope & Rate-Limit'
       : tab === 'subs'
         ? 'Danh sách Webhook Subscriptions'
-        : 'Hàng đợi Webhook Delivery & DLQ',
+        : tab === 'dlq'
+          ? 'Hàng đợi Webhook Delivery & DLQ'
+          : 'Phân quyền Ứng dụng (App Access RBAC)',
     onExportExcel: () => {
       if (tab === 'scopes') {
         return exportCurrentTable(
@@ -132,6 +202,15 @@ export function GatewayPolicyWebhooksPage() {
           ['Đối tác nhận', 'Target URL', 'Sự kiện', 'Max Retries', 'Trạng thái'],
           filteredSubs.map(w => [w.partnerName, w.targetUrl, w.eventTypes, w.maxRetries, w.isActive ? 'ACTIVE' : 'SUSPENDED']),
           'WebhookSubs'
+        )
+      }
+      if (tab === 'app-access') {
+        return exportCurrentTable(
+          'xlsx',
+          'Phân quyền Ứng dụng (App Access RBAC)',
+          ['Loại', 'Mã định danh', 'Tên hiển thị', 'App Switcher', 'Ứng dụng được phép', 'Trạng thái', 'Ghi chú'],
+          filteredPolicies.map(p => [p.principalType, p.principalKey, p.displayName, p.allowCrossAppSwitcher ? 'ALLOWED' : 'HIDDEN', p.allowedAppsCsv || '(Ẩn toàn bộ)', p.isActive ? 'ACTIVE' : 'INACTIVE', p.note || '']),
+          'AppAccessPolicies'
         )
       }
       return exportCurrentTable(
@@ -159,6 +238,14 @@ export function GatewayPolicyWebhooksPage() {
           filteredSubs.map(w => [w.partnerName, w.targetUrl, w.eventTypes, w.maxRetries, w.isActive ? 'ACTIVE' : 'SUSPENDED'])
         )
       }
+      if (tab === 'app-access') {
+        return exportCurrentTable(
+          'pdf',
+          'PHÂN QUYỀN ỨNG DỤNG (APP ACCESS RBAC)',
+          ['Loại', 'Mã định danh', 'Tên hiển thị', 'App Switcher', 'Ứng dụng được phép', 'Trạng thái'],
+          filteredPolicies.map(p => [p.principalType, p.principalKey, p.displayName, p.allowCrossAppSwitcher ? 'ALLOWED' : 'HIDDEN', p.allowedAppsCsv || '(Ẩn toàn bộ)', p.isActive ? 'ACTIVE' : 'INACTIVE'])
+        )
+      }
       return exportCurrentTable(
         'pdf',
         'HÀNG ĐỢI WEBHOOK DELIVERY & DLQ',
@@ -166,7 +253,7 @@ export function GatewayPolicyWebhooksPage() {
         filteredDel.map(d => [fmtDateTime(d.createdAt), d.partnerName, d.eventType, d.attemptCount, d.lastHttpStatus || '—', d.status])
       )
     }
-  }, [tab, filteredScopes, filteredSubs, filteredDel])
+  }, [tab, filteredScopes, filteredSubs, filteredDel, filteredPolicies])
 
   return (
     <>
@@ -191,6 +278,9 @@ export function GatewayPolicyWebhooksPage() {
           <button type="button" className={`tab-btn ${tab === 'dlq' ? 'active' : ''}`} onClick={() => { setTab('dlq'); setPage(1) }}>
             Delivery Queue &amp; DLQ ({dlqCount} DLQ)
           </button>
+          <button type="button" className={`tab-btn ${tab === 'app-access' ? 'active' : ''}`} onClick={() => { setTab('app-access'); setPage(1) }}>
+            Phân quyền Ứng dụng (App Access) ({appPolicies.length})
+          </button>
         </div>
         <div className="sp" />
         <Field style={{ maxWidth: 260 }}>
@@ -204,6 +294,24 @@ export function GatewayPolicyWebhooksPage() {
         {tab === 'subs' && (
           <button type="button" className="btn sm" onClick={() => setSubModal({ id: 0, partnerName: '', targetUrl: 'https://mock.vinacore.vn/hooks/partner', eventTypes: 'invoice.issued,contract.signed', maxRetries: 3, isActive: true })}>
             + Đăng ký Webhook
+          </button>
+        )}
+        {tab === 'app-access' && (
+          <button
+            type="button"
+            className="btn sm"
+            onClick={() => setAppPolicyModal({
+              id: 0,
+              principalType: 'USER',
+              principalKey: '',
+              displayName: '',
+              allowedAppsCsv: 'dropshipopsvn',
+              allowCrossAppSwitcher: false,
+              isActive: true,
+              note: ''
+            })}
+          >
+            + Thêm chính sách App Access
           </button>
         )}
       </div>
@@ -244,6 +352,27 @@ export function GatewayPolicyWebhooksPage() {
             </Field>
             <div style={{ flex: 'none' }}>
               <button type="button" className="btn sm gray" onClick={loadAll}>Làm mới Queue</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'app-access' && (
+        <div className="card">
+          <div className="row" style={{ alignItems: 'flex-end' }}>
+            <Field label="Lọc nhóm đối tượng (Principal Type)" style={{ maxWidth: 260 }}>
+              <select value={policyTypeFilter} onChange={e => { setPolicyTypeFilter(e.target.value); setPage(1) }}>
+                <option value="">-- Tất cả (PUBLIC / ROLE / USER) --</option>
+                <option value="PUBLIC">PUBLIC (Ẩn danh / Khách công khai)</option>
+                <option value="ROLE">ROLE (Vai trò RBAC)</option>
+                <option value="USER">USER (Ghi đè theo Email tài khoản)</option>
+              </select>
+            </Field>
+            <div className="muted" style={{ flex: 1, fontSize: 12.5 }}>
+              <strong>Thứ tự ưu tiên đánh giá:</strong> <code>USER</code> (theo email) → Hợp các <code>ROLE</code> đang kích hoạt → <code>PUBLIC</code> (mặc định ẩn hoàn toàn nút ⊞ Ứng dụng).
+            </div>
+            <div style={{ flex: 'none' }}>
+              <button type="button" className="btn sm gray" onClick={loadAll}>Làm mới</button>
             </div>
           </div>
         </div>
@@ -330,6 +459,75 @@ export function GatewayPolicyWebhooksPage() {
               </tbody>
             </table>
           )}
+
+          {tab === 'app-access' && (
+            <table>
+              <thead>
+                <tr>
+                  <th>Loại</th>
+                  <th>Đối tượng (Principal)</th>
+                  <th>App Switcher</th>
+                  <th>Ứng dụng được phép (AllowedAppsCsv)</th>
+                  <th>Trạng thái</th>
+                  <th>Ghi chú &amp; Cập nhật</th>
+                  <th className="right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {slice.map(p => (
+                  <tr key={p.id}>
+                    <td>
+                      <Badge
+                        text={p.principalType}
+                        css={p.principalType === 'USER' ? 'info' : p.principalType === 'PUBLIC' ? 'danger' : 'warning'}
+                      />
+                    </td>
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{p.principalKey}</div>
+                      {p.displayName && p.displayName !== p.principalKey && (
+                        <div className="muted" style={{ fontSize: 12 }}>{p.displayName}</div>
+                      )}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className={`btn xs ${p.allowCrossAppSwitcher ? 'success' : 'gray'}`}
+                        onClick={() => togglePolicySwitcher(p)}
+                        title="Bấm để bật/tắt nhanh quyền hiển thị nút App Switcher"
+                      >
+                        {p.allowCrossAppSwitcher ? '✓ HIỆN SWITCHER' : '✕ ẨN SWITCHER'}
+                      </button>
+                    </td>
+                    <td style={{ maxWidth: 320 }}>
+                      {p.allowedAppsCsv === '*' ? (
+                        <Badge text="* Toàn bộ 40 ứng dụng" css="success" />
+                      ) : !p.allowedAppsCsv ? (
+                        <Badge text="Ẩn toàn bộ (0 app)" css="danger" />
+                      ) : (
+                        <code style={{ fontSize: 12, wordBreak: 'break-word' }}>{p.allowedAppsCsv}</code>
+                      )}
+                    </td>
+                    <td><Badge text={p.isActive ? 'ACTIVE' : 'INACTIVE'} /></td>
+                    <td style={{ maxWidth: 260 }}>
+                      <div className="muted" style={{ fontSize: 12 }}>{p.note || '—'}</div>
+                      <div className="muted" style={{ fontSize: 11 }}>{p.updatedBy} · {fmtDateTime(p.updatedAtUtc)}</div>
+                    </td>
+                    <td className="right nowrap">
+                      <button type="button" className="btn xs ghost" onClick={() => setAppPolicyModal({ ...p })}>Sửa</button>{' '}
+                      <button
+                        type="button"
+                        className="btn xs danger"
+                        onClick={() => deleteAppPolicy(p.id, `${p.principalType}:${p.principalKey}`)}
+                      >
+                        Xóa
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {slice.length === 0 && <tr><td colSpan={7} className="muted">Không có chính sách App Access phù hợp.</td></tr>}
+              </tbody>
+            </table>
+          )}
         </div>
         <div style={{ padding: '0 14px 12px' }}>
           <Pagination page={safePage} total={total} pageSize={pageSize} onPage={setPage} onPageSize={(sz) => { setPageSize(sz); setPage(1) }} />
@@ -383,6 +581,94 @@ export function GatewayPolicyWebhooksPage() {
               <Field label="HMAC Secret Key (bỏ trống để giữ/sinh mới)"><input value={subModal.secretKey || ''} onChange={e => setSubModal({ ...subModal, secretKey: e.target.value })} placeholder="whsec_..." /></Field>
             </div>
             <div className="right"><button type="submit" className="btn">Lưu Webhook</button></div>
+          </form>
+        </Modal>
+      )}
+
+      {appPolicyModal && (
+        <Modal
+          title={appPolicyModal.id ? `Sửa chính sách App Access #${appPolicyModal.id}` : 'Thêm chính sách Phân quyền Ứng dụng (App Access)'}
+          onClose={() => setAppPolicyModal(null)}
+        >
+          <form onSubmit={saveAppPolicy}>
+            <div className="row" style={{ marginBottom: 10 }}>
+              <Field label="Loại đối tượng (PrincipalType)" style={{ maxWidth: 180 }}>
+                <select
+                  value={appPolicyModal.principalType}
+                  onChange={e => setAppPolicyModal({
+                    ...appPolicyModal,
+                    principalType: e.target.value,
+                    principalKey: e.target.value === 'PUBLIC' && !appPolicyModal.principalKey ? 'public' : appPolicyModal.principalKey
+                  })}
+                >
+                  <option value="PUBLIC">PUBLIC</option>
+                  <option value="ROLE">ROLE</option>
+                  <option value="USER">USER</option>
+                </select>
+              </Field>
+              <Field label="Mã định danh (PrincipalKey — public / tên Role / Email)">
+                <input
+                  required
+                  value={appPolicyModal.principalKey}
+                  onChange={e => setAppPolicyModal({ ...appPolicyModal, principalKey: e.target.value })}
+                  placeholder={appPolicyModal.principalType === 'USER' ? 'custom@vinacore.vn' : appPolicyModal.principalType === 'PUBLIC' ? 'public' : 'DropshipPublic'}
+                />
+              </Field>
+            </div>
+            <Field label="Tên hiển thị (DisplayName)" style={{ marginBottom: 10 }}>
+              <input
+                value={appPolicyModal.displayName}
+                onChange={e => setAppPolicyModal({ ...appPolicyModal, displayName: e.target.value })}
+                placeholder="VD: Nhân viên vận hành / Tài khoản KOC"
+              />
+            </Field>
+            <Field label="Danh sách slug ứng dụng được phép (AllowedAppsCsv: trống = ẩn hết, * = tất cả, hoặc cách nhau dấu phẩy)" style={{ marginBottom: 8 }}>
+              <input
+                value={appPolicyModal.allowedAppsCsv}
+                onChange={e => setAppPolicyModal({ ...appPolicyModal, allowedAppsCsv: e.target.value })}
+                placeholder="VD: minisso,dropshipopsvn,miniwms hoặc *"
+              />
+            </Field>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+              <button type="button" className="btn xs gray" onClick={() => setAppPolicyModal({ ...appPolicyModal, allowedAppsCsv: '', allowCrossAppSwitcher: false })}>
+                Mẫu: Ẩn hoàn toàn
+              </button>
+              <button type="button" className="btn xs gray" onClick={() => setAppPolicyModal({ ...appPolicyModal, allowedAppsCsv: 'dropshipopsvn', allowCrossAppSwitcher: false })}>
+                Mẫu: Chỉ DropshipOpsVN
+              </button>
+              <button type="button" className="btn xs gray" onClick={() => setAppPolicyModal({ ...appPolicyModal, allowedAppsCsv: 'minisso,dropshipopsvn,miniparts,miniservice,miniwms,qinvoice,ministamp,minitrace,minicskh', allowCrossAppSwitcher: true })}>
+                Mẫu: 9 app Staff
+              </button>
+              <button type="button" className="btn xs gray" onClick={() => setAppPolicyModal({ ...appPolicyModal, allowedAppsCsv: '*', allowCrossAppSwitcher: true })}>
+                Mẫu: Toàn bộ (*)
+              </button>
+            </div>
+            <Field label="Ghi chú" style={{ marginBottom: 12 }}>
+              <input
+                value={appPolicyModal.note || ''}
+                onChange={e => setAppPolicyModal({ ...appPolicyModal, note: e.target.value })}
+                placeholder="Mô tả phạm vi áp dụng chính sách..."
+              />
+            </Field>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <input
+                type="checkbox"
+                checked={!!appPolicyModal.allowCrossAppSwitcher}
+                onChange={e => setAppPolicyModal({ ...appPolicyModal, allowCrossAppSwitcher: e.target.checked })}
+              />
+              Cho phép hiển thị nút chuyển ứng dụng <strong>⊞ Ứng dụng (App Switcher)</strong> trên Topbar
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+              <input
+                type="checkbox"
+                checked={!!appPolicyModal.isActive}
+                onChange={e => setAppPolicyModal({ ...appPolicyModal, isActive: e.target.checked })}
+              />
+              Kích hoạt chính sách (IsActive)
+            </label>
+            <div className="right">
+              <button type="submit" className="btn">Lưu chính sách App Access</button>
+            </div>
           </form>
         </Modal>
       )}

@@ -16,6 +16,7 @@ public class AppDbContext : DbContext
     public DbSet<GwClientRouteScope> ClientRouteScopes => Set<GwClientRouteScope>();
     public DbSet<GwWebhookSubscription> WebhookSubscriptions => Set<GwWebhookSubscription>();
     public DbSet<GwWebhookDelivery> WebhookDeliveries => Set<GwWebhookDelivery>();
+    public DbSet<AppAccessPolicy> AppAccessPolicies => Set<AppAccessPolicy>();
 
     // ─── Master / Network / Sequence (MobileGate) ───
     public DbSet<MstSvNetwork> MstSvNetworks => Set<MstSvNetwork>();
@@ -334,6 +335,7 @@ public class AppDbContext : DbContext
         b.Entity<GwClientRouteScope>(e => { e.HasIndex(x => new { x.OrgId, x.ClientId, x.RoutePrefix }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<GwWebhookSubscription>(e => { e.HasIndex(x => new { x.OrgId, x.PartnerName }); e.HasQueryFilter(x => x.OrgId == _orgId); });
         b.Entity<GwWebhookDelivery>(e => { e.HasIndex(x => new { x.OrgId, x.Status, x.CreatedAt }); e.HasQueryFilter(x => x.OrgId == _orgId); });
+        b.Entity<AppAccessPolicy>(e => { e.HasIndex(x => new { x.PrincipalType, x.PrincipalKey }).IsUnique(); });
 
         // Master / Network / Sequence
         b.Entity<MstSvNetwork>(e => { e.HasIndex(x => new { x.OrgId, x.NetworkID }).IsUnique(); e.HasQueryFilter(x => x.OrgId == _orgId); });

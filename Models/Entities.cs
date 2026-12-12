@@ -115,3 +115,21 @@ public class RequestLog : IOrgOwned
     public string? CorrelationId { get; set; }
     public DateTime At { get; set; } = DateTime.Now;
 }
+
+/// <summary>
+/// Chính sách phân quyền truy cập Ứng dụng &amp; App Switcher toàn hệ sinh thái (Control Plane tập trung tại MiniGate).
+/// Ưu tiên đánh giá: USER (theo email) -> ROLE (hợp các vai trò) -> PUBLIC (mặc định ẩn danh/công khai).
+/// </summary>
+public class AppAccessPolicy
+{
+    public int Id { get; set; }
+    public string PrincipalType { get; set; } = "ROLE";     // PUBLIC | ROLE | USER
+    public string PrincipalKey { get; set; } = "";          // "public" | "Admin" | "DropshipPublic" | "user@vinacore.vn"
+    public string DisplayName { get; set; } = "";
+    public string AllowedAppsCsv { get; set; } = "";        // "" | "*" | "dropshipopsvn" | "minisso,dropshipopsvn,..."
+    public bool AllowCrossAppSwitcher { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string Note { get; set; } = "";
+    public string UpdatedBy { get; set; } = "system";
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}

@@ -54,6 +54,12 @@ export const api = {
   saveRouteScope: (b) => reqJson(`${V1_BASE}/gateway/scopes`, { method: 'POST', body: b }),
   deleteRouteScope: (id) => reqJson(`${V1_BASE}/gateway/scopes/${id}`, { method: 'DELETE' }),
 
+  appAccessPolicies: (q = '', principalType = '') => reqJson(`${V1_BASE}/app-access/policies?q=${encodeURIComponent(q)}&principalType=${encodeURIComponent(principalType)}`),
+  createAppAccessPolicy: (b) => reqJson(`${V1_BASE}/app-access/policies`, { method: 'POST', body: b }),
+  updateAppAccessPolicy: (id, b) => reqJson(`${V1_BASE}/app-access/policies/${id}`, { method: 'PUT', body: b }),
+  deleteAppAccessPolicy: (id) => reqJson(`${V1_BASE}/app-access/policies/${id}`, { method: 'DELETE' }),
+  evalAppAccess: (email = '', roles = '', currentApp = '') => reqJson(`${V1_BASE}/app-access/allowed-apps?email=${encodeURIComponent(email)}&roles=${encodeURIComponent(roles)}&currentApp=${encodeURIComponent(currentApp)}`),
+
   webhookSubscriptions: () => reqJson(`${V1_BASE}/gateway/webhooks`),
   saveWebhookSubscription: (b) => reqJson(`${V1_BASE}/gateway/webhooks`, { method: 'POST', body: b }),
   deleteWebhookSubscription: (id) => reqJson(`${V1_BASE}/gateway/webhooks/${id}`, { method: 'DELETE' }),

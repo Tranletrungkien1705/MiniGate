@@ -279,7 +279,9 @@ static class AuthPaths
     public static bool IsAnonymous(PathString p)
     {
         if (!p.StartsWithSegments("/api")) return true; // static, SPA fallback, /health, /healthz, /gw, SSO endpoints
-        return p.StartsWithSegments("/api/auth") || p.StartsWithSegments("/api/v1/auth");
+        return p.StartsWithSegments("/api/auth")
+            || p.StartsWithSegments("/api/v1/auth")
+            || p.StartsWithSegments("/api/v1/app-access/allowed-apps");
     }
 }
 
