@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api, exportCurrentTable, fmtDateTime, fmtMoney, mgPost } from '../api'
 import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, TableExportButtons, paginateList } from '../components/UiKit'
 import { WorkflowStepper } from '../components/EnterprisePrimitives'
@@ -988,6 +988,7 @@ function ContractCreateModal({ onClose, onSaved }) {
 }
 
 export function QinvoicePage() {
+  const navigate = useNavigate()
   const [tab, setTab] = useState('out') // out | in
   const [invoices, setInvoices] = useState([])
   const [inputs, setInputs] = useState([])
@@ -996,21 +997,14 @@ export function QinvoicePage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(15)
   const [showCreate, setShowCreate] = useState(false)
-  const [detailModal, setDetailModal] = useState(null) // { kind: 'out'|'in', header, details }
   const [msg, setMsg] = useState(null)
 
-  const openOutDetail = async (inv) => {
-    try {
-      const r = await mgPost('/Qinvoice/WA_MobileGate_Invoice_Invoice_Get', { invoiceCode: inv.InvoiceCode })
-      setDetailModal({ kind: 'out', header: r?.Lst_Invoice_Invoice?.[0] || inv, details: r?.Lst_Invoice_InvoiceDtl || [] })
-    } catch (ex) { setMsg({ ok: false, text: ex.message }) }
+  const openOutDetail = (inv) => {
+    if (inv?.InvoiceCode) navigate(`/qinvoice/${encodeURIComponent(inv.InvoiceCode)}?kind=out`)
   }
 
-  const openInDetail = async (inv) => {
-    try {
-      const r = await mgPost('/Qinvoice/WA_MobileGate_Invoice_InvoiceInput_Get', { invoiceCode: inv.InvoiceCode })
-      setDetailModal({ kind: 'in', header: r?.Lst_Invoice_InvoiceInput?.[0] || inv, details: r?.Lst_Invoice_InvoiceInputDtl || [] })
-    } catch (ex) { setMsg({ ok: false, text: ex.message }) }
+  const openInDetail = (inv) => {
+    if (inv?.InvoiceCode) navigate(`/qinvoice/${encodeURIComponent(inv.InvoiceCode)}?kind=in`)
   }
 
   const loadAll = async () => {
@@ -1084,11 +1078,11 @@ export function QinvoicePage() {
       <div className="card" style={{ padding: 0 }}>
         <div className="table-wrap">
           {tab === 'out' ? (
-            <table>
+            <table data-no-row-detail="true">
               <thead><tr><th>Mã tra cứu</th><th>Số HĐ / Mẫu - Ký hiệu</th><th>Khách hàng</th><th className="right">Tổng TT</th><th>Trạng thái</th><th className="right">Nghiệp vụ HĐĐT</th></tr></thead>
               <tbody>
                 {slice.map(inv => (
-                  <tr key={inv.InvoiceCode} className="clickable" onClick={() => openOutDetail(inv)}>
+                  <tr key={inv.InvoiceCode} data-no-row-detail="true" className="clickable" onClick={() => openOutDetail(inv)}>
                     <td><code>{inv.InvoiceCode}</code></td>
                     <td><b>{inv.InvoiceNo || '(Chưa cấp)'}</b> <span className="muted">{inv.FormNo} / {inv.Sign}</span></td>
                     <td>{inv.CustomerNNTName} <span className="muted">({inv.CustomerMST || '—'})</span></td>
@@ -1112,11 +1106,11 @@ export function QinvoicePage() {
               </tbody>
             </table>
           ) : (
-            <table>
+            <table data-no-row-detail="true">
               <thead><tr><th>Mã tra cứu</th><th>Số HĐ / Ký hiệu</th><th>Nhà cung cấp / Đơn vị</th><th className="right">Tổng TT</th><th>Trạng thái</th><th className="right">Chi tiết</th></tr></thead>
               <tbody>
                 {slice.map((x, i) => (
-                  <tr key={x.InvoiceCode || i} className="clickable" onClick={() => openInDetail(x)}>
+                  <tr key={x.InvoiceCode || i} data-no-row-detail="true" className="clickable" onClick={() => openInDetail(x)}>
                     <td><code>{x.InvoiceCode}</code></td>
                     <td><b>{x.InvoiceNo || '—'}</b> <span className="muted">({x.FormNo}/{x.Sign})</span></td>
                     <td>{x.CustomerNNTName || x.NNTFullName || '—'} <span className="muted">({x.CustomerMST || x.MST || '—'})</span></td>
@@ -1135,77 +1129,10 @@ export function QinvoicePage() {
         <div style={{ padding: '0 14px 12px' }}><Pagination page={safePage} total={total} pageSize={pageSize} onPage={setPage} onPageSize={(sz) => { setPageSize(sz); setPage(1) }} /></div>
       </div>
 
-      {detailModal && (
-        <InvoiceDetailModal
-          detail={detailModal}
-          onClose={() => setDetailModal(null)}
-          onAction={async (url, code, label) => {
-            await act(url, code, label)
-            setDetailModal(null)
-          }}
-        />
-      )}
-
       {showCreate && (
         <InvoiceCreateModal onClose={() => setShowCreate(false)} onSaved={t => { setShowCreate(false); setMsg({ ok: true, text: t }); loadAll() }} />
       )}
     </>
-  )
-}
-
-function InvoiceDetailModal({ detail, onClose, onAction }) {
-  const { kind, header: h, details = [] } = detail
-  const isOut = kind === 'out'
-  return (
-    <Modal title={`Chi tiết Hóa đơn ${isOut ? 'đầu ra' : 'đầu vào'}: ${h.InvoiceCode}`} size="xl" onClose={onClose}>
-      <div className="dl">
-        <div className="dl-item"><span className="k">Mã tra cứu</span><span className="v mono">{h.InvoiceCode}</span></div>
-        <div className="dl-item"><span className="k">Số HĐ / Mẫu - Ký hiệu</span><span className="v">{h.InvoiceNo || '(Chưa cấp)'} · {h.FormNo} / {h.Sign}</span></div>
-        <div className="dl-item"><span className="k">{isOut ? 'Khách hàng' : 'Nhà cung cấp'}</span><span className="v">{h.CustomerNNTName || h.NNTFullName || '—'}</span></div>
-        <div className="dl-item"><span className="k">MST đối tác</span><span className="v mono">{h.CustomerMST || h.MST || '—'}</span></div>
-        <div className="dl-item"><span className="k">Tiền hàng / Thuế VAT</span><span className="v tnum">{fmtMoney(h.TotalValInvoice)} / {fmtMoney(h.TotalValVAT)}</span></div>
-        <div className="dl-item"><span className="k">Tổng thanh toán</span><span className="v tnum" style={{ color: 'var(--brand)' }}>{fmtMoney(h.TotalValPmt)} {h.CurrencyCode || 'VND'}</span></div>
-        <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><Badge text={h.InvoiceStatus} /></span></div>
-        <div className="dl-item"><span className="k">Ngày lập</span><span className="v">{fmtDateTime(h.InvoiceDateUTC || h.CreateDTimeUTC)}</span></div>
-      </div>
-
-      <div className="section-h">Chi tiết hàng hóa dịch vụ ({details.length} dòng)</div>
-      <div className="table-wrap" style={{ marginBottom: 12 }}>
-        <table>
-          <thead><tr><th>STT</th><th>Mã hàng</th><th>Tên hàng hóa / dịch vụ</th><th>ĐVT</th><th className="right">SL</th><th className="right">Đơn giá</th><th className="right">Thuế %</th><th className="right">Thành tiền</th><th className="right">Tiền thuế</th></tr></thead>
-          <tbody>
-            {details.map((d, i) => (
-              <tr key={i}>
-                <td>{d.Idx || i + 1}</td>
-                <td><code>{d.SpecCode || '—'}</code></td>
-                <td>{d.SpecName || d.ProductName || '—'}</td>
-                <td>{d.UnitCode || 'CAI'}</td>
-                <td className="right tnum">{d.Qty}</td>
-                <td className="right tnum">{fmtMoney(d.UnitPrice)}</td>
-                <td className="right tnum">{d.VATRate}%</td>
-                <td className="right tnum" style={{ fontWeight: 600 }}>{fmtMoney(d.ValInvoice)}</td>
-                <td className="right tnum">{fmtMoney(d.ValTax)}</td>
-              </tr>
-            ))}
-            {details.length === 0 && <tr><td colSpan={9} className="muted">Chưa có dòng chi tiết hàng hóa.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-
-      {isOut && (
-        <div className="modal-foot" style={{ margin: '12px -20px -18px' }}>
-          {h.InvoiceStatus === 'PENDING' && (
-            <button type="button" className="btn ghost sm" onClick={() => onAction('/Qinvoice/WA_MobileGate_Invoice_Invoice_AllocatedInv', h.InvoiceCode, 'Đã cấp số HĐ')}>Cấp số HĐ</button>
-          )}
-          {(h.InvoiceStatus === 'PENDING' || h.InvoiceStatus === 'ALLOCATED' || h.InvoiceStatus === 'APPROVED') && (
-            <button type="button" className="btn primary sm" onClick={() => onAction('/Qinvoice/WA_MobileGate_Invoice_Invoice_Issued', h.InvoiceCode, 'Đã phát hành HĐ')}>Phát hành HĐ</button>
-          )}
-          {(h.InvoiceStatus === 'PENDING' || h.InvoiceStatus === 'APPROVED') && (
-            <button type="button" className="btn danger sm" onClick={() => onAction('/Qinvoice/WA_MobileGate_Invoice_Invoice_Cancel', h.InvoiceCode, 'Đã hủy HĐ')}>Hủy HĐ</button>
-          )}
-        </div>
-      )}
-    </Modal>
   )
 }
 

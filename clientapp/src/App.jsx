@@ -19,6 +19,12 @@ import { EqrTracePage, InBrandPage } from './pages/InBrandEqrPages'
 import { MobileCatalogPage } from './pages/MobileCatalogPage'
 import { ApprovalsPage, DmsPage, QContractPage, QinvoicePage } from './pages/CommercePages'
 import { ApiHubPage, IgossPage, MasterDataPage } from './pages/CrmSystemPages'
+import {
+  GateClientDetailPage,
+  GateInventoryDetailPage,
+  GateQinvoiceDetailPage,
+  GateRouteDetailPage,
+} from './pages/GateDetailPages'
 import './vinacore-ui/styles/vinacore-responsive.css'
 import {
   VinaAppSwitcherButton,
@@ -610,18 +616,22 @@ export default function App() {
           <Route path="bi" element={<FleetBiPage />} />
           <Route path="screens" element={<PortalScreensPage />} />
           <Route path="routes" element={<RoutesPage />} />
+          <Route path="routes/:id" element={<GateRouteDetailPage />} />
           <Route path="clients" element={<ClientsPage />} />
+          <Route path="clients/:id" element={<GateClientDetailPage />} />
           <Route path="gateway/policies" element={<GatewayPolicyWebhooksPage />} />
           <Route path="logs" element={<LogsPage />} />
           <Route path="playground" element={<PlaygroundPage />} />
           <Route path="orgs" element={<OrgsPage onOrgChanged={setOrgName} />} />
           <Route path="inventory" element={<InventoryPage />} />
+          <Route path="inventory/:kind/:no" element={<GateInventoryDetailPage />} />
           <Route path="inbrand" element={<InBrandPage />} />
           <Route path="eqr-qrbrand" element={<EqrTracePage />} />
           <Route path="mobile-catalog" element={<MobileCatalogPage />} />
           <Route path="dms" element={<DmsPage />} />
           <Route path="qcontract" element={<QContractPage />} />
           <Route path="qinvoice" element={<QinvoicePage />} />
+          <Route path="qinvoice/:code" element={<GateQinvoiceDetailPage />} />
           <Route path="approvals" element={<ApprovalsPage />} />
           <Route path="igoss" element={<IgossPage />} />
           <Route path="master-data" element={<MasterDataPage />} />
