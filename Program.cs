@@ -66,7 +66,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 });
 builder.Services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, ApiKeyAuthHandler>(ApiKeyAuthHandler.SchemeName, _ => { });
 
-// Policy mặc định: /api/* bắt buộc JWT hoặc X-Api-Key hợp lệ; chỉ auth/health/static/SPA/gw được ẩn danh.
+// Policy máº·c Ä‘á»‹nh: /api/* báº¯t buá»™c JWT hoáº·c X-Api-Key há»£p lá»‡; chá»‰ auth/health/static/SPA/gw Ä‘Æ°á»£c áº©n danh.
 var apiOrAnonPolicy = new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme, ApiKeyAuthHandler.SchemeName)
     .RequireAssertion(c =>
     {
@@ -83,7 +83,7 @@ var apiOrAnonPolicy = new AuthorizationPolicyBuilder(JwtBearerDefaults.Authentic
 builder.Services.AddAuthorization(o =>
 {
     o.FallbackPolicy = apiOrAnonPolicy;
-    // Quản trị/xuyên tenant: chỉ người dùng SSO (JWT), không chấp nhận API key của một org.
+    // Quáº£n trá»‹/xuyĂªn tenant: chá»‰ ngÆ°á»i dĂ¹ng SSO (JWT), khĂ´ng cháº¥p nháº­n API key cá»§a má»™t org.
     o.AddPolicy("PlatformAdmin", p => p
         .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
         .RequireAuthenticatedUser());
@@ -132,13 +132,13 @@ else
 app.UseFleetObs();
 FleetObs.ReportLicense(Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso-pw2f.onrender.com", "minigate");
 
-// ─── CỔNG API: chuyển tiếp /gw/{prefix}/... tới upstream (proxy tự resolve client/org) ───
+// â”€â”€â”€ Cá»”NG API: chuyá»ƒn tiáº¿p /gw/{prefix}/... tá»›i upstream (proxy tá»± resolve client/org) â”€â”€â”€
 app.Map("/gw/{**path}", async (HttpContext ctx, string? path, GatewayProxy proxy) =>
 {
     await proxy.InvokeAsync(ctx, path ?? "");
-}).AllowAnonymous(); // proxy tự xác thực client/API key của đối tác
+}).AllowAnonymous(); // proxy tá»± xĂ¡c thá»±c client/API key cá»§a Ä‘á»‘i tĂ¡c
 
-// Multi-tenant cho ADMIN UI: org từ cookie org_key / header (không dùng cho /gw).
+// Multi-tenant cho ADMIN UI: org tá»« cookie org_key / header (khĂ´ng dĂ¹ng cho /gw).
 app.Use(async (ctx, next) =>
 {
     if (!ctx.Request.Path.StartsWithSegments("/gw"))
@@ -173,14 +173,14 @@ app.MapGet("/favicon.ico", () => Results.NoContent()).AllowAnonymous();
 
 app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
 {
-    if (string.IsNullOrWhiteSpace(dto.Name)) return Results.BadRequest(new { error = "Cần Name." });
+    if (string.IsNullOrWhiteSpace(dto.Name)) return Results.BadRequest(new { error = "Cáº§n Name." });
     var org = new Org { Name = dto.Name.Trim(), ApiKey = "gate_" + Guid.NewGuid().ToString("N") };
     db.Orgs.Add(org); await db.SaveChangesAsync();
     return Results.Ok(new { orgId = org.Id, apiKey = org.ApiKey });
 }).RequireAuthorization("PlatformAdmin");
 
-// ─── BI dashboard xuyên app: gom nhật ký cổng (RequestLog) — nguồn số liệu trung tâm cả fleet ───
-// Đọc xuyên tenant (IgnoreQueryFilters): traffic/lỗi/độ trễ theo từng app + theo ngày + top tuyến.
+// â”€â”€â”€ BI dashboard xuyĂªn app: gom nháº­t kĂ½ cá»•ng (RequestLog) â€” nguá»“n sá»‘ liá»‡u trung tĂ¢m cáº£ fleet â”€â”€â”€
+// Äá»c xuyĂªn tenant (IgnoreQueryFilters): traffic/lá»—i/Ä‘á»™ trá»… theo tá»«ng app + theo ngĂ y + top tuyáº¿n.
 app.MapGet("/api/bi/summary", async (AppDbContext db, int? days) =>
 {
     var d = Math.Clamp(days ?? 7, 1, 90);
@@ -260,6 +260,7 @@ app.MapGet("/api/bi/summary", async (AppDbContext db, int? days) =>
     });
 }).RequireAuthorization("PlatformAdmin");
 
+app.UseVinaSsoSilentRefresh();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapVinaSsoAuthEndpoints(o =>
