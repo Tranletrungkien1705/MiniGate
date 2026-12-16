@@ -200,8 +200,12 @@ export function PortalScreensPage() {
                 <div className="dl-item"><span className="k">Email đối tác</span><span className="v">{emailPreview.partnerEmail || '—'}</span></div>
                 <div className="dl-item"><span className="k">Tiêu đề Email</span><span className="v">{emailPreview.subject}</span></div>
               </div>
-              <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' }}
-                dangerouslySetInnerHTML={{ __html: emailPreview.htmlBody }} />
+              <iframe
+                title={`Xem trước email đối tác ${emailPreview.contractNo || emailPreview.contractCode || ''}`}
+                srcDoc={emailPreview.htmlBody || ''}
+                sandbox=""
+                style={{ width: '100%', minHeight: 340, border: '1px solid var(--border, #e2e8f0)', borderRadius: 10, background: '#fff', display: 'block' }}
+              />
             </>
           )}
         </div>

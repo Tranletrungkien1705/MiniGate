@@ -229,11 +229,13 @@ public static class Seeder
         {
             var tableName = entityType.GetTableName();
             if (string.IsNullOrWhiteSpace(tableName) || !existingTables.Contains(tableName)) continue;
+            if (!System.Text.RegularExpressions.Regex.IsMatch(tableName, "^[A-Za-z0-9_]+$"))
+                throw new InvalidOperationException($"Invalid SQLite table identifier: '{tableName}'");
 
             var existingCols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             await using (var cmd = conn.CreateCommand())
             {
-                cmd.CommandText = $"PRAGMA table_info(\"{tableName}\")";
+                cmd.CommandText = string.Concat("PRAGMA table_info(\"", tableName, "\")");
                 await using var rdr = await cmd.ExecuteReaderAsync();
                 while (await rdr.ReadAsync()) existingCols.Add(rdr.GetString(1));
             }
@@ -242,14 +244,17 @@ public static class Seeder
             {
                 var colName = prop.GetColumnName();
                 if (string.IsNullOrWhiteSpace(colName) || existingCols.Contains(colName)) continue;
+                if (!System.Text.RegularExpressions.Regex.IsMatch(colName, "^[A-Za-z0-9_]+$"))
+                    throw new InvalidOperationException($"Invalid SQLite column identifier: '{colName}'");
                 var clr = Nullable.GetUnderlyingType(prop.ClrType) ?? prop.ClrType;
                 string colDef = clr == typeof(int) || clr == typeof(long) || clr == typeof(bool)
                     ? "INTEGER NOT NULL DEFAULT 0"
                     : clr == typeof(double) || clr == typeof(decimal) || clr == typeof(float)
                         ? "REAL NOT NULL DEFAULT 0"
                         : "TEXT NOT NULL DEFAULT ''";
+                var alterSql = string.Concat("ALTER TABLE \"", tableName, "\" ADD COLUMN \"", colName, "\" ", colDef);
 #pragma warning disable EF1002
-                try { await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{tableName}\" ADD COLUMN \"{colName}\" {colDef}"); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(alterSql); } catch { }
 #pragma warning restore EF1002
             }
         }

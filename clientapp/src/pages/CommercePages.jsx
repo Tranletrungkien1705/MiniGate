@@ -179,7 +179,7 @@ export function DmsPage() {
             </Field>
             <Field label="Trạng thái" style={{ maxWidth: 180 }}>
               <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(1) }}>
-                <option value="">-- Tất cả --</option><option value="PENDING">PENDING</option><option value="APPROVE">APPROVE</option><option value="CANCEL">CANCEL</option>
+                <option value="">-- Tất cả --</option><option value="PENDING">Chờ duyệt</option><option value="APPROVE">Đã duyệt</option><option value="CANCEL">Đã hủy</option>
               </select>
             </Field>
           </div>
@@ -704,12 +704,12 @@ export function QContractPage() {
           <Field label="Trạng thái" style={{ maxWidth: 190 }}>
             <select value={status} onChange={e => setStatus(e.target.value)}>
               <option value="">-- Tất cả --</option>
-              <option value="PENDING">PENDING</option>
-              <option value="WAITCHECK">WAITCHECK</option>
-              <option value="APPROVED">APPROVED</option>
-              <option value="SIGNED">SIGNED</option>
-              <option value="FINISHED">FINISHED</option>
-              <option value="CANCEL">CANCEL</option>
+              <option value="PENDING">Chờ duyệt</option>
+              <option value="WAITCHECK">Chờ kiểm tra</option>
+              <option value="APPROVED">Đã duyệt</option>
+              <option value="SIGNED">Đã ký</option>
+              <option value="FINISHED">Hoàn thành</option>
+              <option value="CANCEL">Đã hủy</option>
             </select>
           </Field>
           <button type="button" className="btn" style={{ flex: 'none' }} onClick={() => { setPage(1); loadAll() }}>Lọc</button>
@@ -799,8 +799,12 @@ export function QContractPage() {
             <div className="dl-item"><span className="k">Email đối tác</span><span className="v">{emailPreview.partnerEmail || '—'}</span></div>
             <div className="dl-item"><span className="k">Tiêu đề Email</span><span className="v">{emailPreview.subject}</span></div>
           </div>
-          <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden', marginBottom: 14 }}
-            dangerouslySetInnerHTML={{ __html: emailPreview.htmlBody }} />
+          <iframe
+            title={`Xem trước email đối tác ${emailPreview.contractNo || emailPreview.contractCode || ''}`}
+            srcDoc={emailPreview.htmlBody || ''}
+            sandbox=""
+            style={{ width: '100%', minHeight: 340, border: '1px solid var(--border, #e2e8f0)', borderRadius: 10, background: '#fff', marginBottom: 14, display: 'block' }}
+          />
           <div className="right" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
             <button type="button" className="btn gray" onClick={() => setEmailPreview(null)}>Đóng</button>
             <button type="button" className="btn primary" onClick={async () => {
@@ -1067,7 +1071,7 @@ export function QinvoicePage() {
             <Field label="Mã tra cứu / Số HĐ / Khách hàng / MST"><input value={q} onChange={e => { setQ(e.target.value); setPage(1) }} placeholder="INV..., 0101234567..." /></Field>
             <Field label="Trạng thái" style={{ maxWidth: 180 }}>
               <select value={status} onChange={e => setStatus(e.target.value)}>
-                <option value="">-- Tất cả --</option><option value="PENDING">PENDING</option><option value="ALLOCATED">ALLOCATED</option><option value="ISSUED">ISSUED</option><option value="CANCELED">CANCELED</option>
+                <option value="">-- Tất cả --</option><option value="PENDING">Chờ xử lý</option><option value="ALLOCATED">Đã phân bổ</option><option value="ISSUED">Đã phát hành</option><option value="CANCELED">Đã hủy</option>
               </select>
             </Field>
             <button type="button" className="btn" style={{ flex: 'none' }} onClick={() => { setPage(1); loadAll() }}>Tải lại</button>
@@ -1332,7 +1336,7 @@ export function ApprovalsPage() {
           <Field label="Tìm mã / tên hồ sơ"><input value={q} onChange={e => setQ(e.target.value)} placeholder="APV..., Tờ trình..." /></Field>
           <Field label="Trạng thái" style={{ maxWidth: 180 }}>
             <select value={status} onChange={e => setStatus(e.target.value)}>
-              <option value="">-- Tất cả --</option><option value="PENDING">PENDING</option><option value="APPROVE">APPROVE</option><option value="REJECT">REJECT</option><option value="CANCEL">CANCEL</option>
+              <option value="">-- Tất cả --</option><option value="PENDING">Chờ duyệt</option><option value="APPROVE">Đã duyệt</option><option value="REJECT">Từ chối</option><option value="CANCEL">Đã hủy</option>
             </select>
           </Field>
           <button type="button" className="btn" style={{ flex: 'none' }} onClick={() => { setPage(1); loadAll() }}>Lọc</button>

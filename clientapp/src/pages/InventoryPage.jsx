@@ -152,10 +152,10 @@ export function InventoryPage() {
           <Field label="Trạng thái" style={{ maxWidth: 180 }}>
             <select value={status} onChange={e => setStatus(e.target.value)}>
               <option value="">-- Tất cả --</option>
-              <option value="PENDING">PENDING</option>
-              <option value="APPROVE">APPROVE</option>
-              <option value="FINISH">FINISH</option>
-              <option value="CANCEL">CANCEL</option>
+              <option value="PENDING">Chờ duyệt</option>
+              <option value="APPROVE">Đã duyệt</option>
+              <option value="FINISH">Hoàn thành</option>
+              <option value="CANCEL">Đã hủy</option>
             </select>
           </Field>
           <div style={{ flex: 'none', display: 'flex', gap: 6 }}>

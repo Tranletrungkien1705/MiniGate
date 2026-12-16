@@ -254,8 +254,8 @@ export function ClientsPage() {
           </Field>
           <Field label="Chế độ khởi tạo" style={{ maxWidth: 135 }}>
             <select value={statusMode} onChange={e => setStatusMode(e.target.value)}>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="SANDBOX">SANDBOX</option>
+              <option value="ACTIVE">Đang hoạt động</option>
+              <option value="SANDBOX">Môi trường thử nghiệm</option>
             </select>
           </Field>
           <Field label="Rate / phút" style={{ maxWidth: 110 }}><input type="number" min={1} value={rate} onChange={e => setRate(e.target.value)} /></Field>
