@@ -1,7 +1,139 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportCurrentTable, mgPost } from '../api'
-import { Badge, Field, Flash, Pagination, TableExportButtons, paginateList } from '../components/UiKit'
+import { Badge, Field, Flash, Modal, Pagination, TableExportButtons, paginateList } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
+
+const MEDIA_URL_SPLIT_RE = /(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i
+
+function splitMediaUrls(raw) {
+  return String(raw || '')
+    .split(MEDIA_URL_SPLIT_RE)
+    .map(s => s.trim())
+    .filter(Boolean)
+}
+
+function classifyMediaUrl(url) {
+  const u = String(url || '').trim()
+  if (/^data:video\//i.test(u) || /\.(mp4|webm|ogg|mov)(?:[?#].*)?$/i.test(u)) return 'video'
+  if (/^data:application\/pdf/i.test(u) || /\.pdf(?:[?#].*)?$/i.test(u)) return 'pdf'
+  return 'image'
+}
+
+function buildCatalogSvgDataUrl(code = 'SP', sub = 'MiniGate') {
+  const safeCode = String(code || 'SP').slice(0, 16).replace(/[<>&"']/g, '')
+  const safeSub = String(sub || 'PIM').slice(0, 16).replace(/[<>&"']/g, '')
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 76">` +
+    `<rect width="120" height="76" rx="8" fill="#f1f5f9"/>` +
+    `<rect x="14" y="14" width="92" height="48" rx="6" fill="#0f766e" opacity="0.12" stroke="#0f766e"/>` +
+    `<text x="60" y="36" text-anchor="middle" font-family="Arial,sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">${safeCode}</text>` +
+    `<text x="60" y="52" text-anchor="middle" font-family="Arial,sans-serif" font-size="8.5" fill="#475569">${safeSub}</text>` +
+    `</svg>`
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+}
+
+function readCatMedia(kind, code) {
+  if (!code) return ''
+  try { return window.localStorage.getItem(`minigate_cat_media_${kind}_${code}`) || '' } catch { return '' }
+}
+
+function writeCatMedia(kind, code, val) {
+  if (!code) return
+  try {
+    if (val) window.localStorage.setItem(`minigate_cat_media_${kind}_${code}`, val)
+    else window.localStorage.removeItem(`minigate_cat_media_${kind}_${code}`)
+  } catch {}
+}
+
+function CatalogMediaPreview({ value, code, sub, compact = false }) {
+  const items = splitMediaUrls(value)
+  const fallback = buildCatalogSvgDataUrl(code, sub)
+  const list = items.length > 0 ? items : [fallback]
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+      {list.map((url, idx) => {
+        const kind = classifyMediaUrl(url)
+        if (kind === 'video') {
+          return (
+            <video
+              key={`${idx}-v`}
+              src={url}
+              controls
+              preload="metadata"
+              style={{ width: compact ? 130 : 220, maxHeight: compact ? 76 : 140, borderRadius: 6, border: '1px solid #cbd5e1', background: '#0f172a' }}
+            />
+          )
+        }
+        if (kind === 'pdf') {
+          return (
+            <a key={`${idx}-p`} href={url} target="_blank" rel="noopener noreferrer" className="btn xs ghost">
+              PDF #{idx + 1} ↗
+            </a>
+          )
+        }
+        return (
+          <img
+            key={`${idx}-i`}
+            src={url || fallback}
+            alt={code || 'Catalog'}
+            style={{ width: compact ? 48 : 80, height: compact ? 32 : 52, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1', display: 'block' }}
+            onError={(e) => {
+              if (e.currentTarget.src !== fallback) {
+                e.currentTarget.onerror = null
+                e.currentTarget.src = fallback
+              }
+            }}
+          />
+        )
+      })}
+    </div>
+  )
+}
+
+function CatalogMediaPicker({ value = '', onChange, code = 'SP', sub = 'MiniGate' }) {
+  const [urlInput, setUrlInput] = useState('')
+  const items = splitMediaUrls(value)
+  const append = (entry) => {
+    const parts = splitMediaUrls(entry)
+    if (!parts.length) return
+    const next = [...items]
+    parts.forEach(p => { if (!next.includes(p)) next.push(p) })
+    onChange?.(next.join('\n'))
+  }
+  return (
+    <div style={{ display: 'grid', gap: 8, marginTop: 10, padding: 10, borderRadius: 8, border: '1px solid var(--border)', background: '#f8fafc' }}>
+      <div style={{ fontSize: 12.5, fontWeight: 600 }}>Ảnh / Video / PDF đính kèm (URL hoặc Chọn tệp data: URI)</div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <input
+          type="text"
+          style={{ flex: 1, minWidth: 200 }}
+          value={urlInput}
+          onChange={e => setUrlInput(e.target.value)}
+          placeholder="Dán URL https://... hoặc data:image|video|pdf..."
+        />
+        <button type="button" className="btn ghost xs" onClick={() => { if (urlInput.trim()) { append(urlInput); setUrlInput('') } }}>
+          + Thêm URL
+        </button>
+        <input
+          type="file"
+          accept="image/*,video/*,application/pdf"
+          onChange={e => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            const reader = new FileReader()
+            reader.onload = () => append(String(reader.result || ''))
+            reader.readAsDataURL(f)
+          }}
+        />
+        {items.length > 0 && (
+          <button type="button" className="btn danger xs" onClick={() => onChange?.('')}>Xóa media</button>
+        )}
+      </div>
+      <CatalogMediaPreview value={value} code={code} sub={sub} />
+    </div>
+  )
+}
 
 export function MobileCatalogPage() {
   const [tab, setTab] = useState('spec') // spec | model | price | pid | sync
@@ -12,11 +144,12 @@ export function MobileCatalogPage() {
   const [pageSize, setPageSize] = useState(15)
   const [msg, setMsg] = useState(null)
 
-  const [modelF, setModelF] = useState({ ModelCode: '', ModelName: '', BrandCode: 'BR-VINACORE' })
-  const [specF, setSpecF] = useState({ SpecCode: '', SpecName: '', ModelCode: 'MDL-PDA-ZEBRA', DefaultUnitCode: 'CAI' })
+  const [modelF, setModelF] = useState({ ModelCode: '', ModelName: '', BrandCode: 'BR-VINACORE', MediaUrls: '' })
+  const [specF, setSpecF] = useState({ SpecCode: '', SpecName: '', ModelCode: 'MDL-PDA-ZEBRA', DefaultUnitCode: 'CAI', MediaUrls: '' })
   const [priceF, setPriceF] = useState({ SpecCode: 'SPEC-TC21-WIFI', UnitCode: 'CAI', BuyPrice: 11200000, SellPrice: 13900000 })
   const [pidF, setPidF] = useState({ ProductID: '', SpecCode: 'SPEC-TC21-WIFI', LOTNo: 'LOT-2603', Buyer: '' })
   const [deviceCode, setDeviceCode] = useState('PDA01')
+  const [mediaModal, setMediaModal] = useState(null) // { kind, code, sub, value }
 
   const loadTab = async (t = tab) => {
     setPage(1)
@@ -41,8 +174,10 @@ export function MobileCatalogPage() {
     e.preventDefault()
     if (!modelF.ModelCode.trim() || !modelF.ModelName.trim()) return
     try {
-      await mgPost('/MstModel/WA_Mst_Model_Create', { Mst_Model: { ...modelF, FlagActive: '1' } })
-      setModelF({ ModelCode: '', ModelName: '', BrandCode: 'BR-VINACORE' })
+      const { MediaUrls, ...rest } = modelF
+      await mgPost('/MstModel/WA_Mst_Model_Create', { Mst_Model: { ...rest, FlagActive: '1' } })
+      if (MediaUrls) writeCatMedia('model', modelF.ModelCode.trim(), MediaUrls)
+      setModelF({ ModelCode: '', ModelName: '', BrandCode: 'BR-VINACORE', MediaUrls: '' })
       setMsg({ ok: true, text: 'Đã thêm Model sản phẩm mới.' })
       loadTab('model')
     } catch (ex) { setMsg({ ok: false, text: ex.message }) }
@@ -52,8 +187,11 @@ export function MobileCatalogPage() {
     e.preventDefault()
     if (!specF.SpecCode.trim() || !specF.SpecName.trim()) return
     try {
-      await mgPost('/MstSpec/WA_Mst_Spec_Add', { Mst_Spec: { ...specF, StandardUnitCode: specF.DefaultUnitCode, FlagActive: '1' } })
-      setSpecF({ SpecCode: '', SpecName: '', ModelCode: 'MDL-PDA-ZEBRA', DefaultUnitCode: 'CAI' })
+      const { MediaUrls, ...rest } = specF
+      const shortUrl = splitMediaUrls(MediaUrls).find(u => !u.startsWith('data:') && u.length <= 240) || ''
+      await mgPost('/MstSpec/WA_Mst_Spec_Add', { Mst_Spec: { ...rest, CustomField1: shortUrl, StandardUnitCode: specF.DefaultUnitCode, FlagActive: '1' } })
+      if (MediaUrls) writeCatMedia('spec', specF.SpecCode.trim(), MediaUrls)
+      setSpecF({ SpecCode: '', SpecName: '', ModelCode: 'MDL-PDA-ZEBRA', DefaultUnitCode: 'CAI', MediaUrls: '' })
       setMsg({ ok: true, text: 'Đã thêm Đặc tả hàng hóa.' })
       loadTab('spec')
     } catch (ex) { setMsg({ ok: false, text: ex.message }) }
@@ -144,6 +282,7 @@ export function MobileCatalogPage() {
             <Field label="Mã Thương hiệu"><input value={modelF.BrandCode} onChange={e => setModelF({ ...modelF, BrandCode: e.target.value })} /></Field>
             <button type="submit" className="btn" style={{ flex: 'none' }}>+ Thêm Model</button>
           </div>
+          <CatalogMediaPicker value={modelF.MediaUrls} code={modelF.ModelCode || 'MODEL'} sub={modelF.BrandCode} onChange={v => setModelF({ ...modelF, MediaUrls: v })} />
         </form>
       )}
 
@@ -156,6 +295,7 @@ export function MobileCatalogPage() {
             <Field label="ĐVT"><input value={specF.DefaultUnitCode} onChange={e => setSpecF({ ...specF, DefaultUnitCode: e.target.value })} /></Field>
             <button type="submit" className="btn" style={{ flex: 'none' }}>+ Thêm Spec</button>
           </div>
+          <CatalogMediaPicker value={specF.MediaUrls} code={specF.SpecCode || 'SPEC'} sub={specF.ModelCode} onChange={v => setSpecF({ ...specF, MediaUrls: v })} />
         </form>
       )}
 
@@ -207,29 +347,43 @@ export function MobileCatalogPage() {
         <div className="table-wrap">
           <table>
             <thead>
-              {tab === 'model' && <tr><th>ModelCode</th><th>Tên Model</th><th>Brand</th><th>Trạng thái</th><th className="right">Thao tác</th></tr>}
-              {tab === 'spec' && <tr><th>SpecCode</th><th>Tên Đặc tả</th><th>Model</th><th>Màu / ĐVT</th><th>Trạng thái</th><th className="right">Thao tác</th></tr>}
+              {tab === 'model' && <tr><th>Ảnh / Media</th><th>ModelCode</th><th>Tên Model</th><th>Brand</th><th>Trạng thái</th><th className="right">Thao tác</th></tr>}
+              {tab === 'spec' && <tr><th>Ảnh / Media</th><th>SpecCode</th><th>Tên Đặc tả</th><th>Model</th><th>Màu / ĐVT</th><th>Trạng thái</th><th className="right">Thao tác</th></tr>}
               {tab === 'price' && <tr><th>SpecCode</th><th>ĐVT</th><th className="right">Giá nhập</th><th className="right">Giá bán</th><th>VAT</th><th>Hiệu lực</th></tr>}
               {tab === 'pid' && <tr><th>ProductID</th><th>SpecCode</th><th>Số LOT</th><th>Khách hàng</th><th>Trạng thái</th><th className="right">Thao tác</th></tr>}
               {tab === 'sync' && <tr><th>Device</th><th>Cursor</th><th>Models</th><th>Specs</th><th>Prices</th><th>PIDs</th><th>Checksum</th><th>Thời gian UTC</th></tr>}
             </thead>
             <tbody>
               {slice.map((r, i) => {
-                if (tab === 'model') return (
+                if (tab === 'model') {
+                  const mediaVal = readCatMedia('model', r.ModelCode)
+                  return (
                   <tr key={i}>
+                    <td><CatalogMediaPreview value={mediaVal} code={r.ModelCode} sub={r.BrandCode} compact /></td>
                     <td><code>{r.ModelCode}</code></td><td style={{ fontWeight: 600 }}>{r.ModelName}</td><td>{r.BrandCode}</td>
                     <td><Badge text={r.FlagActive === '1' ? 'ACTIVE' : 'OFF'} /></td>
-                    <td className="right"><button type="button" className="btn xs danger" onClick={async () => { await mgPost('/MstModel/WA_Mst_Model_Delete', { modelCode: r.ModelCode }); loadTab('model') }}>Xóa</button></td>
+                    <td className="right">
+                      <button type="button" className="btn xs ghost" style={{ marginRight: 4 }} onClick={() => setMediaModal({ kind: 'model', code: r.ModelCode, sub: r.BrandCode, value: mediaVal })}>Media</button>
+                      <button type="button" className="btn xs danger" onClick={async () => { await mgPost('/MstModel/WA_Mst_Model_Delete', { modelCode: r.ModelCode }); loadTab('model') }}>Xóa</button>
+                    </td>
                   </tr>
-                )
-                if (tab === 'spec') return (
+                  )
+                }
+                if (tab === 'spec') {
+                  const mediaVal = [r.CustomField1, readCatMedia('spec', r.SpecCode)].filter(Boolean).join('\n')
+                  return (
                   <tr key={i}>
+                    <td><CatalogMediaPreview value={mediaVal} code={r.SpecCode} sub={r.ModelCode} compact /></td>
                     <td><code>{r.SpecCode}</code></td><td style={{ fontWeight: 600 }}>{r.SpecName}<div className="muted" style={{ fontSize: 11.5 }}>{r.SpecDesc}</div></td>
                     <td>{r.ModelCode}</td><td>{r.Color || '—'} / {r.DefaultUnitCode}</td>
                     <td><Badge text={r.FlagActive === '1' ? 'ACTIVE' : 'OFF'} /></td>
-                    <td className="right"><button type="button" className="btn xs danger" onClick={async () => { await mgPost('/MstSpec/WA_Mst_Spec_Del', { specCode: r.SpecCode }); loadTab('spec') }}>Xóa</button></td>
+                    <td className="right">
+                      <button type="button" className="btn xs ghost" style={{ marginRight: 4 }} onClick={() => setMediaModal({ kind: 'spec', code: r.SpecCode, sub: r.ModelCode, value: mediaVal })}>Media</button>
+                      <button type="button" className="btn xs danger" onClick={async () => { await mgPost('/MstSpec/WA_Mst_Spec_Del', { specCode: r.SpecCode }); loadTab('spec') }}>Xóa</button>
+                    </td>
                   </tr>
-                )
+                  )
+                }
                 if (tab === 'price') return (
                   <tr key={i}>
                     <td><code>{r.SpecCode}</code></td><td>{r.UnitCode}</td>
@@ -262,6 +416,29 @@ export function MobileCatalogPage() {
           <Pagination page={safePage} total={total} pageSize={pageSize} onPage={setPage} onPageSize={(sz) => { setPageSize(sz); setPage(1) }} />
         </div>
       </div>
+      {mediaModal && (
+        <Modal
+          title={`Media sản phẩm (${mediaModal.code})`}
+          onClose={() => setMediaModal(null)}
+          footer={
+            <>
+              <button type="button" className="btn ghost sm" onClick={() => setMediaModal(null)}>Đóng</button>
+              <button type="button" className="btn sm" onClick={() => {
+                writeCatMedia(mediaModal.kind, mediaModal.code, mediaModal.value)
+                setMsg({ ok: true, text: `Đã cập nhật media cho ${mediaModal.code}.` })
+                setMediaModal(null)
+              }}>Lưu Media</button>
+            </>
+          }
+        >
+          <CatalogMediaPicker
+            value={mediaModal.value}
+            code={mediaModal.code}
+            sub={mediaModal.sub}
+            onChange={v => setMediaModal(prev => prev ? ({ ...prev, value: v }) : null)}
+          />
+        </Modal>
+      )}
     </>
   )
 }

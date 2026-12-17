@@ -156,6 +156,10 @@ export function DashboardPage() {
       countLabel: 'ms P95',
       status: (bi.totals?.serverErrors ?? 0) > 0 ? 'warn' : 'ok',
       to: '/bi?tab=routes',
+      passLabel: 'Ổn định → Đối soát Quota',
+      passRoute: '/bi?tab=quotas',
+      failLabel: 'Lỗi 5xx/Ngắt mạch → Logs',
+      failRoute: '/logs',
     },
     {
       id: 'b5',
@@ -169,6 +173,10 @@ export function DashboardPage() {
       pendingCount: dlqCount,
       status: dlqCount > 0 ? 'danger' : 'ok',
       to: '/gateway/policies?tab=dlq',
+      passLabel: 'Webhook OK → Đối soát Cước',
+      passRoute: '/bi?tab=quotas',
+      failLabel: 'Lỗi DLQ → Hàng đợi DLQ',
+      failRoute: '/gateway/policies?tab=dlq',
     },
     {
       id: 'b6',
@@ -203,7 +211,10 @@ export function DashboardPage() {
         subtitle="Từ Đăng ký KYC & Gói cước → Cấp API Key & Scope → Định tuyến /gw → Telemetry P95 → Webhook DLQ → Quota Overage → Báo cáo SLA."
         steps={workflowSteps}
         activeStepId={dlqCount > 0 ? 'b5' : 'b4'}
-        onSelectStep={(step) => step?.to && navigate(step.to)}
+        onSelectStep={(step) => {
+          const target = step?.route || step?.to
+          if (target) navigate(target)
+        }}
       />
 
       <div className="card" style={{ marginBottom: 18 }}>
