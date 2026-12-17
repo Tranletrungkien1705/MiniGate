@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 RptSvSysAccessController.cs (2 POST actions) — Phân quyền Truy cập Nhóm ReportServer (RptSv_Sys_Access).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/RptSvSysAccessController.cs &amp; RptSv.System.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class RptSvSysAccessController : MgApiControllerBase
 {
     private const string CtrlName = "RptSvSysAccess";
@@ -43,7 +45,7 @@ public class RptSvSysAccessController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.GroupCode).ThenBy(x => x.ObjectCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.GroupCode).ThenBy(x => x.ObjectCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             if (list.Count > 0)
             {

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MstCountryController.cs (4 POST actions) — Danh mục Quốc gia (Mst_Country).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstCountryController.cs &amp; Master.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstCountryController : MgApiControllerBase
 {
     private const string CtrlName = "MstCountry";
@@ -34,7 +36,7 @@ public class MstCountryController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.CountryCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.CountryCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Mst_Country
             {

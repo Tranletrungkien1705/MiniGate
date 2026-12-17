@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 InventoryController.cs — 42/42 action POST kiểm kho / nhập xuất / điều chuyển / báo cáo tồn kho qua MobileGate.
 /// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Biz.Web\Controllers\InventoryController.cs (6.865 dòng).
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiControllerBase(db, cfg)
 {
     private const string CtrlName = "InventoryController";
@@ -54,7 +56,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var inNos = list.Select(x => x.IF_InvInNo).ToList();
 
             var rt = new MgRT_InvF_InventoryIn
@@ -465,7 +467,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
             }
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.InvCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.InvCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new
             {
                 c_K_DT_Sys = BuildSysInfo(tid),
@@ -795,7 +797,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var outNos = list.Select(x => x.IF_InvOutNo).ToList();
 
             var rt = new MgRT_InvF_InventoryOut
@@ -1020,7 +1022,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
             }
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.ProductCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.ProductCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new
             {
                 c_K_DT_Sys = BuildSysInfo(tid),
@@ -1054,7 +1056,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
             }
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.CustomerCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.CustomerCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new
             {
                 c_K_DT_Sys = BuildSysInfo(tid),
@@ -1127,7 +1129,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var nosList = list.Select(x => x.IF_InvAudNo).ToList();
 
             var rt = new MgRT_InvF_InvAudit
@@ -1428,7 +1430,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var moNos = list.Select(x => x.IF_MONo).ToList();
 
             var rt = new MgRT_InvF_MoveOrd
@@ -1887,7 +1889,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
             if (!string.IsNullOrWhiteSpace(apprFrom)) q = q.Where(x => string.Compare(x.ApprDTimeUTC, apprFrom.Trim()) >= 0);
             if (!string.IsNullOrWhiteSpace(apprTo)) q = q.Where(x => string.Compare(x.ApprDTimeUTC, apprTo.Trim() + " 23:59:59") <= 0);
 
-            var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
             var data = new Dictionary<string, object?> { ["c_K_DT_Sys"] = BuildSysInfo(tid), [listPropName] = list };
             return PascalJson(BuildOkEntry(data));
         }

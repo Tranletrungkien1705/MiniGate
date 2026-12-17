@@ -540,11 +540,13 @@ export function GatewayPolicyWebhooksPage() {
             <div className="row" style={{ marginBottom: 10 }}>
               <Field label="API Client">
                 <select value={scopeModal.clientId} onChange={e => setScopeModal({ ...scopeModal, clientId: Number(e.target.value) })}>
+                  {clients.length === 0 && <option value="">— Chưa có API Client —</option>}
                   {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </Field>
               <Field label="Route Prefix">
                 <select value={scopeModal.routePrefix} onChange={e => setScopeModal({ ...scopeModal, routePrefix: e.target.value })}>
+                  {routes.length === 0 && <option value="">— Chưa có Route Prefix —</option>}
                   {routes.map(r => <option key={r.id} value={r.prefix}>/gw/{r.prefix} — {r.name}</option>)}
                 </select>
               </Field>

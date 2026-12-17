@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 RptSvRptInvoiceSummary01Controller.cs (2 POST actions) — Lưu &amp; Tra cứu Tổng hợp sử dụng hóa đơn ReportServer.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/RptSvRptInvoiceSummary01Controller.cs &amp; ReportServer.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class RptSvRptInvoiceSummary01Controller : MgApiControllerBase
 {
     private const string CtrlName = "RptSvRptInvoiceSummary01";
@@ -119,7 +121,7 @@ public class RptSvRptInvoiceSummary01Controller : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.Month).ThenBy(x => x.MST).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.Month).ThenBy(x => x.MST).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_RptSv_Rpt_InvoiceSummary_01
             {

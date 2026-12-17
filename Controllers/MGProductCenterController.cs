@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -11,6 +12,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MGProductCenterController.cs (2 POST actions) — Tra cứu Hàng hóa &amp; Khách hàng cho MobileGate ProductCenter.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MGProductCenterController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MGProductCenterController : MgApiControllerBase
 {
     private const string CtrlName = "MGProductCenter";
@@ -44,7 +46,7 @@ public class MGProductCenterController : MgApiControllerBase
             }
 
             var (start, count) = ParsePaging(rq);
-            var list = await q.OrderBy(x => x.ProductCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.ProductCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(list));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(Mst_Product_Get), tid)); }
@@ -78,7 +80,7 @@ public class MGProductCenterController : MgApiControllerBase
             }
 
             var (start, count) = ParsePaging(rq);
-            var list = await q.OrderBy(x => x.CustomerCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.CustomerCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(list));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Mst_Customer_Get), tid)); }

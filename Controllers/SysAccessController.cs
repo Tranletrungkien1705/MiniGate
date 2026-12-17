@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 SysAccessController.cs (2 POST actions) — Phân quyền Truy cập Nhóm (Sys_Access).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SysAccessController.cs &amp; System.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class SysAccessController : MgApiControllerBase
 {
     private const string CtrlName = "SysAccess";
@@ -46,7 +48,7 @@ public class SysAccessController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.GroupCode).ThenBy(x => x.ObjectCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.GroupCode).ThenBy(x => x.ObjectCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             if (list.Count > 0)
             {

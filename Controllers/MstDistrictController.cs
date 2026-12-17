@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MstDistrictController.cs (8 POST actions: Core + RptSv) — Danh mục Quận/Huyện (Mst_District).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstDistrictController.cs &amp; Master.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstDistrictController : MgApiControllerBase
 {
     private const string CtrlName = "MstDistrict";
@@ -72,7 +74,7 @@ public class MstDistrictController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.ProvinceCode).ThenBy(x => x.DistrictCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.ProvinceCode).ThenBy(x => x.DistrictCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Mst_District
             {

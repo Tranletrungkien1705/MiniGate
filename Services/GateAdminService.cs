@@ -266,7 +266,7 @@ public class GateAdminService(AppDbContext db, IHttpClientFactory? httpFactory =
             var st = status.Trim().ToUpperInvariant();
             q = q.Where(d => d.Status == st);
         }
-        return await q.OrderByDescending(d => d.CreatedAt).ThenByDescending(d => d.Id).Take(Math.Clamp(take, 1, 500)).ToListAsync();
+        return await q.OrderByDescending(d => d.CreatedAt).ThenByDescending(d => d.Id).Take(Math.Clamp(take, 1, 500)).AsNoTracking().ToListAsync();
     }
 
     public async Task<List<GwWebhookDelivery>> DispatchWebhookEventAsync(string eventType, string payloadJson)

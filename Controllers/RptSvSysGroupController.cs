@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 RptSvSysGroupController.cs (4 POST actions) — Danh mục Nhóm người dùng ReportServer (RptSv_Sys_Group).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/RptSvSysGroupController.cs &amp; RptSv.System.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class RptSvSysGroupController : MgApiControllerBase
 {
     private const string CtrlName = "RptSvSysGroup";
@@ -42,7 +44,7 @@ public class RptSvSysGroupController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.GroupCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.GroupCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             var usersInGroup = new List<RptSvSysUserInGroup>();
             if (!string.IsNullOrWhiteSpace(rq.Rt_Cols_RptSv_Sys_UserInGroup))

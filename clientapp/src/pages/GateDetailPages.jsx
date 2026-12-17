@@ -294,6 +294,7 @@ export function GateClientDetailPage() {
             <div className="row">
               <Field label="Tuyến Gateway">
                 <select value={newScope.routePrefix} onChange={e => setNewScope(s => ({ ...s, routePrefix: e.target.value }))}>
+                  {routes.length === 0 && <option value="">— Chưa có tuyến Route —</option>}
                   {routes.map(r => <option key={r.id} value={r.prefix}>/gw/{r.prefix} — {r.name}</option>)}
                 </select>
               </Field>

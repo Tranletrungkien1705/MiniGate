@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 100% ApprovalsController.cs (10 POST actions) — Quy trình Trình ký, Phê duyệt & Từ chối, Mẫu trình ký & Danh mục duyệt.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/ApprovalsController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class ApprovalsController : MgApiControllerBase
 {
     private const string CtrlName = "Approvals";
@@ -97,7 +99,7 @@ public class ApprovalsController : MgApiControllerBase
             var ordered = string.Equals(strOrderBy, "ASC", StringComparison.OrdinalIgnoreCase)
                 ? q.OrderBy(x => x.Id)
                 : q.OrderByDescending(x => x.Id);
-            var list = await ordered.Skip(start).Take(count).ToListAsync();
+            var list = await ordered.Skip(start).Take(count).AsNoTracking().ToListAsync();
             var codes = list.Select(x => x.ApprvCodeSys).ToList();
 
             var dfs = await Db.ApprvApprovalDynamicFields.AsNoTracking().Where(x => codes.Contains(x.ApprvCodeSys)).ToListAsync();

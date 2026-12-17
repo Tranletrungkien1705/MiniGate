@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 100% InBrandAppController.cs (10 POST actions) — Ứng dụng EndUser: Sinh mã đơn hàng, Đặt hàng EndUser, Tính KM, Khách hàng &amp; Cập nhật PIN bảo hành.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/InBrandAppController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class InBrandAppController : MgApiControllerBase
 {
     private const string CtrlName = "InBrandApp";
@@ -189,7 +191,7 @@ public class InBrandAppController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var keys = list.Select(x => x.OrderSOEUNoSys).ToList();
             var sos = keys.Count > 0 ? await Db.OrdOrderSOs.AsNoTracking().Where(x => keys.Contains(x.OrderSONoSys)).ToListAsync() : new();
             var dtls = keys.Count > 0 ? await Db.OrdOrderSODtls.AsNoTracking().Where(x => keys.Contains(x.OrderSONoSys)).ToListAsync() : new();

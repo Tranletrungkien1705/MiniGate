@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -10,6 +11,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 OS_MstSvTVAN_MstSv_Sys_UserController.cs (1 POST action) — Đăng nhập MasterServer OutSide TVAN.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/OS_MstSvTVAN_MstSv_Sys_UserController.cs &amp; OS_MstServerTVAN20.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class OS_MstSvTVAN_MstSv_Sys_UserController : MgApiControllerBase
 {
     private const string CtrlName = "OS_MstSvTVAN_MstSv_Sys_User";
@@ -18,6 +20,7 @@ public class OS_MstSvTVAN_MstSv_Sys_UserController : MgApiControllerBase
 
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<IActionResult> WA_OS_MstSvTVAN_MstSv_Sys_User_Login(MgRQ_OS_MstSvTVAN_MstSv_Sys_User? objRQ_OS_MstSvTVAN_MstSv_Sys_User)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_OS_MstSvTVAN_MstSv_Sys_User);

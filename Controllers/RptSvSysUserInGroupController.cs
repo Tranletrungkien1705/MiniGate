@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 RptSvSysUserInGroupController.cs (1 POST action) — Thành viên Nhóm người dùng ReportServer (RptSv_Sys_UserInGroup).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/RptSvSysUserInGroupController.cs &amp; RptSv.System.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class RptSvSysUserInGroupController : MgApiControllerBase
 {
     private const string CtrlName = "RptSvSysUserInGroup";

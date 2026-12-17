@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -10,6 +11,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 100% RptSvSysUserController.cs (8 POST actions) — Quản lý Tài khoản ReportServer, Đăng nhập, Đổi mật khẩu & Tổng hợp báo cáo.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/RptSvSysUserController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class RptSvSysUserController : MgApiControllerBase
 {
     private const string CtrlName = "RptSvSysUser";
@@ -46,6 +48,7 @@ public class RptSvSysUserController : MgApiControllerBase
     // 1. WA_RptSv_Sys_User_Login
     // ========================================================================
     [HttpPost]
+    [AllowAnonymous]
     public async Task<IActionResult> WA_RptSv_Sys_User_Login(MgRQ_RptSv_Sys_User? objRQ_RptSv_Sys_User)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_RptSv_Sys_User);

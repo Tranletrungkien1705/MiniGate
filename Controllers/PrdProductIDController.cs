@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -8,6 +9,7 @@ namespace MiniGate.Controllers;
 /// <summary>
 /// Port 1:1 PrdProductIDController &amp; OS_PrdCenter_PrdProductIDController — Quản lý Định danh Sản phẩm / Serial (Prd_ProductID).
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class PrdProductIDController : MgApiControllerBase
 {
     private const string CtrlName = "PrdProductID";
@@ -35,7 +37,7 @@ public class PrdProductIDController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Prd_ProductID
             {

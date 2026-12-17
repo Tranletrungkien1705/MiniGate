@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MstVATRateController.cs (2 POST actions: Core + RptSv) — Danh mục Thuế suất GTGT (Mst_VATRate).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstVATRateController.cs &amp; Master.cs &amp; ReportServer.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstVATRateController : MgApiControllerBase
 {
     private const string CtrlName = "MstVATRate";
@@ -48,7 +50,7 @@ public class MstVATRateController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.VATRate).ThenBy(x => x.VATRateCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.VATRate).ThenBy(x => x.VATRateCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Mst_VATRate
             {

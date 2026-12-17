@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MstBrandController.cs (4 POST actions) — Danh mục Thương hiệu (Mst_Brand).
 /// Nguồn canonical: MG.MobileGate.Biz.WebDev/Controllers/MstBrandController.cs &amp; ProductCenter.MasterData.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstBrandController : MgApiControllerBase
 {
     private const string CtrlName = "MstBrand";
@@ -40,7 +42,7 @@ public class MstBrandController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.BrandCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.BrandCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Mst_Brand
             {

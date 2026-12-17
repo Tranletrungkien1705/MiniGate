@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -10,6 +11,7 @@ namespace MiniGate.Controllers;
 /// API Core Cổng xác thực &amp; Danh sách đen (20 POST actions) — Tài khoản Inos SSO, Token, Đăng ký/Kích hoạt Mobile, Hồ sơ, Firebase &amp; Blacklist.
 /// Route chuẩn: <c>/api/v1/gateway/core/{Action}</c>.
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 [Route("api/v1/gateway/core/[action]")]
 public class GatewayCoreController : MgApiControllerBase
 {
@@ -72,6 +74,7 @@ public class GatewayCoreController : MgApiControllerBase
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<IActionResult> Inos_RequestToken(MgRQ_Inos_Sys_User? objRQ_Inos_Sys_User)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_Inos_Sys_User);
@@ -114,6 +117,7 @@ public class GatewayCoreController : MgApiControllerBase
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<IActionResult> Inos_InitToken(MgRQ_Inos_Sys_User? objRQ_Inos_Sys_User)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_Inos_Sys_User);
@@ -207,6 +211,7 @@ public class GatewayCoreController : MgApiControllerBase
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<IActionResult> Inos_RegisterMobile(MgRQ_InosCreateUserModel? objRQ_InosCreateUserModel)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_InosCreateUserModel);
@@ -260,6 +265,7 @@ public class GatewayCoreController : MgApiControllerBase
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<IActionResult> Inos_ActivateMobile(MgRQ_InosUser? objRQ_InosUser)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_InosUser);
@@ -289,6 +295,7 @@ public class GatewayCoreController : MgApiControllerBase
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<IActionResult> Inos_SendForgotPasswordEmail(MgRQ_InosUser? objRQ_InosUser)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_InosUser);
@@ -310,6 +317,7 @@ public class GatewayCoreController : MgApiControllerBase
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<IActionResult> Inos_SendForgotPassword(MgRQ_InosUser? objRQ_InosUser)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_InosUser);
@@ -331,6 +339,7 @@ public class GatewayCoreController : MgApiControllerBase
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<IActionResult> Inos_ResetPassword(MgRQ_InosUser? objRQ_InosUser)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_InosUser);
@@ -440,8 +449,8 @@ public class GatewayCoreController : MgApiControllerBase
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, actionName, tid)); }
     }
 
-    [HttpPost] public Task<IActionResult> Inos_RequestTokenExternal(MgRQ_ExternalLoginResult? rq) => RequestExternalAsync(rq, nameof(Inos_RequestTokenExternal));
-    [HttpPost] public Task<IActionResult> Inos_RequestTokenExternalByUserCode(MgRQ_ExternalLoginResult? rq) => RequestExternalAsync(rq, nameof(Inos_RequestTokenExternalByUserCode));
+    [HttpPost, AllowAnonymous] public Task<IActionResult> Inos_RequestTokenExternal(MgRQ_ExternalLoginResult? rq) => RequestExternalAsync(rq, nameof(Inos_RequestTokenExternal));
+    [HttpPost, AllowAnonymous] public Task<IActionResult> Inos_RequestTokenExternalByUserCode(MgRQ_ExternalLoginResult? rq) => RequestExternalAsync(rq, nameof(Inos_RequestTokenExternalByUserCode));
 
     private async Task<IActionResult> RequestExternalAsync(MgRQ_ExternalLoginResult? bound, string actionName)
     {

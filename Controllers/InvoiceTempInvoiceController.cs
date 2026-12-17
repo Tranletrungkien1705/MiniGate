@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 100% InvoiceTempInvoiceController.cs (6 POST actions) — Mẫu hóa đơn điện tử (Get, Save, UpdQtyInvoiceNo, Issued, InActive, Cancel).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/InvoiceTempInvoiceController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class InvoiceTempInvoiceController : MgApiControllerBase
 {
     private const string CtrlName = "InvoiceTempInvoice";
@@ -42,7 +44,7 @@ public class InvoiceTempInvoiceController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var codes = list.Select(x => x.TInvoiceCode).ToList();
             var cfs = codes.Count > 0 ? await Db.InvoiceTempCustomFields.AsNoTracking().Where(x => codes.Contains(x.TInvoiceCode)).ToListAsync() : new();
 

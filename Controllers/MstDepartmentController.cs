@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MstDepartmentController.cs (4 POST actions) — Danh mục Phòng ban / Bộ phận (Mst_Department).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstDepartmentController.cs &amp; Master.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstDepartmentController : MgApiControllerBase
 {
     private const string CtrlName = "MstDepartment";
@@ -39,7 +41,7 @@ public class MstDepartmentController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.DepartmentBUCode).ThenBy(x => x.DepartmentCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.DepartmentBUCode).ThenBy(x => x.DepartmentCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Mst_Department
             {

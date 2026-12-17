@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MstNNTController.cs (16 POST actions: Core + RptSv) — Doanh nghiệp / Người nộp thuế (Mst_NNT).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstNNTController.cs &amp; Master.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstNNTController : MgApiControllerBase
 {
     private const string CtrlName = "MstNNT";
@@ -52,7 +54,7 @@ public class MstNNTController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var rows = await q.OrderBy(x => x.MSTBUCode).ThenBy(x => x.MST).Skip(start).Take(count).ToListAsync();
+            var rows = await q.OrderBy(x => x.MSTBUCode).ThenBy(x => x.MST).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             var provMap = await Db.MstProvinces.AsNoTracking().ToDictionaryAsync(p => p.ProvinceCode, p => p.ProvinceName);
             var distMap = await Db.MstDistricts.AsNoTracking().ToDictionaryAsync(d => d.DistrictCode, d => d.DistrictName);

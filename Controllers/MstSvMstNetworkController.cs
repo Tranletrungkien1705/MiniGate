@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MstSvMstNetworkController.cs (2 POST actions) — Tra cứu &amp; Khởi tạo Network theo MST (MstSv_Mst_Network &amp; MQ_Mst_Network).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstSvMstNetworkController.cs &amp; MasterServer.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstSvMstNetworkController : MgApiControllerBase
 {
     private const string CtrlName = "MstSvMstNetwork";

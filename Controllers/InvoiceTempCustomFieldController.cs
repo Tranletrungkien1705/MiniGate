@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 InvoiceTempCustomFieldController.cs (4 POST actions) — Trường tùy biến theo Mẫu hóa đơn.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/InvoiceTempCustomFieldController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class InvoiceTempCustomFieldController : MgApiControllerBase
 {
     private const string CtrlName = "InvoiceTempCustomField";
@@ -36,7 +38,7 @@ public class InvoiceTempCustomFieldController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.TInvoiceCode).ThenBy(x => x.DBFieldName).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.TInvoiceCode).ThenBy(x => x.DBFieldName).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Invoice_TempCustomField
             {

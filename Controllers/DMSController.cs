@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 100% DMSController.cs (34 POST actions) — Khuyến mại, Giá, Voucher, Đơn hàng DL/SO/SR, Thanh toán.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/DMSController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class DMSController : MgApiControllerBase
 {
     private const string CtrlName = "DMS";
@@ -45,7 +47,7 @@ public class DMSController : MgApiControllerBase
                 var kw = $"%{rq.prmKeyword.Trim()}%";
                 q = q.Where(x => EF.Functions.Like(x.PRMCode, kw) || EF.Functions.Like(x.PRMName, kw));
             }
-            var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
             var codes = list.Select(x => x.PRMCodeSys).ToList();
             var mains = await Db.PrmPromotionMains.AsNoTracking().Where(x => codes.Contains(x.PRMCodeSys)).ToListAsync();
             var prms = await Db.PrmPromotionPrms.AsNoTracking().Where(x => codes.Contains(x.PRMCodeSys)).ToListAsync();
@@ -204,7 +206,7 @@ public class DMSController : MgApiControllerBase
                 var kw = $"%{rq.customerKeyword.Trim()}%";
                 q = q.Where(x => EF.Functions.Like(x.CustomerCode, kw) || EF.Functions.Like(x.CustomerName, kw));
             }
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_Customer = await q.OrderBy(x => x.CustomerCode).ToListAsync() }));
+            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_Customer = await q.OrderBy(x => x.CustomerCode).AsNoTracking().ToListAsync() }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Mst_Customer_Get), tid)); }
     }
@@ -238,7 +240,7 @@ public class DMSController : MgApiControllerBase
             }
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.ProductCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.ProductCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new
             {
                 c_K_DT_Sys = BuildSysInfo(tid),
@@ -304,7 +306,7 @@ public class DMSController : MgApiControllerBase
                 var kw = $"%{rq.brandKeyword.Trim()}%";
                 q = q.Where(x => EF.Functions.Like(x.BrandCode, kw) || EF.Functions.Like(x.BrandName, kw));
             }
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_Brand = await q.OrderBy(x => x.BrandCode).ToListAsync() }));
+            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_Brand = await q.OrderBy(x => x.BrandCode).AsNoTracking().ToListAsync() }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Mst_Brand_Get), tid)); }
     }
@@ -570,7 +572,7 @@ public class DMSController : MgApiControllerBase
             if (!string.IsNullOrWhiteSpace(rq.toDate)) q = q.Where(x => string.Compare(x.CreateDTimeUTC, rq.toDate.Trim() + " 23:59:59") <= 0);
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var nos = list.Select(x => x.OrderDLNoSys).ToList();
             var dtls = await Db.OrdOrderDLDtls.AsNoTracking().Where(d => nos.Contains(d.OrderDLNoSys)).ToListAsync();
             var ordPrms = await Db.OrdOrderDLOrdPrms.AsNoTracking().Where(p => nos.Contains(p.OrderDLNoSys)).ToListAsync();
@@ -610,7 +612,7 @@ public class DMSController : MgApiControllerBase
             if (!string.IsNullOrWhiteSpace(rq.toDate)) q = q.Where(x => string.Compare(x.CreateDTimeUTC, rq.toDate.Trim() + " 23:59:59") <= 0);
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var nos = list.Select(x => x.OrderSONoSys).ToList();
             var dtls = await Db.OrdOrderSODtls.AsNoTracking().Where(d => nos.Contains(d.OrderSONoSys)).ToListAsync();
             return PascalJson(BuildOkEntry(new
@@ -644,7 +646,7 @@ public class DMSController : MgApiControllerBase
             if (!string.IsNullOrWhiteSpace(rq.toDate)) q = q.Where(x => string.Compare(x.CreateDTimeUTC, rq.toDate.Trim() + " 23:59:59") <= 0);
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var nos = list.Select(x => x.OrderSRNoSys).ToList();
             var dtls = await Db.OrdOrderSRDtls.AsNoTracking().Where(d => nos.Contains(d.OrderSRNoSys)).ToListAsync();
             return PascalJson(BuildOkEntry(new
@@ -826,7 +828,7 @@ public class DMSController : MgApiControllerBase
                 var kw = $"%{rq.prdPriceName.Trim()}%";
                 q = q.Where(x => EF.Functions.Like(x.PrdPriceName, kw));
             }
-            var list = await q.OrderBy(x => x.PrdPriceCode).ToListAsync();
+            var list = await q.OrderBy(x => x.PrdPriceCode).AsNoTracking().ToListAsync();
             var codes = list.Select(x => x.PrdPriceCode).ToList();
             var dtlQ = Db.MstPrdPriceDtls.AsNoTracking().Where(d => codes.Contains(d.PrdPriceCode));
             if (!string.IsNullOrWhiteSpace(rq.productCode)) dtlQ = dtlQ.Where(d => d.ProductCode == rq.productCode.Trim());
@@ -895,7 +897,7 @@ public class DMSController : MgApiControllerBase
                 var ids = SplitStatusList(rq.lstVoucherID);
                 if (ids.Count > 0) q = q.Where(x => ids.Contains(x.VoucherID));
             }
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_IssueVoucherDtl = await q.OrderBy(x => x.VoucherID).ToListAsync() }));
+            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_IssueVoucherDtl = await q.OrderBy(x => x.VoucherID).AsNoTracking().ToListAsync() }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Mst_IssueVoucherDtl_Get), tid)); }
     }
@@ -1101,7 +1103,7 @@ public class DMSController : MgApiControllerBase
                 if (!string.IsNullOrWhiteSpace(rq.Customer_Sales.CustomerCodeSys)) q = q.Where(x => x.CustomerCodeSys == rq.Customer_Sales.CustomerCodeSys.Trim());
                 if (!string.IsNullOrWhiteSpace(rq.Customer_Sales.Month)) q = q.Where(x => x.Month == rq.Customer_Sales.Month.Trim());
             }
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Customer_Sales = await q.OrderByDescending(x => x.Month).ToListAsync() }));
+            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Customer_Sales = await q.OrderByDescending(x => x.Month).AsNoTracking().ToListAsync() }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Customer_Sales_Get), tid)); }
     }

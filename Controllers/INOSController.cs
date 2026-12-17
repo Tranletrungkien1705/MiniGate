@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 INOSController.cs (6 POST actions) — Giải pháp Inos, Hồ sơ user hiện tại, Thông báo &amp; Phân quyền.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/INOSController.cs, InosCommon.cs, OS.Inos.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class INOSController : MgApiControllerBase
 {
     private const string CtrlName = "INOS";
@@ -52,7 +54,7 @@ public class INOSController : MgApiControllerBase
                 var uc = rq.WAUserCode.Trim();
                 q = q.Where(x => x.UserCode == uc || x.UserCode == "");
             }
-            var list = await q.OrderBy(x => x.SolutionCode).ToListAsync();
+            var list = await q.OrderBy(x => x.SolutionCode).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Inos_LicOrgSolution = list }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(GetCurrentUserSolutions), tid)); }
@@ -205,7 +207,7 @@ public class INOSController : MgApiControllerBase
                 var r = rq.Role.Trim();
                 q = q.Where(x => EF.Functions.Like(x.Role, r));
             }
-            var list = await q.OrderBy(x => x.Code).ToListAsync();
+            var list = await q.OrderBy(x => x.Code).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_InosPermission = list }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(GetUserPermissions), tid)); }

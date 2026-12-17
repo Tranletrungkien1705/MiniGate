@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -11,6 +12,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 OSInosController.cs (15 POST actions) — Gói dịch vụ, Tổ chức, Bản quyền, Giải pháp, Đơn hàng &amp; Xác thực Email/User Inos.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/OSInosController.cs &amp; OS.Inos.cs &amp; OS.Inos.1.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class OSInosController : MgApiControllerBase
 {
     private const string CtrlName = "OSInos";
@@ -45,7 +47,7 @@ public class OSInosController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             return ServiceSuccess(new MgRT_OS_Inos_Package
             {
                 c_K_DT_Sys = BuildSysInfo(tid),
@@ -74,7 +76,7 @@ public class OSInosController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var orgIds = list.Select(o => o.Id.ToString()).ToList();
             var existingNetOrgs = await Db.MstSvOrgInNetworks.AsNoTracking()
                 .Where(n => n.FlagActive == "1" && orgIds.Contains(n.OrgID))

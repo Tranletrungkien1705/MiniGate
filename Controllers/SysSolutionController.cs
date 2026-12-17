@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 SysSolutionController.cs (2 POST actions: Core + RptSv) — Danh mục Giải pháp Hệ thống (Sys_Solution).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SysSolutionController.cs &amp; System.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class SysSolutionController : MgApiControllerBase
 {
     private const string CtrlName = "SysSolution";
@@ -48,7 +50,7 @@ public class SysSolutionController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.SolutionCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.SolutionCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Sys_Solution
             {

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 QRBrandController.cs — 32 action POST lõi (Trạng thái QR, Kho, URL ProductCenter, Map thùng/Cặp/RFID, StorePoint, ExchangePoint, Đánh giá Rating, eTEM, Chủ đề thông báo, Box Add/Get/Out, NotifyUpdVersion).
 /// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Biz.Web\Controllers\QRBrandController.cs (15.554 dòng).
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiControllerBase(db, cfg)
 {
     private const string CtrlName = "QRBrandController";
@@ -85,7 +87,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
                 var kw = $"%{rq.invKeyword.Trim()}%";
                 q = q.Where(x => EF.Functions.Like(x.InvCode, kw) || EF.Functions.Like(x.InvName, kw));
             }
-            var list = await q.OrderBy(x => x.InvCode).ToListAsync();
+            var list = await q.OrderBy(x => x.InvCode).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_Inventory = list }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Mst_Inventory_Get), tid)); }
@@ -327,7 +329,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
             if (!string.IsNullOrWhiteSpace(rq.ProgramNoSys)) q = q.Where(x => x.ProgramNoSys == rq.ProgramNoSys.Trim());
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             foreach (var p in list)
                 p.TotalValPointAvail = Math.Max(0, p.TotalValPoint - p.TotalValPointUsed - p.TotalValPointExpired);
             var prgs = list.Select(x => x.ProgramNoSys).Distinct().ToList();
@@ -459,7 +461,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
                 if (ratedCodes.Count > 0)
                     q = q.Where(x => !ratedCodes.Contains(x.ProductCode));
             }
-            var prds = await q.OrderBy(x => x.ProductCode).ToListAsync();
+            var prds = await q.OrderBy(x => x.ProductCode).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_RptSvND_ProductRating = prds }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_RptSvND_ProductRating_AllowRating_Search), tid)); }
@@ -561,7 +563,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
             if (!string.IsNullOrWhiteSpace(rq.ProductCode)) q = q.Where(x => x.ProductCode == rq.ProductCode.Trim());
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var nos = list.Select(x => x.RatingNo).ToList();
             var stds = includeStandards ? await Db.RptSvNDRatingTimesInstStandards.AsNoTracking().Where(s => nos.Contains(s.RatingNo)).ToListAsync() : new();
             return PascalJson(BuildOkEntry(new

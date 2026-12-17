@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -8,6 +9,7 @@ namespace MiniGate.Controllers;
 /// <summary>
 /// Port 1:1 MstSpecPriceController &amp; OS_PrdCenter_MstSpecPriceController — Bảng giá đặc tả sản phẩm (Mst_SpecPrice).
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstSpecPriceController : MgApiControllerBase
 {
     private const string CtrlName = "MstSpecPrice";
@@ -35,7 +37,7 @@ public class MstSpecPriceController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.SpecCode).ThenBy(x => x.UnitCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.SpecCode).ThenBy(x => x.UnitCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Mst_SpecPrice
             {

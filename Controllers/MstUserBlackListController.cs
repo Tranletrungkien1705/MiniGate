@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MstUserBlackListController.cs (1 POST action) — Danh sách đen người dùng (Mst_UserBlackList).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstUserBlackListController.cs &amp; zTemp.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstUserBlackListController : MgApiControllerBase
 {
     private const string CtrlName = "MstUserBlackList";

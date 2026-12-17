@@ -42,7 +42,7 @@ function writeCatMedia(kind, code, val) {
   try {
     if (val) window.localStorage.setItem(`minigate_cat_media_${kind}_${code}`, val)
     else window.localStorage.removeItem(`minigate_cat_media_${kind}_${code}`)
-  } catch {}
+  } catch (err) { console.warn('[MiniGate Catalog] localStorage write skipped:', err) }
 }
 
 function CatalogMediaPreview({ value, code, sub, compact = false }) {

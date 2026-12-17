@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MstSpecController &amp; OS_PrdCenter_MstSpecController — Danh mục Đặc tả hàng hóa (Mst_Spec).
 /// Đủ 6 actions: Get, Add, Upd, Del, Exist_Active_Get, CheckListDB.
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstSpecController : MgApiControllerBase
 {
     private const string CtrlName = "MstSpec";
@@ -41,7 +43,7 @@ public class MstSpecController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.SpecCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.SpecCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Mst_Spec
             {

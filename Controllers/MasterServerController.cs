@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -10,6 +11,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MasterServerController.cs (8 POST actions) — Xác thực MasterServer, Inos User/Org, OrgInNetwork, Sequence &amp; Hệ thống ngoài.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MasterServerController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MasterServerController : MgApiControllerBase
 {
     private const string CtrlName = "MasterServer";
@@ -53,6 +55,7 @@ public class MasterServerController : MgApiControllerBase
 
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<IActionResult> WA_MstSv_Sys_User_Login(MgRQ_MstSv_Sys_User_W6? objRQ_MstSv_Sys_User)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_MstSv_Sys_User);
@@ -86,6 +89,7 @@ public class MasterServerController : MgApiControllerBase
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<IActionResult> WA_MstSv_Sys_User_GetAccessToken(MgRQ_MstSv_Sys_User_W6? objRQ_MstSv_Sys_User)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_MstSv_Sys_User);
@@ -234,7 +238,7 @@ public class MasterServerController : MgApiControllerBase
             var mst = rq.MstSv_OrgInNetwork?.MST?.Trim();
             if (!string.IsNullOrWhiteSpace(mst)) q = q.Where(x => x.MST == mst);
 
-            var list = await q.OrderBy(x => x.OrgID).ToListAsync();
+            var list = await q.OrderBy(x => x.OrgID).AsNoTracking().ToListAsync();
             return ServiceSuccess(new MgRT_MstSv_OrgInNetwork
             {
                 c_K_DT_Sys = BuildSysInfo(tid),
@@ -284,7 +288,7 @@ public class MasterServerController : MgApiControllerBase
             var net = rq.Map_Network_SysOutSide?.NetworkID?.Trim() ?? rq.NetworkID?.Trim();
             if (!string.IsNullOrWhiteSpace(net)) q = q.Where(x => x.NetworkID == net);
 
-            var list = await q.OrderBy(x => x.NetworkID).ThenBy(x => x.SysOSCode).ToListAsync();
+            var list = await q.OrderBy(x => x.NetworkID).ThenBy(x => x.SysOSCode).AsNoTracking().ToListAsync();
             return ServiceSuccess(new MgRT_Map_Network_SysOutSide
             {
                 c_K_DT_Sys = BuildSysInfo(tid),

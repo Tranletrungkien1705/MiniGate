@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 EmailController.cs (2 POST actions) — Gửi Email hàng loạt &amp; Email kích hoạt tài khoản Inos.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/EmailController.cs &amp; Email.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class EmailController : MgApiControllerBase
 {
     private const string CtrlName = "Email";
@@ -102,6 +104,7 @@ public class EmailController : MgApiControllerBase
             var today = DateTime.UtcNow.ToString("yyyy-MM-dd");
 
             var pendingUsers = await Db.MstSvInosUsers
+                .AsNoTracking()
                 .Where(x => x.FlagActive == "1" && (x.FlagEmailActivate == "0" || x.FlagEmailSend == "0"))
                 .Take(100)
                 .ToListAsync();

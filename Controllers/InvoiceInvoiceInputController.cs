@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 100% InvoiceInvoiceInputController.cs (3 POST actions) — Lưu, Truy vấn &amp; Xóa Hóa đơn đầu vào.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/InvoiceInvoiceInputController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class InvoiceInvoiceInputController : MgApiControllerBase
 {
     private const string CtrlName = "InvoiceInvoiceInput";
@@ -40,7 +42,7 @@ public class InvoiceInvoiceInputController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var codes = list.Select(x => x.InvoiceCode).ToList();
             var dtls = codes.Count > 0 ? await Db.InvoiceInvoiceInputDtls.AsNoTracking().Where(x => codes.Contains(x.InvoiceCode)).OrderBy(x => x.Idx).ToListAsync() : new();
 

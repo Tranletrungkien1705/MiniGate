@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -10,6 +11,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 100% iGossController.cs (53 POST actions) — Hội thoại CSKH, Công việc, Chat, KB, Khách hàng & Menu.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/iGossController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class iGossController : MgApiControllerBase
 {
     private const string CtrlName = "iGoss";
@@ -64,7 +66,7 @@ public class iGossController : MgApiControllerBase
         {
             var f = rq.ConvFilterModel ?? new MgConvFilterModel();
             var q = FilterConversations(f);
-            var convs = await q.OrderByDescending(x => x.Id).ToListAsync();
+            var convs = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
             var custIds = convs.Select(c => c.CustomerId).Distinct().ToList();
             var custs = await Db.IgossCustomers.AsNoTracking().Where(c => custIds.Contains(c.CustomerId)).ToListAsync();
             var grouped = custs.Select(cu => new
@@ -163,7 +165,7 @@ public class iGossController : MgApiControllerBase
             }
             var (start, count) = ParsePaging(rq);
             var pageSize = count > 0 ? count : 20;
-            var all = await q.OrderByDescending(x => x.Id).ToListAsync();
+            var all = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
             return OkIgoss(Paginate(all, start / pageSize, pageSize), tid);
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(iGoss_ConvQuickSearch), tid)); }
@@ -185,7 +187,7 @@ public class iGossController : MgApiControllerBase
             }
             var (start, count) = ParsePaging(rq);
             var pageSize = count > 0 ? count : 20;
-            var all = await q.OrderByDescending(x => x.Id).ToListAsync();
+            var all = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
             return OkIgoss(Paginate(all, start / pageSize, pageSize), tid);
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(iGoss_CustomerQuickSearch), tid)); }
@@ -270,7 +272,7 @@ public class iGossController : MgApiControllerBase
         try
         {
             var f = rq.ConvFilterModel ?? new MgConvFilterModel();
-            var all = await FilterConversations(f).OrderByDescending(x => x.Id).ToListAsync();
+            var all = await FilterConversations(f).OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
             return OkIgoss(Paginate(all, f.PageIndex, f.PageSize), tid);
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(iGoss_ConvSearch), tid)); }
@@ -423,7 +425,7 @@ public class iGossController : MgApiControllerBase
                 var p = $"%{kw}%";
                 q = q.Where(x => EF.Functions.Like(x.Name, p) || EF.Functions.Like(x.Description, p));
             }
-            var all = await q.OrderByDescending(x => x.WorkId).ToListAsync();
+            var all = await q.OrderByDescending(x => x.WorkId).AsNoTracking().ToListAsync();
             return OkIgoss(Paginate(all, f.PageIndex, f.PageSize), tid);
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(iGoss_WorkSearch), tid)); }
@@ -737,7 +739,7 @@ public class iGossController : MgApiControllerBase
         }
         var (start, count) = ParsePaging(rq);
         var pageSize = count > 0 ? count : 20;
-        var all = await q.OrderByDescending(x => x.KBId).ToListAsync();
+        var all = await q.OrderByDescending(x => x.KBId).AsNoTracking().ToListAsync();
         return OkIgoss(Paginate(all, start / pageSize, pageSize), tid);
     }
 
@@ -812,7 +814,7 @@ public class iGossController : MgApiControllerBase
         }
         var (start, count) = ParsePaging(rq);
         var pageSize = count > 0 ? count : 20;
-        var all = await q.OrderBy(x => x.Code).ToListAsync();
+        var all = await q.OrderBy(x => x.Code).AsNoTracking().ToListAsync();
         return OkIgoss(Paginate(all, start / pageSize, pageSize), tid);
     }
 
@@ -888,7 +890,7 @@ public class iGossController : MgApiControllerBase
         }
         var (start, count) = ParsePaging(rq);
         var pageSize = count > 0 ? count : 20;
-        var all = await q.OrderBy(x => x.CompanyId).ToListAsync();
+        var all = await q.OrderBy(x => x.CompanyId).AsNoTracking().ToListAsync();
         return OkIgoss(Paginate(all, start / pageSize, pageSize), tid);
     }
 

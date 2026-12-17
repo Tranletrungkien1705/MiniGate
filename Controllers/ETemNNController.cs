@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 100% ETemNNController.cs (30 POST actions) — Truy xuất nguồn gốc, Sự kiện CTE/KDE, GLN, ElasticSearch &amp; Blockchain.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/ETemNNController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class ETemNNController : MgApiControllerBase
 {
     private const string CtrlName = "ETemNN";
@@ -40,7 +42,7 @@ public class ETemNNController : MgApiControllerBase
             }
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var specs = new List<EventEventSpec>();
             if (rq.FlagIsGetKDE == "1" && list.Count > 0)
             {
@@ -73,7 +75,7 @@ public class ETemNNController : MgApiControllerBase
                 q = q.Where(x => x.CTECode == rq.CTECode.Trim());
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new
             {
                 c_K_DT_Sys = BuildSysInfo(tid),
@@ -203,7 +205,7 @@ public class ETemNNController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var specs = new List<EventEventSpec>();
             if (includeSpecs && list.Count > 0)
             {
@@ -492,7 +494,7 @@ public class ETemNNController : MgApiControllerBase
             }
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.ProductCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.ProductCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), MySummaryTable = new MgMySummaryTable { MyIdx = start, MyCount = list.Count, MyTotal = total }, Lst_Mst_Product = list }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, actionName, tid)); }
@@ -522,7 +524,7 @@ public class ETemNNController : MgApiControllerBase
             }
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.CustomerCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.CustomerCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), MySummaryTable = new MgMySummaryTable { MyIdx = start, MyCount = list.Count, MyTotal = total }, Lst_Mst_Customer = list }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, actionName, tid)); }

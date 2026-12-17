@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -10,6 +11,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 100% SysUserController.cs (10 POST actions) — Quản lý Tài khoản hệ thống, Đăng nhập, Đổi mật khẩu & Phân nhóm.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SysUserController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class SysUserController : MgApiControllerBase
 {
     private const string CtrlName = "SysUser";
@@ -55,6 +57,7 @@ public class SysUserController : MgApiControllerBase
     // 1. WA_Sys_User_Login
     // ========================================================================
     [HttpPost]
+    [AllowAnonymous]
     public async Task<IActionResult> WA_Sys_User_Login(MgRQ_Sys_User_W4? objRQ_Sys_User)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_Sys_User);
@@ -88,6 +91,7 @@ public class SysUserController : MgApiControllerBase
     // 2. WA_Sys_User_RefreshToken
     // ========================================================================
     [HttpPost]
+    [AllowAnonymous]
     public async Task<IActionResult> WA_Sys_User_RefreshToken(MgRQ_Sys_User_W4? objRQ_Sys_User)
     {
         var rq = await ReadRequestOrBoundAsync(objRQ_Sys_User);

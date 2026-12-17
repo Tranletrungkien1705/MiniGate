@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 OS3A_TVAN_InvoiceInvoiceController.cs (2 POST actions) — Tích hợp lấy hóa đơn đã phát hành &amp; cập nhật cờ đẩy 3A.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/OS3A_TVAN_InvoiceInvoiceController.cs &amp; OS3A_Invoice.cs &amp; Invoice.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class OS3A_TVAN_InvoiceInvoiceController : MgApiControllerBase
 {
     private const string CtrlName = "OS3A_TVAN_InvoiceInvoice";
@@ -35,7 +37,7 @@ public class OS3A_TVAN_InvoiceInvoiceController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var codes = list.Select(x => x.InvoiceCode).ToList();
 
             var dtls = codes.Count > 0

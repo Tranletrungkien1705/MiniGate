@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -10,6 +11,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 EQRController.cs — 47 action POST lõi (Đợt sinh tem, EQR nhập/xuất, Box/Block DVP, Phiên SX, Lệnh xuất FrmOut, Hóa đơn/NNT, Tem hỏng, Tồn kho).
 /// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Biz.Web\Controllers\EQRController.cs (23.428 dòng).
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControllerBase(db, cfg)
 {
     private const string CtrlName = "EQRController";
@@ -37,7 +39,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
             if (!string.IsNullOrWhiteSpace(rq.status)) q = q.Where(x => x.Status == rq.status.Trim());
             if (!string.IsNullOrWhiteSpace(rq.fromDate)) q = q.Where(x => string.Compare(x.CreateDTimeUTC, rq.fromDate.Trim()) >= 0);
             if (!string.IsNullOrWhiteSpace(rq.toDate)) q = q.Where(x => string.Compare(x.CreateDTimeUTC, rq.toDate.Trim() + " 23:59:59") <= 0);
-            var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Inv_GenTimes = list }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Inv_GenTimes_Get), tid)); }
@@ -249,7 +251,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
                 var kw = $"%{rq.productKeyword.Trim()}%";
                 q = q.Where(x => EF.Functions.Like(x.ProductCode, kw) || EF.Functions.Like(x.ProductName, kw) || EF.Functions.Like(x.ProductCodeUser, kw));
             }
-            var list = await q.OrderBy(x => x.ProductCode).ToListAsync();
+            var list = await q.OrderBy(x => x.ProductCode).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_Product = list }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Mst_Product_Get), tid)); }
@@ -299,7 +301,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
             }
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new
             {
                 c_K_DT_Sys = BuildSysInfo(tid),
@@ -329,7 +331,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
                 var kw = $"%{rq.customerKeyword.Trim()}%";
                 q = q.Where(x => EF.Functions.Like(x.CustomerCode, kw) || EF.Functions.Like(x.CustomerName, kw));
             }
-            var list = await q.OrderBy(x => x.CustomerCode).ToListAsync();
+            var list = await q.OrderBy(x => x.CustomerCode).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_Customer = list }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Mst_Customer_Get), tid)); }
@@ -353,7 +355,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
             if (!string.IsNullOrWhiteSpace(rq.CustomerCode)) q = q.Where(x => x.CustomerNNTCode == rq.CustomerCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.FromDate)) q = q.Where(x => string.Compare(x.InvoiceDateUTC, rq.FromDate.Trim()) >= 0);
             if (!string.IsNullOrWhiteSpace(rq.ToDate)) q = q.Where(x => string.Compare(x.InvoiceDateUTC, rq.ToDate.Trim() + " 23:59:59") <= 0);
-            var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
             var codes = list.Select(x => x.InvoiceCode).ToList();
             var dtls = await Db.InvoiceInvoiceDtls.AsNoTracking().Where(d => codes.Contains(d.InvoiceCode)).ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Invoice_Invoice = list, Lst_Invoice_InvoiceDtl = dtls }));
@@ -416,7 +418,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
                 q = q.Where(x => EF.Functions.Like(x.DLCode, kw) || EF.Functions.Like(x.NNTFullName, kw) || EF.Functions.Like(x.MST, kw));
             }
             var (start, count) = ParsePaging(rq);
-            var list = await q.OrderBy(x => x.MST).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.MST).Skip(start).Take(count).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_NNT = list }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Mst_NNT_Get), tid)); }
@@ -891,7 +893,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
                 if (st != null) { st.BlockNo = blk.BlockNo; st.LogLUDTimeUTC = now; st.LogLUBy = actor; }
             }
             await Db.SaveChangesAsync();
-            var ids = await Db.DvpPackIdInBoxes.Where(x => x.BlockNo == blk.BlockNo && x.FlagActive == "1").ToListAsync();
+            var ids = await Db.DvpPackIdInBoxes.Where(x => x.BlockNo == blk.BlockNo && x.FlagActive == "1").AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Pack_Block_SamePrd = new[] { blk }, Lst_Pack_IDInBox = ids }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Pack_Block_SamePrd_Add), tid)); }
@@ -1007,7 +1009,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
                 }
             }
             await Db.SaveChangesAsync();
-            var ids = await Db.DvpPackIdInBoxes.Where(x => x.BlockMixNo == blk.BlockMixNo && x.FlagActive == "1").ToListAsync();
+            var ids = await Db.DvpPackIdInBoxes.Where(x => x.BlockMixNo == blk.BlockMixNo && x.FlagActive == "1").AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Pack_Block_MixPrd = new[] { blk }, Lst_Pack_IDInBlockMixPrd = ids }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Pack_Block_MixPrd_Add), tid)); }
@@ -1032,7 +1034,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
                 var kw = $"%{rq.invKeyword.Trim()}%";
                 q = q.Where(x => EF.Functions.Like(x.InvCode, kw) || EF.Functions.Like(x.InvName, kw));
             }
-            var list = await q.OrderBy(x => x.InvCode).ToListAsync();
+            var list = await q.OrderBy(x => x.InvCode).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_Inventory = list }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Mst_Inventory_GetForDVP), tid)); }

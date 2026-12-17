@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MstInvoiceTypeController.cs (2 POST actions: Core + RptSv) — Danh mục Loại hóa đơn (Mst_InvoiceType).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstInvoiceTypeController.cs &amp; Master.cs &amp; ReportServer.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstInvoiceTypeController : MgApiControllerBase
 {
     private const string CtrlName = "MstInvoiceType";
@@ -51,7 +53,7 @@ public class MstInvoiceTypeController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.InvoiceType).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.InvoiceType).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Mst_InvoiceType
             {

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MstGovTaxIDController.cs (8 POST actions: Core + RptSv) — Danh mục Cơ quan thuế (Mst_GovTaxID).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstGovTaxIDController.cs &amp; Master.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstGovTaxIDController : MgApiControllerBase
 {
     private const string CtrlName = "MstGovTaxID";
@@ -74,7 +76,7 @@ public class MstGovTaxIDController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.GovTaxID).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.GovTaxID).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Mst_GovTaxID
             {

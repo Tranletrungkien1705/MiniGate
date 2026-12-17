@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -10,6 +11,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 InBrandController.cs — 44 action lõi tra cứu / xác thực / bảo hành PIN / xuất-kích hoạt / ghép tem-hộp-block-RFID.
 /// Nguồn canonical: C:\VinaCore\2019.9.MobileGate\Dev\V10\MG.MobileGate.Biz.Web\Controllers\InBrandController.cs (27.528 dòng).
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiControllerBase(db, cfg)
 {
     private const string CtrlName = "InBrandController";
@@ -224,7 +226,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
             }
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new
             {
                 c_K_DT_Sys = BuildSysInfo(tid),
@@ -754,7 +756,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
                 await Db.SaveChangesAsync();
             }
 
-            var finalList = await Db.MapIDInBoxes.Where(x => x.BoxNo == boxNo && x.FlagActive == "1").ToListAsync();
+            var finalList = await Db.MapIDInBoxes.Where(x => x.BoxNo == boxNo && x.FlagActive == "1").AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Map_IDInBox = finalList }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, actionName, tid)); }
@@ -841,7 +843,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
             }
             await Db.SaveChangesAsync();
 
-            var merged = await Db.MapIDInBoxes.Where(x => x.BoxNo == targetBox && x.FlagActive == "1").ToListAsync();
+            var merged = await Db.MapIDInBoxes.Where(x => x.BoxNo == targetBox && x.FlagActive == "1").AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid, "MERGED"), Lst_Map_IDInBox = merged }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Map_IDInBox_Merge), tid)); }

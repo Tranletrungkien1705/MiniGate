@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 Mst_InvInTypeController.cs (1 POST action) — Danh mục Loại nhập kho (Mst_InvInType).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/Mst_InvInTypeController.cs &amp; InBrand.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class Mst_InvInTypeController : MgApiControllerBase
 {
     private const string CtrlName = "Mst_InvInType";
@@ -52,7 +54,7 @@ public class Mst_InvInTypeController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.InvInType).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.InvInType).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             var rt = new MgRT_Mst_InvInType
             {

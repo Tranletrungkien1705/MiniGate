@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 RptSvInosLicOrderCommissionController.cs (6 POST actions) — Quản lý &amp; Thống kê Hoa hồng đơn hàng Inos License.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/RptSvInosLicOrderCommissionController.cs &amp; ReportServer.cs &amp; RptSv.System.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class RptSvInosLicOrderCommissionController : MgApiControllerBase
 {
     private const string CtrlName = "RptSvInosLicOrderCommission";
@@ -52,7 +54,7 @@ public class RptSvInosLicOrderCommissionController : MgApiControllerBase
                 start = Math.Max(0, (f.PageIndex ?? 0) * count);
             }
             var total = await q.CountAsync();
-            var rows = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var rows = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var dtos = rows.Select(ToFilterDto).ToList();
 
             return ServiceSuccess(new MgRT_RptSv_InosLicOrder_Commission
@@ -363,7 +365,7 @@ public class RptSvInosLicOrderCommissionController : MgApiControllerBase
                           || refCodes.Contains(x.Consultants)
                           || refCodes.Contains(x.Implementer));
 
-            var rows = await q.Take(500).ToListAsync();
+            var rows = await q.Take(500).AsNoTracking().ToListAsync();
             var refSet = refCodes.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var dtlEntries = new List<(string RefCode, string RefType, double Val, RptSvInosLicOrderCommission Row)>();

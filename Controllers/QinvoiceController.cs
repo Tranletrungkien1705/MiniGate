@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -10,6 +11,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 100% QinvoiceController.cs (14 POST actions) — Hóa đơn điện tử Qinvoice, Hóa đơn đầu vào, Dashboard & Đăng nhập MasterServer.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/QinvoiceController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class QinvoiceController : MgApiControllerBase
 {
     private const string CtrlName = "Qinvoice";
@@ -111,7 +113,7 @@ public class QinvoiceController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var codes = list.Select(x => x.InvoiceCode).ToList();
             var dtls = await Db.InvoiceInvoiceDtls.AsNoTracking().Where(x => codes.Contains(x.InvoiceCode)).OrderBy(x => x.Idx).ToListAsync();
 
@@ -470,7 +472,7 @@ public class QinvoiceController : MgApiControllerBase
                 var types = SplitStatusList(rq.invoiceType);
                 if (types.Count > 0) q = q.Where(x => types.Contains(x.InvoiceType));
             }
-            var list = await q.OrderBy(x => x.InvoiceType).ToListAsync();
+            var list = await q.OrderBy(x => x.InvoiceType).AsNoTracking().ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_InvoiceType = list }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, actionName, tid)); }
@@ -497,7 +499,7 @@ public class QinvoiceController : MgApiControllerBase
             if (!string.IsNullOrWhiteSpace(rq.ReportDTimeTo))
                 invQ = invQ.Where(x => string.Compare(x.InvoiceDateUTC, rq.ReportDTimeTo.Trim()) <= 0);
 
-            var invoices = await invQ.ToListAsync();
+            var invoices = await invQ.AsNoTracking().ToListAsync();
             var licenses = await Db.InvoiceLicenses.AsNoTracking().Where(x => x.FlagActive == "1").ToListAsync();
 
             var dash = invoices.GroupBy(x => x.MST).Select(g =>
@@ -554,7 +556,7 @@ public class QinvoiceController : MgApiControllerBase
                     CustomerName = u.CustomerName, FlagActive = u.FlagActive, LogLUDTimeUTC = u.LogLUDTimeUTC, LogLUBy = u.LogLUBy,
                     ACId = u.ACId, ACAvatar = u.ACAvatar, ACEmail = u.ACEmail, ACLanguage = u.ACLanguage, ACName = u.ACName,
                     ACPhone = u.ACPhone, ACTimeZone = u.ACTimeZone
-                }).ToListAsync();
+                }).AsNoTracking().ToListAsync();
             var userGroups = await Db.SysUserInGroups.AsNoTracking().Where(x => x.UserCode == code).ToListAsync();
             var groupCodes = userGroups.Select(x => x.GroupCode).ToList();
             var accesses = await Db.SysAccesses.AsNoTracking().Where(x => groupCodes.Contains(x.GroupCode)).ToListAsync();
@@ -633,7 +635,7 @@ public class QinvoiceController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var codes = list.Select(x => x.InvoiceCode).ToList();
             var dtls = await Db.InvoiceInvoiceInputDtls.AsNoTracking().Where(x => codes.Contains(x.InvoiceCode)).OrderBy(x => x.Idx).ToListAsync();
 

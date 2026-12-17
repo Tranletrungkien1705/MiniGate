@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 RptSvMapDealerDiscountController.cs (1 POST action) — Ánh xạ mã giảm giá đại lý ReportServer (Map_DealerDiscount).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/RptSvMapDealerDiscountController.cs &amp; ReportServer.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class RptSvMapDealerDiscountController : MgApiControllerBase
 {
     private const string CtrlName = "RptSvMapDealerDiscount";
@@ -38,7 +40,7 @@ public class RptSvMapDealerDiscountController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.DLCode).ThenBy(x => x.DiscountCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.DLCode).ThenBy(x => x.DiscountCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Map_DealerDiscount
             {

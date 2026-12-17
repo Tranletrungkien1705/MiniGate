@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 100% SysModulesController.cs (8 POST actions) — Quản lý Module Hệ thống & Module ReportServer.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SysModulesController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class SysModulesController : MgApiControllerBase
 {
     private const string CtrlName = "SysModules";
@@ -74,7 +76,7 @@ public class SysModulesController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.ModuleCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.ModuleCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
             return ServiceSuccess(new MgRT_Sys_Modules
             {
                 c_K_DT_Sys = BuildSysInfo(tid),

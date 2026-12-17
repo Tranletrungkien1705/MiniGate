@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -10,6 +11,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 100% QContractController.cs (24 POST actions) — Hợp đồng điện tử, Kiểm duyệt, Ký số ESign, Gửi mail &amp; Dashboard.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/QContractController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class QContractController : MgApiControllerBase
 {
     private const string CtrlName = "QContract";
@@ -85,7 +87,7 @@ public class QContractController : MgApiControllerBase
             }
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var codes = list.Select(x => x.ContractCode).ToList();
 
             var dtls = await Db.ContractContractDtls.AsNoTracking().Where(x => codes.Contains(x.ContractCode)).ToListAsync();
@@ -511,7 +513,7 @@ public class QContractController : MgApiControllerBase
                 var kw = $"%{rq.nntKeyword.Trim()}%";
                 q = q.Where(x => EF.Functions.Like(x.MST, kw) || EF.Functions.Like(x.NNTFullName, kw));
             }
-            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_NNT = await q.OrderBy(x => x.MST).ToListAsync() }));
+            return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_NNT = await q.OrderBy(x => x.MST).AsNoTracking().ToListAsync() }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Mst_NNT_Get), tid)); }
     }

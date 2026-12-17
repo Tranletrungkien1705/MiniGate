@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 FileController.cs (3 POST actions) — Tải lên, di chuyển và xóa tệp trong sandbox UploadedFiles.
 /// Nguồn canonical: MG.MobileGate.Biz.WebDev/Controllers/FileController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class FileController : MgApiControllerBase
 {
     private readonly IWebHostEnvironment _env;

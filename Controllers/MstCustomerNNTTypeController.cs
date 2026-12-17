@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MstCustomerNNTTypeController.cs (4 POST actions) — Danh mục Loại khách hàng NNT (Mst_CustomerNNTType).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstCustomerNNTTypeController.cs &amp; Master.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstCustomerNNTTypeController : MgApiControllerBase
 {
     private const string CtrlName = "MstCustomerNNTType";
@@ -35,7 +37,7 @@ public class MstCustomerNNTTypeController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.CustomerNNTType).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.CustomerNNTType).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Mst_CustomerNNTType
             {

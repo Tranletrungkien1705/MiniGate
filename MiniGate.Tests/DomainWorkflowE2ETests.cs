@@ -1,0 +1,214 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
+using MiniGate.Data;
+using Xunit;
+
+namespace MiniGate.Tests;
+
+/// <summary>
+/// Kiểm thử E2E nghiệp vụ MiniGate qua HTTP pipeline thực (WebApplicationFactory):
+/// Guest 401 + Public Health, Gate Pass / Check-in, License Inspection, QR Verify, Violation Hold, và Export Binary.
+/// </summary>
+public class DomainWorkflowE2ETests
+{
+    private static WebApplicationFactory<Program> CreateFactory(string dbPath) =>
+        new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(b => b
+                .UseEnvironment("Development")
+                .UseSetting("Biz_GwUserCode", "GW_USER")
+                .UseSetting("Biz_GwPassword", "GW_PASSWORD"));
+
+    [Fact]
+    public async Task GatePass_CheckIn_LicenseInspection_QrVerify_ViolationHold_And_Export_E2E()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"minigate_e2e_{Guid.NewGuid():N}.db");
+        var prevConn = Environment.GetEnvironmentVariable("CONNECTION_STRING");
+        Environment.SetEnvironmentVariable("CONNECTION_STRING", $"Data Source={dbPath}");
+        try
+        {
+            await using var factory = CreateFactory(dbPath);
+            using var guest = factory.CreateClient();
+            using var client = factory.CreateClient();
+            client.DefaultRequestHeaders.Add("X-Api-Key", TenantContext.DefaultApiKey);
+
+            // 1. Public health stays 200 OK; unauthenticated guests get 401 on protected mutating endpoints
+            var healthResp = await guest.GetAsync("/healthz");
+            Assert.Equal(HttpStatusCode.OK, healthResp.StatusCode);
+
+            var guestClientCreate = await guest.PostAsJsonAsync("/api/v1/clients", new { name = "Guest Blocked" });
+            Assert.Equal(HttpStatusCode.Unauthorized, guestClientCreate.StatusCode);
+
+            var guestExportTable = await guest.PostAsJsonAsync("/api/v1/export/table.xlsx", new { title = "Blocked", columns = new[] { "A" }, rows = new[] { new[] { "1" } } });
+            Assert.Equal(HttpStatusCode.Unauthorized, guestExportTable.StatusCode);
+
+            var guestLicenseMut = await guest.PostAsJsonAsync("/Invoicelicense/WA_Invoice_license_IncreaseQty", new
+            {
+                GwUserCode = "GW_USER",
+                GwPassword = "GW_PASSWORD",
+                Invoice_license = new { MST = "0109999999", Qty = 10 }
+            });
+            Assert.Equal(HttpStatusCode.Unauthorized, guestLicenseMut.StatusCode);
+
+            // 2. Gate Pass & Check-in (register API client + inventory check-in document)
+            var createClientResp = await client.PostAsJsonAsync("/api/v1/clients", new
+            {
+                name = "Cổng Kiểm Soát Kho Gate-A",
+                rateLimitPerMin = 120,
+                partnerName = "VinaCore Gate Ops",
+                planCode = "ENTERPRISE",
+                allowedScopes = "wms,stamp,invoice",
+                dailyQuota = 50000
+            });
+            Assert.Equal(HttpStatusCode.OK, createClientResp.StatusCode);
+            var clientJson = await createClientResp.Content.ReadFromJsonAsync<JsonElement>();
+            var gateClientId = clientJson.GetProperty("id").GetInt32();
+            var gateApiKey = clientJson.GetProperty("apiKey").GetString()!;
+            Assert.False(string.IsNullOrWhiteSpace(gateApiKey));
+
+            var invInNo = $"IFIN-E2E-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
+            var checkInResp = await client.PostAsJsonAsync("/api/v1/inventory/in", new
+            {
+                iF_InvInNo = invInNo,
+                invCodeIn = "KHO_TONG",
+                invInType = "IN_BUY",
+                userDeliver = "Tài xế Nguyễn Văn Gate",
+                remark = "Check-in cổng kho E2E",
+                details = new[]
+                {
+                    new { productCode = "PRD001", productName = "Lọc dầu chuẩn", qty = 5.0, uPIn = 120000.0, unitCode = "CAI" }
+                }
+            });
+            Assert.Equal(HttpStatusCode.OK, checkInResp.StatusCode);
+            var checkInJson = await checkInResp.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(invInNo, checkInJson.GetProperty("ifInvInNo").GetString());
+
+            var checkInDetail = await client.GetAsync($"/api/v1/inventory/in/{invInNo}");
+            Assert.Equal(HttpStatusCode.OK, checkInDetail.StatusCode);
+
+            // 3. License Inspection (increase quota & verify via WA_Invoice_license_Get)
+            using var mobileClient = factory.CreateClient();
+            mobileClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "gk_demo_mobile");
+            mobileClient.DefaultRequestHeaders.Add("orgId", "1001");
+            mobileClient.DefaultRequestHeaders.Add("networkId", "DEMO");
+
+            const string testMst = "0108887776";
+            var incLicResp = await mobileClient.PostAsJsonAsync("/Invoicelicense/WA_Invoice_license_IncreaseQty", new
+            {
+                GwUserCode = "GW_USER",
+                GwPassword = "GW_PASSWORD",
+                WAUserCode = "kien",
+                Invoice_license = new { MST = testMst, Qty = 250 }
+            });
+            Assert.Equal(HttpStatusCode.OK, incLicResp.StatusCode);
+            var incLicJson = await incLicResp.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.True(incLicJson.GetProperty("Success").GetBoolean());
+
+            var inspectLicResp = await mobileClient.PostAsJsonAsync("/Invoicelicense/WA_Invoice_license_Get", new
+            {
+                GwUserCode = "GW_USER",
+                GwPassword = "GW_PASSWORD",
+                Invoice_license = new { MST = testMst }
+            });
+            Assert.Equal(HttpStatusCode.OK, inspectLicResp.StatusCode);
+            var inspectLicJson = await inspectLicResp.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.True(inspectLicJson.GetProperty("Success").GetBoolean());
+            var licList = inspectLicJson.GetProperty("Data").GetProperty("Lst_Invoice_license");
+            Assert.True(licList.GetArrayLength() >= 1);
+            Assert.Equal(250, licList[0].GetProperty("Qty").GetInt32());
+
+            // 4. QR Verify (fetch seeded stamp from REST API then verify status via QRBrand)
+            var stampsList = await client.GetFromJsonAsync<JsonElement>("/api/v1/inbrand/stamps");
+            Assert.True(stampsList.GetArrayLength() >= 1);
+            var sampleIdNo = stampsList[0].GetProperty("idNo").GetString()!;
+
+            var qrVerifyResp = await mobileClient.PostAsJsonAsync("/QRBrand/WA_Inv_InvVerifiedID_GetStatusQR", new
+            {
+                GwUserCode = "GW_USER",
+                GwPassword = "GW_PASSWORD",
+                IDNo = sampleIdNo
+            });
+            Assert.Equal(HttpStatusCode.OK, qrVerifyResp.StatusCode);
+            var qrJson = await qrVerifyResp.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.True(qrJson.GetProperty("Success").GetBoolean());
+            var qrData = qrJson.GetProperty("Data").GetProperty("Lst_Inv_InvVerifiedID_GetStatusQR");
+            Assert.True(qrData.GetArrayLength() >= 1);
+            Assert.Equal(sampleIdNo, qrData[0].GetProperty("IDNo").GetString());
+
+            // 5. Violation Hold (place user on blacklist + suspend offending API client)
+            var blacklistResp = await mobileClient.PostAsJsonAsync("/MstUserBlackList/WA_Mst_UserBlackList_Save", new
+            {
+                GwUserCode = "GW_USER",
+                GwPassword = "GW_PASSWORD",
+                WAUserCode = "security_admin",
+                Mst_UserBlackList = new
+                {
+                    UserCode = "violator_e2e",
+                    UserName = "Tài khoản Vi phạm E2E",
+                    EMail = "violator@vinacore.vn",
+                    FlagActive = "1"
+                }
+            });
+            Assert.Equal(HttpStatusCode.OK, blacklistResp.StatusCode);
+            var blJson = await blacklistResp.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.True(blJson.GetProperty("Success").GetBoolean());
+
+            // Confirm blacklisted user cannot obtain token
+            var blockedLoginResp = await guest.PostAsJsonAsync("/api/v1/gateway/core/Inos_RequestToken", new
+            {
+                GwUserCode = "GW_USER",
+                GwPassword = "GW_PASSWORD",
+                UserCode = "violator_e2e",
+                Password = "any_password"
+            });
+            Assert.Equal(HttpStatusCode.OK, blockedLoginResp.StatusCode);
+            var blockedLoginJson = await blockedLoginResp.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.False(blockedLoginJson.GetProperty("Success").GetBoolean());
+
+            // Suspend gate client for violation hold
+            var holdResp = await client.PostAsync($"/api/v1/clients/{gateClientId}/suspend", null);
+            Assert.Equal(HttpStatusCode.OK, holdResp.StatusCode);
+            var holdJson = await holdResp.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("SUSPENDED", holdJson.GetProperty("status").GetString());
+            Assert.False(holdJson.GetProperty("isActive").GetBoolean());
+
+            // 6. Export (GET gateway xlsx/pdf + POST table xlsx/pdf)
+            var gwXlsx = await client.GetByteArrayAsync("/api/v1/export/gateway.xlsx");
+            Assert.Equal(new byte[] { 0x50, 0x4B, 0x03, 0x04 }, gwXlsx[..4]);
+
+            var gwPdf = await client.GetByteArrayAsync("/api/v1/export/gateway.pdf");
+            Assert.Equal("%PDF-", Encoding.ASCII.GetString(gwPdf, 0, 5));
+
+            var tablePayload = new
+            {
+                title = "Báo cáo Kiểm soát Cổng E2E",
+                columns = new[] { "Mã phiếu", "Mã số thuế", "Mã QR", "Trạng thái" },
+                rows = new[] { new[] { invInNo, testMst, sampleIdNo, "SUSPENDED" } },
+                sheetName = "GateAudit"
+            };
+            var tblXlsxResp = await client.PostAsJsonAsync("/api/v1/export/table.xlsx", tablePayload);
+            Assert.Equal(HttpStatusCode.OK, tblXlsxResp.StatusCode);
+            var tblXlsx = await tblXlsxResp.Content.ReadAsByteArrayAsync();
+            Assert.Equal(new byte[] { 0x50, 0x4B, 0x03, 0x04 }, tblXlsx[..4]);
+
+            var tblPdfResp = await client.PostAsJsonAsync("/api/v1/export/table.pdf", tablePayload);
+            Assert.Equal(HttpStatusCode.OK, tblPdfResp.StatusCode);
+            var tblPdf = await tblPdfResp.Content.ReadAsByteArrayAsync();
+            Assert.Equal("%PDF-", Encoding.ASCII.GetString(tblPdf, 0, 5));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("CONNECTION_STRING", prevConn);
+            SqliteConnection.ClearAllPools();
+            foreach (var f in new[] { dbPath, dbPath + "-shm", dbPath + "-wal" })
+            {
+                try { if (File.Exists(f)) File.Delete(f); } catch { /* ignore cleanup lock */ }
+            }
+        }
+    }
+}

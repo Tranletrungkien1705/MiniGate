@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 100% InternalNewsController.cs (4 POST actions) — Danh mục &amp; Tin tức nội bộ.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/InternalNewsController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class InternalNewsController : MgApiControllerBase
 {
     private const string CtrlName = "InternalNews";
@@ -84,7 +86,7 @@ public class InternalNewsController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var codes = list.Select(x => x.InternalNewsCode).ToList();
             var users = codes.Count > 0 ? await Db.MapUserInNewss.AsNoTracking().Where(x => codes.Contains(x.InternalNewsCode)).ToListAsync() : new();
             var files = codes.Count > 0 ? await Db.NewsAttachFiles.AsNoTracking().Where(x => codes.Contains(x.InternalNewsCode)).OrderBy(x => x.Idx).ToListAsync() : new();

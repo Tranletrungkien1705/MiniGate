@@ -83,6 +83,10 @@ var apiOrAnonPolicy = new AuthorizationPolicyBuilder(JwtBearerDefaults.Authentic
 builder.Services.AddAuthorization(o =>
 {
     o.FallbackPolicy = apiOrAnonPolicy;
+    o.AddPolicy("ApiAccess", apiOrAnonPolicy);
+    o.AddPolicy("ApiMutation", p => p
+        .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme, ApiKeyAuthHandler.SchemeName)
+        .RequireAuthenticatedUser());
     // Quáº£n trá»‹/xuyĂªn tenant: chá»‰ ngÆ°á»i dĂ¹ng SSO (JWT), khĂ´ng cháº¥p nháº­n API key cá»§a má»™t org.
     o.AddPolicy("PlatformAdmin", p => p
         .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
@@ -294,16 +298,69 @@ sealed class ApiKeyAuthHandler : AuthenticationHandler<AuthenticationSchemeOptio
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        var key = Request.Headers["X-Api-Key"].FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(key)) return AuthenticateResult.NoResult();
         var db = Context.RequestServices.GetRequiredService<AppDbContext>();
-        var org = await db.Orgs.AsNoTracking().FirstOrDefaultAsync(o => o.ApiKey == key);
-        if (org == null) return AuthenticateResult.Fail("Invalid API key");
-        var identity = new ClaimsIdentity(new[]
+        var xApiKey = Request.Headers["X-Api-Key"].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(xApiKey))
         {
-            new Claim("org_id", org.Id.ToString()),
-            new Claim("name", org.Name ?? "org")
-        }, SchemeName);
-        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
+            var org = await db.Orgs.AsNoTracking().FirstOrDefaultAsync(o => o.ApiKey == xApiKey);
+            if (org != null)
+            {
+                var identity = new ClaimsIdentity(new[]
+                {
+                    new Claim("org_id", org.Id.ToString()),
+                    new Claim("name", org.Name ?? "org")
+                }, SchemeName);
+                return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
+            }
+
+            var keyClient = await db.Clients.IgnoreQueryFilters().AsNoTracking()
+                .FirstOrDefaultAsync(c => c.ApiKey == xApiKey && c.IsActive);
+            if (keyClient != null)
+            {
+                var identity = new ClaimsIdentity(new[]
+                {
+                    new Claim("org_id", keyClient.OrgId.ToString()),
+                    new Claim("name", keyClient.Name ?? "client")
+                }, SchemeName);
+                return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
+            }
+            return AuthenticateResult.Fail("Invalid API key");
+        }
+
+        // Legacy MobileGate bearer tokens (non-JWT opaque API keys such as gk_demo_mobile or MbGAccessToken)
+        var authHeader = Request.Headers["Authorization"].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(authHeader) && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            var bearer = authHeader.Substring(7).Trim();
+            if (!string.IsNullOrWhiteSpace(bearer) && bearer.Count(ch => ch == '.') != 2)
+            {
+                var cfg = Context.RequestServices.GetRequiredService<IConfiguration>();
+                var shortcut = cfg["MbGAccessToken"];
+                if (!string.IsNullOrEmpty(shortcut) && string.Equals(bearer, shortcut, StringComparison.Ordinal))
+                {
+                    var identity = new ClaimsIdentity(new[]
+                    {
+                        new Claim("name", cfg["WAUserCodeBG"] ?? "WAUSERBG")
+                    }, SchemeName);
+                    return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
+                }
+
+                var client = await db.Clients.IgnoreQueryFilters().AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.ApiKey == bearer && c.IsActive);
+                if (client != null)
+                {
+                    var identity = new ClaimsIdentity(new[]
+                    {
+                        new Claim("org_id", client.OrgId.ToString()),
+                        new Claim("name", client.Name ?? "client")
+                    }, SchemeName);
+                    return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
+                }
+            }
+        }
+
+        return AuthenticateResult.NoResult();
     }
 }
+
+public partial class Program { }

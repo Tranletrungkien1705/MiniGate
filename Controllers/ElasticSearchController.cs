@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 ElasticSearchController.cs (2 POST actions) — Tìm kiếm Sự kiện truy xuất &amp; KDE trên ElasticSearch.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/ElasticSearchController.cs &amp; ElasticSearch.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class ElasticSearchController : MgApiControllerBase
 {
     private const string CtrlName = "ElasticSearch";
@@ -39,7 +41,7 @@ public class ElasticSearchController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
             var specs = new List<EventEventSpec>();
             if (rq.FlagIsGetKDE == "1" && list.Count > 0)
             {
@@ -75,7 +77,7 @@ public class ElasticSearchController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return PascalJson(BuildOkEntry(new
             {

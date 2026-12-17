@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 100% SeqController.cs (7 POST actions) — Sinh mã tự động (TranNo, TCTTranNo, Common, InvoiceCode, FormNo).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SeqController.cs + MG.MobileGate.Biz/Seq.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class SeqController : MgApiControllerBase
 {
     private const string CtrlName = "Seq";

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MstPaymentMethodsController.cs (2 POST actions: Core + RptSv) — Danh mục Phương thức thanh toán (Mst_PaymentMethods).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstPaymentMethodsController.cs &amp; Master.cs &amp; ReportServer.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstPaymentMethodsController : MgApiControllerBase
 {
     private const string CtrlName = "MstPaymentMethods";
@@ -48,7 +50,7 @@ public class MstPaymentMethodsController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.PaymentMethodCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.PaymentMethodCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_Mst_PaymentMethods
             {

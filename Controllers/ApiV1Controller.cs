@@ -429,7 +429,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
             query = query.Where(x => EF.Functions.Like(x.IF_InvInNo, kw) || EF.Functions.Like(x.InvCodeIn, kw) || EF.Functions.Like(x.Remark, kw));
         }
         if (!string.IsNullOrWhiteSpace(status)) query = query.Where(x => x.IF_InvInStatus == status.Trim());
-        var rows = await query.OrderByDescending(x => x.Id).Take(100).ToListAsync();
+        var rows = await query.OrderByDescending(x => x.Id).Take(100).AsNoTracking().ToListAsync();
         return Ok(rows);
     }
 
@@ -438,7 +438,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     {
         var doc = await db.InvFInventoryIns.FirstOrDefaultAsync(x => x.IF_InvInNo == no);
         if (doc == null) return NotFound(new { error = $"Không tìm thấy phiếu nhập kho '{no}'." });
-        var dtls = await db.InvFInventoryInDtls.Where(x => x.IF_InvInNo == no).ToListAsync();
+        var dtls = await db.InvFInventoryInDtls.Where(x => x.IF_InvInNo == no).AsNoTracking().ToListAsync();
         var lots = await db.InvFInventoryInInstLots.Where(x => x.IF_InvInNo == no).ToListAsync();
         var serials = await db.InvFInventoryInInstSerials.Where(x => x.IF_InvInNo == no).ToListAsync();
         var qrs = await db.InvFInventoryInQRs.Where(x => x.IF_InvInNo == no).ToListAsync();
@@ -494,7 +494,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         var q = db.InvInventoryBalances.AsQueryable();
         if (!string.IsNullOrWhiteSpace(invCode)) q = q.Where(x => EF.Functions.Like(x.InvCode, $"%{invCode.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(productCode)) q = q.Where(x => x.ProductCode == productCode.Trim());
-        return Ok(await q.OrderBy(x => x.InvCode).ThenBy(x => x.ProductCode).ToListAsync());
+        return Ok(await q.OrderBy(x => x.InvCode).ThenBy(x => x.ProductCode).AsNoTracking().ToListAsync());
     }
 
     [HttpGet("inventory/out")]
@@ -508,7 +508,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         }
         if (!string.IsNullOrWhiteSpace(status)) query = query.Where(x => x.IF_InvOutStatus == status.Trim());
         if (!string.IsNullOrWhiteSpace(invCode)) query = query.Where(x => x.InvCodeOut == invCode.Trim());
-        return Ok(await query.OrderByDescending(x => x.Id).Take(100).ToListAsync());
+        return Ok(await query.OrderByDescending(x => x.Id).Take(100).AsNoTracking().ToListAsync());
     }
 
     [HttpGet("inventory/out/{no}")]
@@ -532,7 +532,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
             var kw = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.BoxNo, kw) || EF.Functions.Like(x.IDNo, kw) || EF.Functions.Like(x.ProductCode, kw));
         }
-        return Ok(await query.OrderByDescending(x => x.Id).Take(150).ToListAsync());
+        return Ok(await query.OrderByDescending(x => x.Id).Take(150).AsNoTracking().ToListAsync());
     }
 
     [HttpGet("inbrand/blocks")]
@@ -575,7 +575,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
             query = query.Where(x => EF.Functions.Like(x.IDNo, kw) || EF.Functions.Like(x.BoxNo, kw) || EF.Functions.Like(x.ProductCode, kw));
         }
         if (!string.IsNullOrWhiteSpace(boxNo)) query = query.Where(x => x.BoxNo == boxNo.Trim());
-        return Ok(await query.OrderByDescending(x => x.Id).Take(100).ToListAsync());
+        return Ok(await query.OrderByDescending(x => x.Id).Take(100).AsNoTracking().ToListAsync());
     }
 
     [HttpGet("inbrand/stamps/{idNo}")]
@@ -583,7 +583,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     {
         var stamp = await db.InvInventoryVerifiedIDs.FirstOrDefaultAsync(x => x.IDNo == idNo);
         if (stamp == null) return NotFound(new { error = $"Không tìm thấy tem '{idNo}'." });
-        var maps = await db.MapIDInBoxes.Where(x => x.IDNo == idNo && x.FlagActive == "1").ToListAsync();
+        var maps = await db.MapIDInBoxes.Where(x => x.IDNo == idNo && x.FlagActive == "1").AsNoTracking().ToListAsync();
         return Ok(new { stamp, boxMappings = maps });
     }
 

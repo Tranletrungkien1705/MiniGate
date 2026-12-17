@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 ReportServerController.cs (5 POST actions) — Tra cứu ReportServer: Hóa đơn, NNT, Inos Org &amp; Inos User.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/ReportServerController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class ReportServerController : MgApiControllerBase
 {
     private const string CtrlName = "ReportServer";
@@ -46,7 +48,7 @@ public class ReportServerController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             var dtls = new List<InvoiceInvoiceDtl>();
             if ((!string.IsNullOrWhiteSpace(rq.Rt_Cols_Invoice_InvoiceDtl) || !string.IsNullOrWhiteSpace(invCode)) && list.Count > 0)
@@ -127,7 +129,7 @@ public class ReportServerController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.InosOrgId).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.InosOrgId).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_MstSv_Inos_Org
             {
@@ -161,7 +163,7 @@ public class ReportServerController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.Email).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.Email).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             return ServiceSuccess(new MgRT_MstSv_Inos_User
             {

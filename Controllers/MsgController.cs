@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -10,6 +11,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MsgController.cs (11 POST actions) — Phiên chat Messenger, Tin nhắn, Ghim &amp; Tệp đính kèm.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MsgController.cs &amp; Msg.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MsgController : MgApiControllerBase
 {
     private const string CtrlName = "Msg";

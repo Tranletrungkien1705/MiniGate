@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 ReportController.cs (3 POST actions) — Báo cáo tình hình sử dụng hóa đơn (BC26/AC), Dashboard &amp; Bảng kê.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/ReportController.cs &amp; Report.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class ReportController : MgApiControllerBase
 {
     private const string CtrlName = "Report";
@@ -30,7 +32,7 @@ public class ReportController : MgApiControllerBase
             if (!string.IsNullOrWhiteSpace(rq.FormNo)) tQ = tQ.Where(x => x.FormNo == rq.FormNo.Trim());
             if (!string.IsNullOrWhiteSpace(rq.MST)) tQ = tQ.Where(x => x.MST == rq.MST.Trim());
 
-            var tpls = await tQ.OrderBy(x => x.TInvoiceCode).Take(500).ToListAsync();
+            var tpls = await tQ.OrderBy(x => x.TInvoiceCode).Take(500).AsNoTracking().ToListAsync();
             var tplCodes = tpls.Select(t => t.TInvoiceCode).ToList();
 
             var invQ = Db.InvoiceInvoices.AsNoTracking().Where(x => tplCodes.Contains(x.TInvoiceCode));
@@ -65,7 +67,7 @@ public class ReportController : MgApiControllerBase
             if (!string.IsNullOrWhiteSpace(rq.ReportDTimeTo))
                 invQ = invQ.Where(x => string.Compare(x.InvoiceDateUTC, rq.ReportDTimeTo.Trim()) <= 0);
 
-            var invoices = await invQ.Take(500).ToListAsync();
+            var invoices = await invQ.Take(500).AsNoTracking().ToListAsync();
             var licenses = await Db.InvoiceLicenses.AsNoTracking().Where(x => x.FlagActive == "1").Take(200).ToListAsync();
 
             var dash = invoices.GroupBy(x => x.MST).Select(g =>
@@ -112,7 +114,7 @@ public class ReportController : MgApiControllerBase
             if (!string.IsNullOrWhiteSpace(rq.FormNo)) tQ = tQ.Where(x => x.FormNo == rq.FormNo.Trim());
             if (!string.IsNullOrWhiteSpace(rq.MST)) tQ = tQ.Where(x => x.MST == rq.MST.Trim());
 
-            var tpls = await tQ.OrderBy(x => x.TInvoiceCode).Take(500).ToListAsync();
+            var tpls = await tQ.OrderBy(x => x.TInvoiceCode).Take(500).AsNoTracking().ToListAsync();
             var tplCodes = tpls.Select(t => t.TInvoiceCode).ToList();
 
             var invQ = Db.InvoiceInvoices.AsNoTracking().Where(x => tplCodes.Contains(x.TInvoiceCode));

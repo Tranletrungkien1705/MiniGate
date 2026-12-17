@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 OSSysController.cs (1 POST action) — Đồng bộ xóa hóa đơn sang hệ thống ngoài 3A.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/OSSysController.cs &amp; OS.Sys.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class OSSysController : MgApiControllerBase
 {
     private const string CtrlName = "OSSys";

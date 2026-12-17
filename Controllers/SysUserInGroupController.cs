@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 SysUserInGroupController.cs (class Sys_UserInGroupController, 1 POST action) — Thành viên Nhóm người dùng (Sys_UserInGroup).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SysUserInGroupController.cs &amp; System.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class SysUserInGroupController : MgApiControllerBase
 {
     private const string CtrlName = "SysUserInGroup";

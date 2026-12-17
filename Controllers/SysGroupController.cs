@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 SysGroupController.cs (4 POST actions) — Danh mục Nhóm người dùng (Sys_Group).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SysGroupController.cs &amp; System.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class SysGroupController : MgApiControllerBase
 {
     private const string CtrlName = "SysGroup";
@@ -44,7 +46,7 @@ public class SysGroupController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.GroupCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.GroupCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             var usersInGroup = new List<SysUserInGroup>();
             if (!string.IsNullOrWhiteSpace(rq.Rt_Cols_Sys_UserInGroup))

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -10,6 +11,7 @@ namespace MiniGate.Controllers;
 /// Đơn hàng SR/PD, Khuyến mại, Chính sách hoa hồng, Chi trả hoa hồng/công nợ, Thanh toán &amp; Khách hàng tiềm năng.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/LQDMSController.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class LQDMSController : MgApiControllerBase
 {
     private const string CtrlName = "LQDMS";
@@ -81,7 +83,7 @@ public class LQDMSController : MgApiControllerBase
         var (start, count) = ParsePaging(rq);
         if (singleByCode) count = 1;
         var total = await q.CountAsync();
-        var list = await q.OrderBy(x => x.ProductCode).Skip(start).Take(count).ToListAsync();
+        var list = await q.OrderBy(x => x.ProductCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
         var pCodes = list.Select(x => x.ProductCode).ToList();
         var boms = pCodes.Count > 0 ? await Db.PrdBOMs.AsNoTracking().Where(x => pCodes.Contains(x.ProductCodeParent) || pCodes.Contains(x.ProductCode)).ToListAsync() : new();
         var attrs = pCodes.Count > 0 ? await Db.PrdAttributes.AsNoTracking().Where(x => pCodes.Contains(x.ProductCode)).ToListAsync() : new();
@@ -133,7 +135,7 @@ public class LQDMSController : MgApiControllerBase
         }
         var (start, count) = ParsePaging(rq);
         var total = await q.CountAsync();
-        var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+        var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
         return new { c_K_DT_Sys = BuildSysInfo(tid), MySummaryTable = new MgMySummaryTable { MyIdx = start, MyCount = list.Count, MyTotal = total }, Lst_Mst_Customer = list };
     }
 
@@ -474,7 +476,7 @@ public class LQDMSController : MgApiControllerBase
         }
         var (start, count) = ParsePaging(rq);
         var total = await q.CountAsync();
-        var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+        var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
         var keys = list.Select(x => x.OrderSRNoSys).ToList();
         var dtls = keys.Count > 0 ? await Db.OrdOrderSRDtls.AsNoTracking().Where(x => keys.Contains(x.OrderSRNoSys)).ToListAsync() : new();
         return new { c_K_DT_Sys = BuildSysInfo(tid), MySummaryTable = new MgMySummaryTable { MyIdx = start, MyCount = list.Count, MyTotal = total }, Lst_Ord_OrderSR = list, Lst_Ord_OrderSRDtl = dtls };
@@ -962,7 +964,7 @@ public class LQDMSController : MgApiControllerBase
         }
         var (start, count) = ParsePaging(rq);
         var total = await q.CountAsync();
-        var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
+        var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).AsNoTracking().ToListAsync();
         var codes = list.Select(x => x.DealCode).ToList();
         var dtls = codes.Count > 0 ? await Db.MstCustomerPotentialDtls.AsNoTracking().Where(x => codes.Contains(x.DealCode)).OrderBy(x => x.Idx).ToListAsync() : new();
         return new { c_K_DT_Sys = BuildSysInfo(tid), MySummaryTable = new MgMySummaryTable { MyIdx = start, MyCount = list.Count, MyTotal = total }, Lst_Mst_Customer_Potential = list, Lst_Mst_Customer_PotentialDtl = dtls };

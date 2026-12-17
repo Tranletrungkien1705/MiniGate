@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniGate.Services;
 
@@ -7,6 +8,7 @@ namespace MiniGate.Controllers;
 /// Xuất báo cáo hạ tầng API Gateway ra Excel (.xlsx) và PDF (.pdf).
 /// </summary>
 [ApiController]
+[Authorize(Policy = "ApiAccess")]
 [Route("api/v1/export")]
 public class ExportController(IGatewayExportService exportService) : ControllerBase
 {
@@ -29,6 +31,7 @@ public class ExportController(IGatewayExportService exportService) : ControllerB
     }
 
     [HttpPost("table.xlsx")]
+    [Authorize(Policy = "ApiMutation")]
     [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
     public IActionResult ExportTableExcel([FromBody] GatewayExportTableRequest req)
     {
@@ -39,6 +42,7 @@ public class ExportController(IGatewayExportService exportService) : ControllerB
     }
 
     [HttpPost("table.pdf")]
+    [Authorize(Policy = "ApiMutation")]
     [Produces("application/pdf")]
     public IActionResult ExportTablePdf([FromBody] GatewayExportTableRequest req)
     {

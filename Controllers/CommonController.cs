@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniGate.Data;
 using MiniGate.Models;
@@ -8,6 +9,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 CommonController.cs (1 POST action) — Lấy thời gian chuẩn UTC từ cổng MobileGate.
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/CommonController.cs &amp; Common.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class CommonController : MgApiControllerBase
 {
     private const string CtrlName = "Common";

@@ -248,7 +248,7 @@ function ShellLayout({ orgName, onSessionAuthed }) {
 
   useEffect(() => {
     if (session.authenticated) {
-      try { sessionStorage.removeItem('vc_sso_retried') } catch {}
+      try { sessionStorage.removeItem('vc_sso_retried') } catch (err) { console.warn('[MiniGate SSO] sessionStorage unavailable:', err) }
       onSessionAuthed?.()
       return
     }
@@ -260,12 +260,12 @@ function ShellLayout({ orgName, onSessionAuthed }) {
     try {
       if (sessionStorage.getItem('vc_sso_retried') !== '1') {
         const t = setTimeout(() => {
-          try { sessionStorage.setItem('vc_sso_retried', '1') } catch {}
+          try { sessionStorage.setItem('vc_sso_retried', '1') } catch (err) { console.warn('[MiniGate SSO] sessionStorage set failed:', err) }
           startSsoLogin()
         }, 1200)
         return () => clearTimeout(t)
       }
-    } catch {}
+    } catch (err) { console.warn('[MiniGate SSO] retry guard skipped:', err) }
   }, [session.checked, session.authenticated, ssoError, startSsoLogin])
 
   useEffect(() => {

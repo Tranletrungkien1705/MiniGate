@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -9,6 +10,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 MstDealerController.cs (8 POST actions: Core + RptSv) — Danh mục Đại lý (Mst_Dealer).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/MstDealerController.cs &amp; Master.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class MstDealerController : MgApiControllerBase
 {
     private const string CtrlName = "MstDealer";
@@ -70,7 +72,7 @@ public class MstDealerController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var list = await q.OrderBy(x => x.DLBUCode).ThenBy(x => x.DLCode).Skip(start).Take(count).ToListAsync();
+            var list = await q.OrderBy(x => x.DLBUCode).ThenBy(x => x.DLCode).Skip(start).Take(count).AsNoTracking().ToListAsync();
 
             var provMap = await Db.MstProvinces.AsNoTracking().ToDictionaryAsync(p => p.ProvinceCode, p => p.ProvinceName);
             foreach (var d in list)

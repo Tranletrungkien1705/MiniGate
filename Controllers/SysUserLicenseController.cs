@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -11,6 +12,7 @@ namespace MiniGate.Controllers;
 /// Port 1:1 SysUserLicenseController.cs (1 POST action) — Đồng bộ Bản quyền Người dùng &amp; Tổ chức (Sys_UserLicense / Sys_UserLicenseModules / Sys_OrgLicenseModules).
 /// Nguồn canonical: MG.MobileGate.Biz.Web/Controllers/SysUserLicenseController.cs &amp; System.cs
 /// </summary>
+[Authorize(Policy = "ApiMutation")]
 public class SysUserLicenseController : MgApiControllerBase
 {
     private const string CtrlName = "SysUserLicense";
