@@ -130,7 +130,7 @@ function matchItem(item, loc) {
 // Màn hình không dạng bảng/báo cáo: tuyệt đối không hiển thị nút xuất.
 const NON_EXPORT_PATHS = ['/', '/playground', '/screens', '/bi', '/gateway/policies', '/api-hub', '/mobile-catalog', '/master-data']
 
-function ShellLayout({ orgName }) {
+function ShellLayout({ orgName, onSessionAuthed }) {
   const [ssoError] = useState(() => {
     try { return new URLSearchParams(window.location.search).get('sso_error') || '' } catch { return '' }
   })
@@ -249,6 +249,7 @@ function ShellLayout({ orgName }) {
   useEffect(() => {
     if (session.authenticated) {
       try { sessionStorage.removeItem('vc_sso_retried') } catch {}
+      onSessionAuthed?.()
       return
     }
     if (!session.checked) return
@@ -495,14 +496,14 @@ function ShellLayout({ orgName }) {
 export default function App() {
   const [orgName, setOrgName] = useState('Demo Gate')
 
-  useEffect(() => {
+  const reloadOrgs = () => {
     api.orgs().then(r => { if (r.data?.currentName) setOrgName(r.data.currentName) }).catch(() => {})
-  }, [])
+  }
 
   return (
     <VinaPageExportProvider>
       <Routes>
-        <Route path="/" element={<ShellLayout orgName={orgName} />}>
+        <Route path="/" element={<ShellLayout orgName={orgName} onSessionAuthed={reloadOrgs} />}>
           <Route index element={<DashboardPage />} />
           <Route path="bi" element={<FleetBiPage />} />
           <Route path="screens" element={<PortalScreensPage />} />
