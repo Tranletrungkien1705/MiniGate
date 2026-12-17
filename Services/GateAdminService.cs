@@ -56,7 +56,7 @@ public interface IGateAdminService
 
 public class GateAdminService(AppDbContext db, IHttpClientFactory? httpFactory = null) : IGateAdminService
 {
-    public Task<List<GwRoute>> RoutesAsync() => db.Routes.OrderBy(r => r.Prefix).ToListAsync();
+    public Task<List<GwRoute>> RoutesAsync() => db.Routes.AsNoTracking().OrderBy(r => r.Prefix).ToListAsync();
 
     public async Task<int> SaveRouteAsync(GwRoute r)
     {
@@ -77,7 +77,7 @@ public class GateAdminService(AppDbContext db, IHttpClientFactory? httpFactory =
         r.IsActive = !r.IsActive; await db.SaveChangesAsync();
     }
 
-    public Task<List<ApiClient>> ClientsAsync() => db.Clients.OrderBy(c => c.Name).ToListAsync();
+    public Task<List<ApiClient>> ClientsAsync() => db.Clients.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
 
     public Task<int> CreateClientAsync(string name, int rateLimit)
         => CreateClientAdvancedAsync(name, rateLimit, null, null, null, 50000, "ACTIVE", DateTime.Now.AddYears(1));
@@ -163,16 +163,16 @@ public class GateAdminService(AppDbContext db, IHttpClientFactory? httpFactory =
     }
 
     public async Task<List<RequestLog>> LogsAsync(int take = 100) =>
-        await db.Logs.OrderByDescending(l => l.At).Take(take).ToListAsync();
+        await db.Logs.AsNoTracking().OrderByDescending(l => l.At).Take(take).ToListAsync();
 
     public async Task<GateDash> DashboardAsync()
     {
         var since = DateTime.Now.AddHours(-24);
-        var logs = await db.Logs.Where(l => l.At >= since).ToListAsync();
+        var logs = await db.Logs.AsNoTracking().Where(l => l.At >= since).ToListAsync();
         var byStatus = logs.GroupBy(l => l.StatusCode).Select(g => (g.Key, g.Count())).OrderBy(x => x.Key).ToList();
         var topRoutes = logs.GroupBy(l => l.RouteName).Select(g => (g.Key, g.Count())).OrderByDescending(x => x.Item2).Take(6).ToList();
         return new GateDash(
-            await db.Routes.CountAsync(), await db.Routes.CountAsync(r => r.IsActive),
+            await db.Routes.AsNoTracking().CountAsync(), await db.Routes.AsNoTracking().CountAsync(r => r.IsActive),
             await db.Clients.CountAsync(), logs.Count,
             logs.Count > 0 ? Math.Round(logs.Average(l => l.LatencyMs), 0) : 0,
             byStatus, topRoutes);

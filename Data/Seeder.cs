@@ -221,7 +221,7 @@ public static class Seeder
             {
                 stmt = Regex.Replace(stmt, @"^CREATE INDEX\s+", "CREATE INDEX IF NOT EXISTS ", RegexOptions.IgnoreCase);
             }
-            try { await db.Database.ExecuteSqlRawAsync(stmt); } catch { }
+            try { await db.Database.ExecuteSqlRawAsync(stmt); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("[VinaCore] Suppressed error: {0}", ex.Message); }
         }
 
         // 2. Bổ sung cột còn thiếu trên các bảng đã tồn tại từ trước
@@ -254,7 +254,7 @@ public static class Seeder
                         : "TEXT NOT NULL DEFAULT ''";
                 var alterSql = string.Concat("ALTER TABLE \"", tableName, "\" ADD COLUMN \"", colName, "\" ", colDef);
 #pragma warning disable EF1002
-                try { await db.Database.ExecuteSqlRawAsync(alterSql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(alterSql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("[VinaCore] Suppressed error: {0}", ex.Message); }
 #pragma warning restore EF1002
             }
         }
@@ -275,7 +275,7 @@ public static class Seeder
                 cmd.CommandText = commandText;
                 await cmd.ExecuteNonQueryAsync();
             }
-            catch { }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("[VinaCore] Suppressed error: {0}", ex.Message); }
         }
 
         var tables = new[] { "Routes", "Clients", "Logs" };

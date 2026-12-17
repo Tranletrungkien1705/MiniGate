@@ -29,7 +29,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvFInventoryIns.AsQueryable();
+            var q = Db.InvFInventoryIns.AsNoTracking();
 
             if (!string.IsNullOrWhiteSpace(rq.invInNo))
                 q = q.Where(x => x.IF_InvInNo == rq.invInNo.Trim());
@@ -46,7 +46,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
             if (!string.IsNullOrWhiteSpace(rq.productKeyword))
             {
                 var kw = $"%{rq.productKeyword.Trim()}%";
-                var nos = await Db.InvFInventoryInDtls
+                var nos = await Db.InvFInventoryInDtls.AsNoTracking()
                     .Where(d => EF.Functions.Like(d.mp_ProductCodeUser, kw) || EF.Functions.Like(d.mp_ProductName, kw) || EF.Functions.Like(d.ProductCode, kw))
                     .Select(d => d.IF_InvInNo).Distinct().ToListAsync();
                 q = q.Where(x => nos.Contains(x.IF_InvInNo));
@@ -62,10 +62,10 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
                 c_K_DT_Sys = BuildSysInfo(tid),
                 MySummaryTable = new MgMySummaryTable { MyIdx = start, MyCount = list.Count, MyTotal = total },
                 Lst_InvF_InventoryIn = list,
-                Lst_InvF_InventoryInDtl = await Db.InvFInventoryInDtls.Where(x => inNos.Contains(x.IF_InvInNo)).ToListAsync(),
-                Lst_InvF_InventoryInInstLot = await Db.InvFInventoryInInstLots.Where(x => inNos.Contains(x.IF_InvInNo)).ToListAsync(),
-                Lst_InvF_InventoryInInstSerial = await Db.InvFInventoryInInstSerials.Where(x => inNos.Contains(x.IF_InvInNo)).ToListAsync(),
-                Lst_InvF_InventoryInQR = await Db.InvFInventoryInQRs.Where(x => inNos.Contains(x.IF_InvInNo)).ToListAsync()
+                Lst_InvF_InventoryInDtl = await Db.InvFInventoryInDtls.AsNoTracking().Where(x => inNos.Contains(x.IF_InvInNo)).ToListAsync(),
+                Lst_InvF_InventoryInInstLot = await Db.InvFInventoryInInstLots.AsNoTracking().Where(x => inNos.Contains(x.IF_InvInNo)).ToListAsync(),
+                Lst_InvF_InventoryInInstSerial = await Db.InvFInventoryInInstSerials.AsNoTracking().Where(x => inNos.Contains(x.IF_InvInNo)).ToListAsync(),
+                Lst_InvF_InventoryInQR = await Db.InvFInventoryInQRs.AsNoTracking().Where(x => inNos.Contains(x.IF_InvInNo)).ToListAsync()
             };
             return PascalJson(BuildOkEntry(rt));
         }
@@ -91,16 +91,16 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
             if (string.IsNullOrEmpty(no))
                 throw new MgBizException(MgErr.InvF_InventoryIn_InvalidInput, "Thiếu mã phiếu nhập kho (invInNo).");
 
-            var list = await Db.InvFInventoryIns.Where(x => x.IF_InvInNo == no).ToListAsync();
+            var list = await Db.InvFInventoryIns.AsNoTracking().Where(x => x.IF_InvInNo == no).ToListAsync();
             var rt = new MgRT_InvF_InventoryIn
             {
                 c_K_DT_Sys = BuildSysInfo(tid),
                 MySummaryTable = new MgMySummaryTable { MyIdx = 0, MyCount = list.Count, MyTotal = list.Count },
                 Lst_InvF_InventoryIn = list,
-                Lst_InvF_InventoryInDtl = await Db.InvFInventoryInDtls.Where(x => x.IF_InvInNo == no).ToListAsync(),
-                Lst_InvF_InventoryInInstLot = await Db.InvFInventoryInInstLots.Where(x => x.IF_InvInNo == no).ToListAsync(),
-                Lst_InvF_InventoryInInstSerial = await Db.InvFInventoryInInstSerials.Where(x => x.IF_InvInNo == no).ToListAsync(),
-                Lst_InvF_InventoryInQR = await Db.InvFInventoryInQRs.Where(x => x.IF_InvInNo == no).ToListAsync()
+                Lst_InvF_InventoryInDtl = await Db.InvFInventoryInDtls.AsNoTracking().Where(x => x.IF_InvInNo == no).ToListAsync(),
+                Lst_InvF_InventoryInInstLot = await Db.InvFInventoryInInstLots.AsNoTracking().Where(x => x.IF_InvInNo == no).ToListAsync(),
+                Lst_InvF_InventoryInInstSerial = await Db.InvFInventoryInInstSerials.AsNoTracking().Where(x => x.IF_InvInNo == no).ToListAsync(),
+                Lst_InvF_InventoryInQR = await Db.InvFInventoryInQRs.AsNoTracking().Where(x => x.IF_InvInNo == no).ToListAsync()
             };
             return PascalJson(BuildOkEntry(rt));
         }
@@ -451,7 +451,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.MstInventories.AsQueryable();
+            var q = Db.MstInventories.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(rq.FlagActive))
                 q = q.Where(x => x.FlagActive == rq.FlagActive.Trim());
             if (!string.IsNullOrWhiteSpace(rq.invCode))
@@ -772,7 +772,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvFInventoryOuts.AsQueryable();
+            var q = Db.InvFInventoryOuts.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(rq.invOutNo))
                 q = q.Where(x => x.IF_InvOutNo == rq.invOutNo.Trim());
             if (!string.IsNullOrWhiteSpace(rq.customerCode))
@@ -787,7 +787,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
             if (!string.IsNullOrWhiteSpace(rq.productKeyword))
             {
                 var kw = $"%{rq.productKeyword.Trim()}%";
-                var nos = await Db.InvFInventoryOutDtls
+                var nos = await Db.InvFInventoryOutDtls.AsNoTracking()
                     .Where(d => EF.Functions.Like(d.ProductCode, kw) || EF.Functions.Like(d.mp_ProductName, kw) || EF.Functions.Like(d.mp_ProductCodeUser, kw))
                     .Select(d => d.IF_InvOutNo).Distinct().ToListAsync();
                 q = q.Where(x => nos.Contains(x.IF_InvOutNo));
@@ -803,10 +803,10 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
                 c_K_DT_Sys = BuildSysInfo(tid),
                 MySummaryTable = new MgMySummaryTable { MyIdx = start, MyCount = list.Count, MyTotal = total },
                 Lst_InvF_InventoryOut = list,
-                Lst_InvF_InventoryOutDtl = includeDetails ? await Db.InvFInventoryOutDtls.Where(x => outNos.Contains(x.IF_InvOutNo)).ToListAsync() : new(),
-                Lst_InvF_InventoryOutInstLot = includeDetails ? await Db.InvFInventoryOutInstLots.Where(x => outNos.Contains(x.IF_InvOutNo)).ToListAsync() : new(),
-                Lst_InvF_InventoryOutInstSerial = includeDetails ? await Db.InvFInventoryOutInstSerials.Where(x => outNos.Contains(x.IF_InvOutNo)).ToListAsync() : new(),
-                Lst_InvF_InventoryOutQR = includeDetails ? await Db.InvFInventoryOutQRs.Where(x => outNos.Contains(x.IF_InvOutNo)).ToListAsync() : new()
+                Lst_InvF_InventoryOutDtl = includeDetails ? await Db.InvFInventoryOutDtls.AsNoTracking().Where(x => outNos.Contains(x.IF_InvOutNo)).ToListAsync() : new(),
+                Lst_InvF_InventoryOutInstLot = includeDetails ? await Db.InvFInventoryOutInstLots.AsNoTracking().Where(x => outNos.Contains(x.IF_InvOutNo)).ToListAsync() : new(),
+                Lst_InvF_InventoryOutInstSerial = includeDetails ? await Db.InvFInventoryOutInstSerials.AsNoTracking().Where(x => outNos.Contains(x.IF_InvOutNo)).ToListAsync() : new(),
+                Lst_InvF_InventoryOutQR = includeDetails ? await Db.InvFInventoryOutQRs.AsNoTracking().Where(x => outNos.Contains(x.IF_InvOutNo)).ToListAsync() : new()
             };
             return PascalJson(BuildOkEntry(rt));
         }
@@ -911,7 +911,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.MstInvOutTypes.Where(x => x.FlagActive == "1");
+            var q = Db.MstInvOutTypes.AsNoTracking().Where(x => x.FlagActive == "1");
             if (!string.IsNullOrWhiteSpace(rq.invOutType))
                 q = q.Where(x => x.InvOutType == rq.invOutType.Trim());
             var list = await q.OrderBy(x => x.InvOutType).ToListAsync();
@@ -935,7 +935,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvInventoryBalanceLots.Where(x => x.QtyTotalOK > 0);
+            var q = Db.InvInventoryBalanceLots.AsNoTracking().Where(x => x.QtyTotalOK > 0);
             if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => x.ProductCode == rq.productCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.invCode)) q = q.Where(x => EF.Functions.Like(x.InvCode, $"%{rq.invCode.Trim()}%"));
             if (!string.IsNullOrWhiteSpace(rq.productLotNo)) q = q.Where(x => x.ProductLotNo == rq.productLotNo.Trim());
@@ -957,7 +957,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvInventoryBalanceSerials.AsQueryable();
+            var q = Db.InvInventoryBalanceSerials.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => x.ProductCode == rq.productCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.invCode)) q = q.Where(x => EF.Functions.Like(x.InvCode, $"%{rq.invCode.Trim()}%"));
             var list = await q.OrderBy(x => x.SerialNo).ToListAsync();
@@ -978,7 +978,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvInventoryBalances.Where(x => x.QtyTotalOK > 0);
+            var q = Db.InvInventoryBalances.AsNoTracking().Where(x => x.QtyTotalOK > 0);
             if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => x.ProductCode == rq.productCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.invCode)) q = q.Where(x => EF.Functions.Like(x.InvCode, $"%{rq.invCode.Trim()}%"));
             var list = await q.OrderBy(x => x.InvCode).ThenBy(x => x.ProductCode).ToListAsync();
@@ -1002,7 +1002,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.MstProducts.Where(x => x.FlagActive == "1");
+            var q = Db.MstProducts.AsNoTracking().Where(x => x.FlagActive == "1");
             if (!string.IsNullOrWhiteSpace(rq.productLevelSys)) q = q.Where(x => x.ProductLevelSys == rq.productLevelSys.Trim());
             if (!string.IsNullOrWhiteSpace(rq.productCodeBase)) q = q.Where(x => x.ProductCodeBase == rq.productCodeBase.Trim());
             if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => EF.Functions.Like(x.ProductCode, $"%{rq.productCode.Trim()}%"));
@@ -1043,7 +1043,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.MstCustomers.Where(x => x.FlagActive == "1");
+            var q = Db.MstCustomers.AsNoTracking().Where(x => x.FlagActive == "1");
             if (!string.IsNullOrWhiteSpace(rq.flagSupplier)) q = q.Where(x => x.FlagSupplier == rq.flagSupplier.Trim());
             if (!string.IsNullOrWhiteSpace(rq.flagEndUser)) q = q.Where(x => x.FlagEndUser == rq.flagEndUser.Trim());
             if (!string.IsNullOrWhiteSpace(rq.flagDealer)) q = q.Where(x => x.FlagDealer == rq.flagDealer.Trim());
@@ -1109,7 +1109,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvFInvAudits.AsQueryable();
+            var q = Db.InvFInvAudits.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(rq.invAudNo)) q = q.Where(x => x.IF_InvAudNo == rq.invAudNo.Trim());
             if (!string.IsNullOrWhiteSpace(rq.invCodeAudit)) q = q.Where(x => x.InvCodeAudit == rq.invCodeAudit.Trim());
             var statuses = SplitStatusList(rq.invAuditStatus);
@@ -1119,7 +1119,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
             if (!string.IsNullOrWhiteSpace(rq.productKeyword))
             {
                 var kw = $"%{rq.productKeyword.Trim()}%";
-                var nos = await Db.InvFInvAuditDtls
+                var nos = await Db.InvFInvAuditDtls.AsNoTracking()
                     .Where(d => EF.Functions.Like(d.ProductCode, kw) || EF.Functions.Like(d.mp_ProductName, kw) || EF.Functions.Like(d.mp_ProductCodeUser, kw))
                     .Select(d => d.IF_InvAudNo).Distinct().ToListAsync();
                 q = q.Where(x => nos.Contains(x.IF_InvAudNo));
@@ -1135,9 +1135,9 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
                 c_K_DT_Sys = BuildSysInfo(tid),
                 MySummaryTable = new MgMySummaryTable { MyIdx = start, MyCount = list.Count, MyTotal = total },
                 Lst_InvF_InvAudit = list,
-                Lst_InvF_InvAuditDtl = await Db.InvFInvAuditDtls.Where(x => nosList.Contains(x.IF_InvAudNo)).ToListAsync(),
-                Lst_InvF_InvAuditInstLot = await Db.InvFInvAuditInstLots.Where(x => nosList.Contains(x.IF_InvAudNo)).ToListAsync(),
-                Lst_InvF_InvAuditInstSerial = await Db.InvFInvAuditInstSerials.Where(x => nosList.Contains(x.IF_InvAudNo)).ToListAsync()
+                Lst_InvF_InvAuditDtl = await Db.InvFInvAuditDtls.AsNoTracking().Where(x => nosList.Contains(x.IF_InvAudNo)).ToListAsync(),
+                Lst_InvF_InvAuditInstLot = await Db.InvFInvAuditInstLots.AsNoTracking().Where(x => nosList.Contains(x.IF_InvAudNo)).ToListAsync(),
+                Lst_InvF_InvAuditInstSerial = await Db.InvFInvAuditInstSerials.AsNoTracking().Where(x => nosList.Contains(x.IF_InvAudNo)).ToListAsync()
             };
             return PascalJson(BuildOkEntry(rt));
         }
@@ -1410,7 +1410,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvFMoveOrds.AsQueryable();
+            var q = Db.InvFMoveOrds.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(rq.iFMONo)) q = q.Where(x => x.IF_MONo == rq.iFMONo.Trim());
             if (!string.IsNullOrWhiteSpace(rq.invCodeIn)) q = q.Where(x => x.InvCodeIn == rq.invCodeIn.Trim());
             if (!string.IsNullOrWhiteSpace(rq.invCodeOut)) q = q.Where(x => x.InvCodeOut == rq.invCodeOut.Trim());
@@ -1421,7 +1421,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
             if (!string.IsNullOrWhiteSpace(rq.productCodeUser))
             {
                 var pcu = rq.productCodeUser.Trim();
-                var nos = await Db.InvFMoveOrdDtls.Where(d => d.mp_ProductCodeUser == pcu || d.ProductCode == pcu)
+                var nos = await Db.InvFMoveOrdDtls.AsNoTracking().Where(d => d.mp_ProductCodeUser == pcu || d.ProductCode == pcu)
                     .Select(d => d.IF_MONo).Distinct().ToListAsync();
                 q = q.Where(x => nos.Contains(x.IF_MONo));
             }
@@ -1436,9 +1436,9 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
                 c_K_DT_Sys = BuildSysInfo(tid),
                 MySummaryTable = new MgMySummaryTable { MyIdx = start, MyCount = list.Count, MyTotal = total },
                 Lst_InvF_MoveOrd = list,
-                Lst_InvF_MoveOrdDtl = await Db.InvFMoveOrdDtls.Where(x => moNos.Contains(x.IF_MONo)).ToListAsync(),
-                Lst_InvF_MoveOrdInstLot = await Db.InvFMoveOrdInstLots.Where(x => moNos.Contains(x.IF_MONo)).ToListAsync(),
-                Lst_InvF_MoveOrdInstSerial = await Db.InvFMoveOrdInstSerials.Where(x => moNos.Contains(x.IF_MONo)).ToListAsync()
+                Lst_InvF_MoveOrdDtl = await Db.InvFMoveOrdDtls.AsNoTracking().Where(x => moNos.Contains(x.IF_MONo)).ToListAsync(),
+                Lst_InvF_MoveOrdInstLot = await Db.InvFMoveOrdInstLots.AsNoTracking().Where(x => moNos.Contains(x.IF_MONo)).ToListAsync(),
+                Lst_InvF_MoveOrdInstSerial = await Db.InvFMoveOrdInstSerials.AsNoTracking().Where(x => moNos.Contains(x.IF_MONo)).ToListAsync()
             };
             return PascalJson(BuildOkEntry(rt));
         }
@@ -1690,7 +1690,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var bals = await Db.InvInventoryBalances.ToListAsync();
+            var bals = await Db.InvInventoryBalances.AsNoTracking().ToListAsync();
             var prds = await Db.MstProducts.ToDictionaryAsync(p => p.ProductCode);
 
             var rows = bals
@@ -1741,7 +1741,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.MstProductGroups.Where(x => x.FlagActive == "1");
+            var q = Db.MstProductGroups.AsNoTracking().Where(x => x.FlagActive == "1");
             if (!string.IsNullOrWhiteSpace(rq.productGrpCode)) q = q.Where(x => x.ProductGrpCode == rq.productGrpCode.Trim());
             var list = await q.OrderBy(x => x.ProductGrpCode).ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Mst_ProductGroup = list }));
@@ -1798,7 +1798,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
                 .GroupBy(d => d.ProductCode)
                 .Select(g => new { ProductCode = g.Key, TotalOut = g.Sum(x => x.Qty), ValOut = g.Sum(x => x.ValOutAfterDesc) })
                 .ToDictionaryAsync(x => x.ProductCode);
-            var prds = await Db.MstProducts.ToListAsync();
+            var prds = await Db.MstProducts.AsNoTracking().ToListAsync();
             var bals = await Db.InvInventoryBalances.GroupBy(b => b.ProductCode)
                 .Select(g => new { ProductCode = g.Key, QtyEnd = g.Sum(x => x.QtyTotalOK) })
                 .ToDictionaryAsync(x => x.ProductCode);
@@ -1837,7 +1837,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.SerRODocs.Where(x => x.FlagRORepair == "1");
+            var q = Db.SerRODocs.AsNoTracking().Where(x => x.FlagRORepair == "1");
             if (!string.IsNullOrWhiteSpace(rq.roNo)) q = q.Where(x => x.RONo == rq.roNo.Trim());
             if (!string.IsNullOrWhiteSpace(rq.roNoSys)) q = q.Where(x => x.RONoSys == rq.roNoSys.Trim());
             var list = await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -1872,7 +1872,7 @@ public class InventoryController(AppDbContext db, IConfiguration cfg) : MgApiCon
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.DmsOrderDocs.Where(x => x.OrderCategory == cat);
+            var q = Db.DmsOrderDocs.AsNoTracking().Where(x => x.OrderCategory == cat);
             var noSys = cat switch { "DL" => rq.orderDLNoSys, "SR" => rq.orderSRNoSys, _ => rq.orderSONoSys } ?? rq.orderNoSys;
             if (!string.IsNullOrWhiteSpace(noSys)) q = q.Where(x => x.OrderNoSys == noSys.Trim());
             if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => x.ProductCode == rq.productCode.Trim());

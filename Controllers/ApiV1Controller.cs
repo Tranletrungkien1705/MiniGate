@@ -163,7 +163,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     [HttpGet("orgs")]
     public async Task<IActionResult> Orgs()
     {
-        var orgs = await db.Orgs.IgnoreQueryFilters().OrderBy(o => o.CreatedAt).ToListAsync();
+        var orgs = await db.Orgs.AsNoTracking().IgnoreQueryFilters().OrderBy(o => o.CreatedAt).ToListAsync();
         var key = Request.Headers["X-Api-Key"].FirstOrDefault();
         if (string.IsNullOrWhiteSpace(key)) Request.Cookies.TryGetValue(TenantContext.CookieName, out key);
         key = string.IsNullOrWhiteSpace(key) ? TenantContext.DefaultApiKey : key;

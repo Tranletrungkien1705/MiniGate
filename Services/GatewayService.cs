@@ -96,7 +96,7 @@ public sealed class GatewayProxy(IServiceProvider sp, IHttpClientFactory httpFac
                 LatencyMs = sw.ElapsedMilliseconds,
                 CorrelationId = corrId
             });
-            try { await db.SaveChangesAsync(); } catch { }
+            try { await db.SaveChangesAsync(); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("[VinaCore] Suppressed error: {0}", ex.Message); }
         }
 
         ctx.Response.Headers["X-Correlation-ID"] = corrId;

@@ -30,7 +30,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvGenTimesList.AsQueryable();
+            var q = Db.InvGenTimesList.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(rq.genTimesNo)) q = q.Where(x => x.GenTimesNo == rq.genTimesNo.Trim());
             if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => x.ProductCode == rq.productCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.qrType)) q = q.Where(x => x.QRType == rq.qrType.Trim());
@@ -241,7 +241,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.MstProducts.Where(x => x.FlagActive == "1");
+            var q = Db.MstProducts.AsNoTracking().Where(x => x.FlagActive == "1");
             if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => x.ProductCode == rq.productCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.productGrpCode)) q = q.Where(x => x.ProductGrpCode == rq.productGrpCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.productKeyword))
@@ -277,7 +277,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvInventoryVerifiedIDs.AsQueryable();
+            var q = Db.InvInventoryVerifiedIDs.AsNoTracking();
             var mix = (rq.ObjectQRMix ?? rq.ObjectMixCode ?? "").Trim();
             if (!string.IsNullOrWhiteSpace(mix))
                 q = q.Where(x => x.IDNo == mix || x.BoxNo == mix || x.CanNo == mix || x.StampCode == mix || x.PalletNo == mix);
@@ -320,7 +320,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.MstCustomers.Where(x => x.FlagActive == "1");
+            var q = Db.MstCustomers.AsNoTracking().Where(x => x.FlagActive == "1");
             if (!string.IsNullOrWhiteSpace(rq.flagSupplier)) q = q.Where(x => x.FlagSupplier == rq.flagSupplier.Trim());
             if (!string.IsNullOrWhiteSpace(rq.flagDealer)) q = q.Where(x => x.FlagDealer == rq.flagDealer.Trim());
             if (!string.IsNullOrWhiteSpace(rq.flagEndUser)) q = q.Where(x => x.FlagEndUser == rq.flagEndUser.Trim());
@@ -347,7 +347,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvoiceInvoices.AsQueryable();
+            var q = Db.InvoiceInvoices.AsNoTracking();
             var code = rq.invoiceCode ?? rq.Invoice_Invoice?.InvoiceCode;
             if (!string.IsNullOrWhiteSpace(code)) q = q.Where(x => x.InvoiceCode == code.Trim());
             if (!string.IsNullOrWhiteSpace(rq.CustomerCode)) q = q.Where(x => x.CustomerNNTCode == rq.CustomerCode.Trim());
@@ -355,7 +355,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
             if (!string.IsNullOrWhiteSpace(rq.ToDate)) q = q.Where(x => string.Compare(x.InvoiceDateUTC, rq.ToDate.Trim() + " 23:59:59") <= 0);
             var list = await q.OrderByDescending(x => x.Id).ToListAsync();
             var codes = list.Select(x => x.InvoiceCode).ToList();
-            var dtls = await Db.InvoiceInvoiceDtls.Where(d => codes.Contains(d.InvoiceCode)).ToListAsync();
+            var dtls = await Db.InvoiceInvoiceDtls.AsNoTracking().Where(d => codes.Contains(d.InvoiceCode)).ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Invoice_Invoice = list, Lst_Invoice_InvoiceDtl = dtls }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_RptSv_Invoice_Invoice_Get), tid)); }
@@ -407,7 +407,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.MstNNTs.Where(x => x.FlagActive == "1");
+            var q = Db.MstNNTs.AsNoTracking().Where(x => x.FlagActive == "1");
             if (!string.IsNullOrWhiteSpace(rq.MST)) q = q.Where(x => x.MST == rq.MST.Trim());
             if (!string.IsNullOrWhiteSpace(rq.DLCode)) q = q.Where(x => x.DLCode == rq.DLCode.Trim());
             if (!string.IsNullOrWhiteSpace(nntKeyword))
@@ -612,7 +612,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var ids = (rq.Lst_Inv_InventoryVerifiedID ?? new()).Select(x => x.IDNo?.Trim() ?? "").Where(x => x.Length > 0).Distinct().ToList();
             if (ids.Count == 0) throw new MgBizException(MgErr.InvID_ListEmpty, "Danh sách kiểm tra trước xuất trống.");
-            var found = await Db.InvInventoryVerifiedIDs.Where(x => ids.Contains(x.IDNo)).ToListAsync();
+            var found = await Db.InvInventoryVerifiedIDs.AsNoTracking().Where(x => ids.Contains(x.IDNo)).ToListAsync();
             var missing = ids.Except(found.Select(f => f.IDNo)).ToList();
             if (missing.Count > 0) throw new MgBizException(MgErr.InvID_NotFound, $"Thiếu tem: {string.Join(", ", missing)}");
             var alreadyOut = found.Where(f => f.FlagSales == "1").Select(f => f.IDNo).ToList();
@@ -638,7 +638,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var ids = (rq.Lst_Inv_InventoryVerifiedID ?? new()).Select(x => x.IDNo?.Trim() ?? "").Where(x => x.Length > 0).Distinct().ToList();
-            var found = await Db.InvInventoryVerifiedIDs.Where(x => ids.Contains(x.IDNo)).ToListAsync();
+            var found = await Db.InvInventoryVerifiedIDs.AsNoTracking().Where(x => ids.Contains(x.IDNo)).ToListAsync();
             var calc = found.GroupBy(x => x.ProductCode).Select(g => new
             {
                 IVerifiedIDInOutNo = rq.IVerifiedIDInOutNo ?? "",
@@ -732,11 +732,11 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvVerifiedIDInOuts.Where(x => x.RefType == "OUTBYBLOCK");
+            var q = Db.InvVerifiedIDInOuts.AsNoTracking().Where(x => x.RefType == "OUTBYBLOCK");
             if (!string.IsNullOrWhiteSpace(rq.IVerifiedIDInOutNo)) q = q.Where(x => x.IVerifiedIDInOutNo == rq.IVerifiedIDInOutNo.Trim());
             var list = await q.OrderByDescending(x => x.Id).ToListAsync();
             var nos = list.Select(x => x.IVerifiedIDInOutNo).ToList();
-            var stamps = await Db.InvInventoryVerifiedIDs.Where(x => nos.Contains(x.IVerifiedIDInOutNo)).ToListAsync();
+            var stamps = await Db.InvInventoryVerifiedIDs.AsNoTracking().Where(x => nos.Contains(x.IVerifiedIDInOutNo)).ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Inv_VerifiedIDInOut = list, Lst_Inv_InventoryVerifiedID = stamps }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, actionName, tid)); }
@@ -781,7 +781,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvInventoryBalanceLots.Where(x => x.QtyTotalOK > 0);
+            var q = Db.InvInventoryBalanceLots.AsNoTracking().Where(x => x.QtyTotalOK > 0);
             if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => x.ProductCode == rq.productCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.invCode)) q = q.Where(x => x.InvCode == rq.invCode.Trim());
             var list = await q.OrderBy(x => x.ProductLotNo).ToListAsync();
@@ -805,9 +805,9 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
             if (string.IsNullOrEmpty(key)) throw new MgBizException(MgErr.InBrand_InvalidInput, "Thiếu IDNo hoặc BlockNo.");
             var item = await Db.DvpPackIdInBoxes.FirstOrDefaultAsync(x => (x.IDNo == key || x.BlockNo == key) && x.FlagActive == "1");
             var blockNo = item?.BlockNo ?? key;
-            var blocks = await Db.DvpPackBlockSamePrds.Where(x => x.BlockNo == blockNo && x.FlagActive == "1").ToListAsync();
+            var blocks = await Db.DvpPackBlockSamePrds.AsNoTracking().Where(x => x.BlockNo == blockNo && x.FlagActive == "1").ToListAsync();
             if (blocks.Count == 0) throw new MgBizException(MgErr.Pack_Block_SamePrd_NotFound, $"Không tìm thấy Block SamePrd cho '{key}'.");
-            var ids = await Db.DvpPackIdInBoxes.Where(x => x.BlockNo == blockNo && x.FlagActive == "1").ToListAsync();
+            var ids = await Db.DvpPackIdInBoxes.AsNoTracking().Where(x => x.BlockNo == blockNo && x.FlagActive == "1").ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Pack_Block_SamePrd = blocks, Lst_Pack_IDInBox = ids }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Pack_Block_SamePrd_GetAllByIDNo), tid)); }
@@ -826,10 +826,10 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var blockNo = (rq.BlockNo ?? rq.BoxNo ?? "").Trim();
             var blocks = string.IsNullOrEmpty(blockNo)
-                ? await Db.DvpPackBlockSamePrds.Where(x => x.FlagActive == "1").OrderByDescending(x => x.Id).ToListAsync()
-                : await Db.DvpPackBlockSamePrds.Where(x => x.BlockNo == blockNo && x.FlagActive == "1").ToListAsync();
+                ? await Db.DvpPackBlockSamePrds.AsNoTracking().Where(x => x.FlagActive == "1").OrderByDescending(x => x.Id).ToListAsync()
+                : await Db.DvpPackBlockSamePrds.AsNoTracking().Where(x => x.BlockNo == blockNo && x.FlagActive == "1").ToListAsync();
             var bNos = blocks.Select(b => b.BlockNo).ToList();
-            var ids = await Db.DvpPackIdInBoxes.Where(x => bNos.Contains(x.BlockNo) && x.FlagActive == "1").ToListAsync();
+            var ids = await Db.DvpPackIdInBoxes.AsNoTracking().Where(x => bNos.Contains(x.BlockNo) && x.FlagActive == "1").ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Pack_Block_SamePrd = blocks, Lst_Pack_IDInBox = ids }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Pack_Block_SamePrd_GetAllByBoxNo), tid)); }
@@ -948,10 +948,10 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var mixNo = (rq.BlockMixNo ?? rq.BoxNo ?? "").Trim();
             var blocks = string.IsNullOrEmpty(mixNo)
-                ? await Db.DvpPackBlockMixPrds.Where(x => x.FlagActive == "1").OrderByDescending(x => x.Id).ToListAsync()
-                : await Db.DvpPackBlockMixPrds.Where(x => x.BlockMixNo == mixNo && x.FlagActive == "1").ToListAsync();
+                ? await Db.DvpPackBlockMixPrds.AsNoTracking().Where(x => x.FlagActive == "1").OrderByDescending(x => x.Id).ToListAsync()
+                : await Db.DvpPackBlockMixPrds.AsNoTracking().Where(x => x.BlockMixNo == mixNo && x.FlagActive == "1").ToListAsync();
             var mNos = blocks.Select(b => b.BlockMixNo).ToList();
-            var ids = await Db.DvpPackIdInBoxes.Where(x => mNos.Contains(x.BlockMixNo) && x.FlagActive == "1").ToListAsync();
+            var ids = await Db.DvpPackIdInBoxes.AsNoTracking().Where(x => mNos.Contains(x.BlockMixNo) && x.FlagActive == "1").ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Pack_Block_MixPrd = blocks, Lst_Pack_IDInBlockMixPrd = ids }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Pack_Block_MixPrd_GetAllByBoxNo), tid)); }
@@ -1024,7 +1024,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.MstInventories.Where(x => x.FlagActive == "1");
+            var q = Db.MstInventories.AsNoTracking().Where(x => x.FlagActive == "1");
             if (!string.IsNullOrWhiteSpace(rq.invCode)) q = q.Where(x => EF.Functions.Like(x.InvBUPattern, $"%{rq.invCode.Trim()}%") || x.InvCode == rq.invCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.flagInOut)) q = q.Where(x => x.FlagIn_Out == rq.flagInOut.Trim());
             if (!string.IsNullOrWhiteSpace(rq.invKeyword))
@@ -1291,14 +1291,14 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvFFrmOuts.AsQueryable();
+            var q = Db.InvFFrmOuts.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(rq.IF_FONo)) q = q.Where(x => x.IF_FONo == rq.IF_FONo.Trim());
             if (!string.IsNullOrWhiteSpace(rq.FOutStatus)) q = q.Where(x => x.FOutStatus == rq.FOutStatus.Trim());
             if (!string.IsNullOrWhiteSpace(rq.FromDTime)) q = q.Where(x => string.Compare(x.CreateDTimeUTC, rq.FromDTime.Trim()) >= 0);
             if (!string.IsNullOrWhiteSpace(rq.ToDTime)) q = q.Where(x => string.Compare(x.CreateDTimeUTC, rq.ToDTime.Trim() + " 23:59:59") <= 0);
             var list = await q.OrderByDescending(x => x.Id).ToListAsync();
             var nos = list.Select(x => x.IF_FONo).ToList();
-            var dtls = await Db.InvFFrmOutDtls.Where(d => nos.Contains(d.IF_FONo)).ToListAsync();
+            var dtls = await Db.InvFFrmOutDtls.AsNoTracking().Where(d => nos.Contains(d.IF_FONo)).ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_InvF_FrmOut = list, Lst_InvF_FrmOutDtl = dtls }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_InvF_FrmOut_Get), tid)); }
@@ -1388,14 +1388,14 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvFBrokenStamps.AsQueryable();
+            var q = Db.InvFBrokenStamps.AsNoTracking();
             var bsNo = rq.IF_BSNo ?? rq.brokenStampNo;
             if (!string.IsNullOrWhiteSpace(bsNo)) q = q.Where(x => x.IF_BSNo == bsNo.Trim());
             var ws = rq.workShopCode ?? rq.invCode;
             if (!string.IsNullOrWhiteSpace(ws)) q = q.Where(x => x.WorkShopCode == ws.Trim());
             var list = await q.OrderByDescending(x => x.Id).ToListAsync();
             var nos = list.Select(x => x.IF_BSNo).ToList();
-            var dtls = await Db.InvFBrokenStampDtls.Where(d => nos.Contains(d.IF_BSNo)).ToListAsync();
+            var dtls = await Db.InvFBrokenStampDtls.AsNoTracking().Where(d => nos.Contains(d.IF_BSNo)).ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_InvF_BrokenStamp = list, Lst_InvF_BrokenStampDtl = dtls }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_InvF_BrokenStamp_Get), tid)); }
@@ -1484,7 +1484,7 @@ public class EQRController(AppDbContext db, IConfiguration cfg) : MgApiControlle
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvInventoryBalances.Where(x => x.QtyTotalOK > 0);
+            var q = Db.InvInventoryBalances.AsNoTracking().Where(x => x.QtyTotalOK > 0);
             if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => x.ProductCode == rq.productCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.invCode)) q = q.Where(x => x.InvCode == rq.invCode.Trim());
             var list = await q.OrderBy(x => x.InvCode).ThenBy(x => x.ProductCode).ToListAsync();

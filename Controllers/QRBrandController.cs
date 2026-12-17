@@ -33,7 +33,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
             if (string.IsNullOrEmpty(qr))
                 throw new MgBizException(MgErr.InBrand_InvalidInput, "Thiếu mã QR (IDNo / BoxNo / PalletNo / ObjectQRMix).");
 
-            var matches = await Db.InvInventoryVerifiedIDs
+            var matches = await Db.InvInventoryVerifiedIDs.AsNoTracking()
                 .Where(x => x.IDNo == qr || x.BoxNo == qr || x.PalletNo == qr || x.CanNo == qr || x.StampCode == qr)
                 .ToListAsync();
             if (matches.Count == 0)
@@ -77,7 +77,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.MstInventories.AsQueryable();
+            var q = Db.MstInventories.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(rq.FlagActive)) q = q.Where(x => x.FlagActive == rq.FlagActive.Trim());
             if (!string.IsNullOrWhiteSpace(rq.invCode)) q = q.Where(x => EF.Functions.Like(x.InvBUPattern, $"%{rq.invCode.Trim()}%") || x.InvCode == rq.invCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.invKeyword))
@@ -250,7 +250,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var idVal = (rq.ID_No ?? rq.IDNo ?? rq.Map_IDInBox?.IDNo ?? "").Trim();
-            var q = Db.MapIDInBoxes.Where(x => x.FlagActive == "1");
+            var q = Db.MapIDInBoxes.AsNoTracking().Where(x => x.FlagActive == "1");
             if (!string.IsNullOrEmpty(idVal)) q = q.Where(x => x.IDNo == idVal);
             if (!string.IsNullOrWhiteSpace(rq.BoxNo)) q = q.Where(x => x.BoxNo == rq.BoxNo.Trim());
             var list = await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -332,7 +332,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
                 p.TotalValPointAvail = Math.Max(0, p.TotalValPoint - p.TotalValPointUsed - p.TotalValPointExpired);
             var prgs = list.Select(x => x.ProgramNoSys).Distinct().ToList();
             var dtls = includeDtl
-                ? await Db.RptSvNDStorePointDtls.Where(d => prgs.Contains(d.ProgramNoSys)).OrderByDescending(d => d.Id).ToListAsync()
+                ? await Db.RptSvNDStorePointDtls.AsNoTracking().Where(d => prgs.Contains(d.ProgramNoSys)).OrderByDescending(d => d.Id).ToListAsync()
                 : new();
             return PascalJson(BuildOkEntry(new
             {
@@ -362,15 +362,15 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         if (!ok) return AuthorizeFailedJson();
         try
         {
-            var q = Db.RptSvNDExchangePoints.Where(x => x.FlagActive == "1");
+            var q = Db.RptSvNDExchangePoints.AsNoTracking().Where(x => x.FlagActive == "1");
             if (!string.IsNullOrWhiteSpace(rq.UserId)) q = q.Where(x => x.UserID == rq.UserId.Trim());
             if (!string.IsNullOrWhiteSpace(rq.ExchangeNo)) q = q.Where(x => x.ExchangeNo == rq.ExchangeNo.Trim());
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
             var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
             var nos = list.Select(x => x.ExchangeNo).ToList();
-            var prds = includeChildren ? await Db.RptSvNDExchangePointInstProducts.Where(p => nos.Contains(p.ExchangeNo)).ToListAsync() : new();
-            var prgs = includeChildren ? await Db.RptSvNDExchangePointInstPrograms.Where(p => nos.Contains(p.ExchangeNo)).ToListAsync() : new();
+            var prds = includeChildren ? await Db.RptSvNDExchangePointInstProducts.AsNoTracking().Where(p => nos.Contains(p.ExchangeNo)).ToListAsync() : new();
+            var prgs = includeChildren ? await Db.RptSvNDExchangePointInstPrograms.AsNoTracking().Where(p => nos.Contains(p.ExchangeNo)).ToListAsync() : new();
             return PascalJson(BuildOkEntry(new
             {
                 c_K_DT_Sys = BuildSysInfo(tid),
@@ -396,7 +396,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         if (!ok) return AuthorizeFailedJson();
         try
         {
-            var q = Db.MstRatingStandards.Where(x => x.FlagActive == "1");
+            var q = Db.MstRatingStandards.AsNoTracking().Where(x => x.FlagActive == "1");
             if (!string.IsNullOrWhiteSpace(rq.ProductCode)) q = q.Where(x => x.ProductCode == rq.ProductCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.OrgID_PD)) q = q.Where(x => x.OrgID_PD == rq.OrgID_PD.Trim());
             var list = await q.OrderBy(x => x.RateStandardNo).ToListAsync();
@@ -415,13 +415,13 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         if (!ok) return AuthorizeFailedJson();
         try
         {
-            var q = Db.RptSvNDProductRatings.Where(x => x.FlagActive == "1");
+            var q = Db.RptSvNDProductRatings.AsNoTracking().Where(x => x.FlagActive == "1");
             if (!string.IsNullOrWhiteSpace(rq.ProductCode)) q = q.Where(x => x.ProductCode == rq.ProductCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.OrgID_PD)) q = q.Where(x => x.OrgID_PD == rq.OrgID_PD.Trim());
             var list = await q.OrderByDescending(x => x.Id).ToListAsync();
             var prdCodes = list.Select(x => x.ProductCode).ToList();
-            var times = await Db.RptSvNDRatingTimes.Where(r => prdCodes.Contains(r.ProductCode) && r.FlagActive == "1").OrderByDescending(r => r.Id).Take(20).ToListAsync();
-            var stds = await Db.MstRatingStandards.Where(s => prdCodes.Contains(s.ProductCode) && s.FlagActive == "1").ToListAsync();
+            var times = await Db.RptSvNDRatingTimes.AsNoTracking().Where(r => prdCodes.Contains(r.ProductCode) && r.FlagActive == "1").OrderByDescending(r => r.Id).Take(20).ToListAsync();
+            var stds = await Db.MstRatingStandards.AsNoTracking().Where(s => prdCodes.Contains(s.ProductCode) && s.FlagActive == "1").ToListAsync();
             return PascalJson(BuildOkEntry(new
             {
                 c_K_DT_Sys = BuildSysInfo(tid),
@@ -451,7 +451,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
                 q = q.Where(x => x.OrgID == rq.OrgID_PD.Trim());
             if (!string.IsNullOrEmpty(uid))
             {
-                var ratedCodes = await Db.RptSvNDRatingTimes
+                var ratedCodes = await Db.RptSvNDRatingTimes.AsNoTracking()
                     .Where(r => r.FlagActive == "1" && (r.UserID == uid || r.AccountId == uid))
                     .Select(r => r.ProductCode)
                     .Distinct()
@@ -555,7 +555,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         if (!ok) return AuthorizeFailedJson();
         try
         {
-            var q = Db.RptSvNDRatingTimes.Where(x => x.FlagActive == "1");
+            var q = Db.RptSvNDRatingTimes.AsNoTracking().Where(x => x.FlagActive == "1");
             if (!string.IsNullOrWhiteSpace(rq.UserId)) q = q.Where(x => x.UserID == rq.UserId.Trim());
             if (!string.IsNullOrWhiteSpace(rq.RatingNo)) q = q.Where(x => x.RatingNo == rq.RatingNo.Trim());
             if (!string.IsNullOrWhiteSpace(rq.ProductCode)) q = q.Where(x => x.ProductCode == rq.ProductCode.Trim());
@@ -563,7 +563,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
             var total = await q.CountAsync();
             var list = await q.OrderByDescending(x => x.Id).Skip(start).Take(count).ToListAsync();
             var nos = list.Select(x => x.RatingNo).ToList();
-            var stds = includeStandards ? await Db.RptSvNDRatingTimesInstStandards.Where(s => nos.Contains(s.RatingNo)).ToListAsync() : new();
+            var stds = includeStandards ? await Db.RptSvNDRatingTimesInstStandards.AsNoTracking().Where(s => nos.Contains(s.RatingNo)).ToListAsync() : new();
             return PascalJson(BuildOkEntry(new
             {
                 c_K_DT_Sys = BuildSysInfo(tid),
@@ -699,7 +699,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         if (!ok) return AuthorizeFailedJson();
         try
         {
-            var q = Db.RptSvNDUserRegisterTopics.AsQueryable();
+            var q = Db.RptSvNDUserRegisterTopics.AsNoTracking();
             var uid = !string.IsNullOrWhiteSpace(rq.UserID) ? rq.UserID.Trim() : user;
             if (!string.IsNullOrWhiteSpace(uid)) q = q.Where(x => x.UserID == uid);
             var list = await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -763,7 +763,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvInventoryVerifiedIDs.Where(x => x.FlagBox == "1");
+            var q = Db.InvInventoryVerifiedIDs.AsNoTracking().Where(x => x.FlagBox == "1");
             if (!string.IsNullOrWhiteSpace(rq.BoxNo)) q = q.Where(x => x.BoxNo == rq.BoxNo.Trim());
             if (!string.IsNullOrWhiteSpace(rq.IDNo)) q = q.Where(x => x.IDNo == rq.IDNo.Trim());
             var list = await q.OrderByDescending(x => x.Id).ToListAsync();

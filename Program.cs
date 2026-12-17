@@ -185,7 +185,7 @@ app.MapGet("/api/bi/summary", async (AppDbContext db, int? days) =>
 {
     var d = Math.Clamp(days ?? 7, 1, 90);
     var from = DateTime.Now.Date.AddDays(-(d - 1));
-    var q = db.Logs.IgnoreQueryFilters().Where(l => l.At >= from);
+    var q = db.Logs.AsNoTracking().IgnoreQueryFilters().Where(l => l.At >= from);
 
     var total = await q.CountAsync();
     var errors = await q.CountAsync(l => l.StatusCode >= 400);
@@ -242,7 +242,7 @@ app.MapGet("/api/bi/summary", async (AppDbContext db, int? days) =>
         };
     });
 
-    var deadLetterWebhooks = await db.WebhookDeliveries.IgnoreQueryFilters().CountAsync(w => w.Status == "DEAD_LETTER");
+    var deadLetterWebhooks = await db.WebhookDeliveries.AsNoTracking().IgnoreQueryFilters().CountAsync(w => w.Status == "DEAD_LETTER");
 
     return Results.Ok(new
     {

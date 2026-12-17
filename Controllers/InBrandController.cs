@@ -30,7 +30,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvGenTimesList.AsQueryable();
+            var q = Db.InvGenTimesList.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(rq.genTimesNo)) q = q.Where(x => EF.Functions.Like(x.GenTimesNo, $"%{rq.genTimesNo.Trim()}%"));
             if (!string.IsNullOrWhiteSpace(rq.productCode)) q = q.Where(x => x.ProductCode == rq.productCode.Trim());
             if (!string.IsNullOrWhiteSpace(rq.qrType)) q = q.Where(x => x.QRType == rq.qrType.Trim());
@@ -208,7 +208,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvInventoryVerifiedIDs.AsQueryable();
+            var q = Db.InvInventoryVerifiedIDs.AsNoTracking();
             var mix = (rq.ObjectQRMix ?? rq.ObjectMixCode ?? "").Trim();
             if (!string.IsNullOrWhiteSpace(mix))
                 q = q.Where(x => x.IDNo == mix || x.BoxNo == mix || x.CanNo == mix || x.StampCode == mix);
@@ -405,7 +405,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
             var ids = (rq.Lst_Inv_InventoryVerifiedID ?? new()).Select(x => x.IDNo?.Trim() ?? "").Where(x => x.Length > 0).Distinct().ToList();
             if (ids.Count == 0) throw new MgBizException(MgErr.InBrand_InvalidInput, "Danh sách tem cần kiểm tra trước xuất trống.");
 
-            var found = await Db.InvInventoryVerifiedIDs.Where(x => ids.Contains(x.IDNo)).ToListAsync();
+            var found = await Db.InvInventoryVerifiedIDs.AsNoTracking().Where(x => ids.Contains(x.IDNo)).ToListAsync();
             var missing = ids.Except(found.Select(f => f.IDNo)).ToList();
             if (missing.Count > 0)
                 throw new MgBizException(MgErr.InBrand_IDNoNotFound, $"Các tem không tồn tại: {string.Join(", ", missing)}");
@@ -435,7 +435,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var ids = (rq.Lst_Inv_InventoryVerifiedID ?? new()).Select(x => x.IDNo?.Trim() ?? "").Where(x => x.Length > 0).Distinct().ToList();
-            var found = await Db.InvInventoryVerifiedIDs.Where(x => ids.Contains(x.IDNo)).ToListAsync();
+            var found = await Db.InvInventoryVerifiedIDs.AsNoTracking().Where(x => ids.Contains(x.IDNo)).ToListAsync();
             var calc = found.GroupBy(x => x.ProductCode).Select(g => new
             {
                 IVerifiedIDInOutNo = rq.IVerifiedIDInOutNo ?? "",
@@ -552,9 +552,9 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
             if (string.IsNullOrEmpty(qr))
                 throw new MgBizException(MgErr.InBrand_InvalidInput, "Thiếu mã QR cần tra cứu (ObjectQRMix / IDNo / BoxNo).");
 
-            var byId = await Db.InvInventoryVerifiedIDs.Where(x => x.IDNo == qr).ToListAsync();
-            var byBox = byId.Count == 0 ? await Db.InvInventoryVerifiedIDs.Where(x => x.BoxNo == qr).ToListAsync() : new();
-            var byCan = (byId.Count == 0 && byBox.Count == 0) ? await Db.InvInventoryVerifiedIDs.Where(x => x.CanNo == qr).ToListAsync() : new();
+            var byId = await Db.InvInventoryVerifiedIDs.AsNoTracking().Where(x => x.IDNo == qr).ToListAsync();
+            var byBox = byId.Count == 0 ? await Db.InvInventoryVerifiedIDs.AsNoTracking().Where(x => x.BoxNo == qr).ToListAsync() : new();
+            var byCan = (byId.Count == 0 && byBox.Count == 0) ? await Db.InvInventoryVerifiedIDs.AsNoTracking().Where(x => x.CanNo == qr).ToListAsync() : new();
 
             var matches = byId.Count > 0 ? byId : byBox.Count > 0 ? byBox : byCan;
             if (matches.Count == 0)
@@ -780,7 +780,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
             if (hit == null)
                 throw new MgBizException(MgErr.InBrand_BoxNotFound, $"Không tìm thấy bản ghi ghép hộp cho '{idOrBox}'.");
 
-            var allInBox = await Db.MapIDInBoxes.Where(x => x.BoxNo == hit.BoxNo && x.FlagActive == "1").OrderBy(x => x.IDNo).ToListAsync();
+            var allInBox = await Db.MapIDInBoxes.AsNoTracking().Where(x => x.BoxNo == hit.BoxNo && x.FlagActive == "1").OrderBy(x => x.IDNo).ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Map_IDInBox = allInBox }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Map_IDInBox_GetAllByIDNo), tid)); }
@@ -799,8 +799,8 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var idNo = (rq.ID_No ?? rq.IDNo ?? "").Trim();
-            var list = await Db.MapIDInBoxes.Where(x => (x.IDNo == idNo || x.BoxNo == idNo) && x.FlagActive == "1").ToListAsync();
-            var stamps = await Db.InvInventoryVerifiedIDs.Where(x => x.IDNo == idNo || x.BoxNo == idNo).ToListAsync();
+            var list = await Db.MapIDInBoxes.AsNoTracking().Where(x => (x.IDNo == idNo || x.BoxNo == idNo) && x.FlagActive == "1").ToListAsync();
+            var stamps = await Db.InvInventoryVerifiedIDs.AsNoTracking().Where(x => x.IDNo == idNo || x.BoxNo == idNo).ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Map_IDInBox = list, Lst_Inv_InventoryVerifiedID = stamps }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Map_IDInBox_GetInvOutByIDNo), tid)); }
@@ -1053,13 +1053,13 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvVerifiedIDInOuts.AsQueryable();
+            var q = Db.InvVerifiedIDInOuts.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(refType)) q = q.Where(x => x.RefType == refType);
             if (!string.IsNullOrWhiteSpace(no)) q = q.Where(x => x.IVerifiedIDInOutNo == no.Trim());
             if (!string.IsNullOrWhiteSpace(productCode)) q = q.Where(x => x.ProductCode == productCode.Trim());
             var list = await q.OrderByDescending(x => x.Id).ToListAsync();
             var nos = list.Select(x => x.IVerifiedIDInOutNo).ToList();
-            var stamps = await Db.InvInventoryVerifiedIDs.Where(x => nos.Contains(x.IVerifiedIDInOutNo)).ToListAsync();
+            var stamps = await Db.InvInventoryVerifiedIDs.AsNoTracking().Where(x => nos.Contains(x.IVerifiedIDInOutNo)).ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Inv_VerifiedIDInOut = list, Lst_Inv_InventoryVerifiedID = stamps }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, actionName, tid)); }
@@ -1153,11 +1153,11 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
 
             var map = await Db.MapIDInBoxes.FirstOrDefaultAsync(x => (x.IDNo == key || x.BoxNo == key) && x.FlagActive == "1");
             var boxNo = map?.BoxNo ?? key;
-            var blocks = await Db.MapBlocks.Where(x => x.BoxNo == boxNo && x.FlagActive == "1").ToListAsync();
+            var blocks = await Db.MapBlocks.AsNoTracking().Where(x => x.BoxNo == boxNo && x.FlagActive == "1").ToListAsync();
             if (blocks.Count == 0)
                 throw new MgBizException(MgErr.InBrand_BlockNotFound, $"Không tìm thấy block cho '{key}'.");
 
-            var ids = await Db.MapIDInBoxes.Where(x => x.BoxNo == boxNo && x.FlagActive == "1").ToListAsync();
+            var ids = await Db.MapIDInBoxes.AsNoTracking().Where(x => x.BoxNo == boxNo && x.FlagActive == "1").ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_Map_Block = blocks, Lst_Map_IDInBox = ids }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_Map_Block_GetAllByIDNo), tid)); }
@@ -1278,14 +1278,14 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
         try
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
-            var q = Db.InvFBrokenStamps.AsQueryable();
+            var q = Db.InvFBrokenStamps.AsNoTracking();
             var bsNo = rq.IF_BSNo ?? rq.brokenStampNo;
             if (!string.IsNullOrWhiteSpace(bsNo)) q = q.Where(x => x.IF_BSNo == bsNo.Trim());
             var ws = rq.workShopCode ?? rq.invCode;
             if (!string.IsNullOrWhiteSpace(ws)) q = q.Where(x => x.WorkShopCode == ws.Trim());
             var list = await q.OrderByDescending(x => x.Id).ToListAsync();
             var nos = list.Select(x => x.IF_BSNo).ToList();
-            var dtls = await Db.InvFBrokenStampDtls.Where(d => nos.Contains(d.IF_BSNo)).ToListAsync();
+            var dtls = await Db.InvFBrokenStampDtls.AsNoTracking().Where(d => nos.Contains(d.IF_BSNo)).ToListAsync();
             return PascalJson(BuildOkEntry(new { c_K_DT_Sys = BuildSysInfo(tid), Lst_InvF_BrokenStamp = list, Lst_InvF_BrokenStampDtl = dtls }));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(WA_InvF_BrokenStamp_Get), tid)); }
