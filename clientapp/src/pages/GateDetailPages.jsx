@@ -37,7 +37,7 @@ export function GateClientDetailPage() {
   const [copied, setCopied] = useState(false)
 
   // New RouteScope form
-  const [newScope, setNewScope] = useState({ routePrefix: '', allowedMethods: 'GET,POST', rateLimitOverride: 60 })
+  const [newScope, setNewScope] = useState({ routePrefix: '', allowedMethods: 'GET,POST', customRateLimitPerMin: 60 })
 
   const loadAll = useCallback(async () => {
     setLoading(true)
@@ -152,10 +152,10 @@ export function GateClientDetailPage() {
     setBusy(true)
     try {
       await api.saveRouteScope({
-        apiClientId: Number(client.id),
+        clientId: Number(client.id),
         routePrefix: newScope.routePrefix,
         allowedMethods: newScope.allowedMethods || 'GET,POST',
-        rateLimitOverride: Number(newScope.rateLimitOverride) || 60,
+        customRateLimitPerMin: Number(newScope.customRateLimitPerMin) || 60,
         isAllowed: true,
       })
       setMsg({ ok: true, text: `Đã gắn quyền truy cập tuyến /gw/${newScope.routePrefix}.` })
@@ -299,7 +299,7 @@ export function GateClientDetailPage() {
                 </select>
               </Field>
               <Field label="HTTP Methods cho phép"><input value={newScope.allowedMethods} onChange={e => setNewScope(s => ({ ...s, allowedMethods: e.target.value }))} placeholder="GET,POST,PUT" /></Field>
-              <Field label="Rate Limit riêng (/phút)" style={{ maxWidth: 180 }}><input type="number" min={1} value={newScope.rateLimitOverride} onChange={e => setNewScope(s => ({ ...s, rateLimitOverride: e.target.value }))} /></Field>
+              <Field label="Rate Limit riêng (/phút)" style={{ maxWidth: 180 }}><input type="number" min={1} value={newScope.customRateLimitPerMin} onChange={e => setNewScope(s => ({ ...s, customRateLimitPerMin: e.target.value }))} /></Field>
               <div style={{ flex: 'none' }}><button type="submit" className="btn" disabled={busy}>+ Thêm Scope</button></div>
             </div>
           </form>
@@ -312,7 +312,7 @@ export function GateClientDetailPage() {
                     <tr key={s.id}>
                       <td><code>/gw/{s.routePrefix}</code></td>
                       <td><code>{s.allowedMethods || '*'}</code></td>
-                      <td className="right tnum">{s.rateLimitOverride || client.rateLimitPerMin}/phút</td>
+                      <td className="right tnum">{s.customRateLimitPerMin || client.rateLimitPerMin}/phút</td>
                       <td><Badge text={s.isAllowed === false ? 'DENIED' : 'ALLOWED'} /></td>
                       <td className="right"><button type="button" className="btn xs danger" onClick={() => removeScope(s.id)}>Gỡ</button></td>
                     </tr>
@@ -468,7 +468,7 @@ export function GateRouteDetailPage() {
     return clients.filter(c => {
       const sc = String(c.allowedScopes || '*').toLowerCase()
       if (sc.includes('*') || sc.split(/[,\s]+/).includes(pref)) return true
-      return scopes.some(s => String(s.apiClientId) === String(c.id) && String(s.routePrefix || '').toLowerCase() === pref && s.isAllowed !== false)
+      return scopes.some(s => String(s.clientId) === String(c.id) && String(s.routePrefix || '').toLowerCase() === pref && s.isAllowed !== false)
     })
   }, [route, clients, scopes])
 
