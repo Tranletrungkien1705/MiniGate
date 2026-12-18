@@ -52,40 +52,54 @@ public class ApprovalsController : MgApiControllerBase
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var q = Db.ApprvApprovals.AsNoTracking();
 
-            var codeSys = !string.IsNullOrWhiteSpace(strApprvCodeSys) ? strApprvCodeSys.Trim() : rq.Apprv_Approval?.ApprvCodeSys?.Trim();
+            var codeSys = !string.IsNullOrWhiteSpace(strApprvCodeSys) ? strApprvCodeSys.Trim()
+                : !string.IsNullOrWhiteSpace(rq.strApprvCodeSys) ? rq.strApprvCodeSys.Trim()
+                : rq.Apprv_Approval?.ApprvCodeSys?.Trim();
             if (!string.IsNullOrWhiteSpace(codeSys))
                 q = q.Where(x => x.ApprvCodeSys == codeSys);
 
-            if (!string.IsNullOrWhiteSpace(strApprvStatus))
-                q = q.Where(x => x.ApprvStatus == strApprvStatus.Trim());
+            var apprvStatus = !string.IsNullOrWhiteSpace(strApprvStatus) ? strApprvStatus.Trim() : rq.strApprvStatus?.Trim();
+            if (!string.IsNullOrWhiteSpace(apprvStatus))
+                q = q.Where(x => x.ApprvStatus == apprvStatus);
 
-            if (!string.IsNullOrWhiteSpace(strFilterStatus))
+            var filterStatus = !string.IsNullOrWhiteSpace(strFilterStatus) ? strFilterStatus : rq.strFilterStatus;
+            if (!string.IsNullOrWhiteSpace(filterStatus))
             {
-                var sts = SplitStatusList(strFilterStatus);
+                var sts = SplitStatusList(filterStatus);
                 if (sts.Count > 0) q = q.Where(x => sts.Contains(x.ApprvStatus));
             }
-            if (!string.IsNullOrWhiteSpace(strCreateBy))
+            var createBy = !string.IsNullOrWhiteSpace(strCreateBy) ? strCreateBy : rq.strCreateBy;
+            if (!string.IsNullOrWhiteSpace(createBy))
             {
-                var creators = SplitStatusList(strCreateBy).Select(s => s.ToLowerInvariant()).ToList();
+                var creators = SplitStatusList(createBy).Select(s => s.ToLowerInvariant()).ToList();
                 if (creators.Count > 0) q = q.Where(x => creators.Contains(x.CreateBy.ToLower()));
             }
-            if (!string.IsNullOrWhiteSpace(strCreateDTimeFrom))
-                q = q.Where(x => string.Compare(x.CreateDTimeUTC, strCreateDTimeFrom.Trim()) >= 0);
-            if (!string.IsNullOrWhiteSpace(strCreateDTimeTo))
-                q = q.Where(x => string.Compare(x.CreateDTimeUTC, strCreateDTimeTo.Trim()) <= 0);
-            if (!string.IsNullOrWhiteSpace(strLUDTimeFrom))
-                q = q.Where(x => string.Compare(x.LUDTimeUTC, strLUDTimeFrom.Trim()) >= 0);
-            if (!string.IsNullOrWhiteSpace(strLUDTimeTo))
-                q = q.Where(x => string.Compare(x.LUDTimeUTC, strLUDTimeTo.Trim()) <= 0);
-            if (!string.IsNullOrWhiteSpace(strTplName))
-                q = q.Where(x => x.mtpl_TplName == strTplName.Trim());
-            if (!string.IsNullOrWhiteSpace(strKeyword))
+            var createFrom = !string.IsNullOrWhiteSpace(strCreateDTimeFrom) ? strCreateDTimeFrom.Trim() : rq.strCreateDTimeFrom?.Trim();
+            if (!string.IsNullOrWhiteSpace(createFrom))
+                q = q.Where(x => string.Compare(x.CreateDTimeUTC, createFrom) >= 0);
+            var createTo = !string.IsNullOrWhiteSpace(strCreateDTimeTo) ? strCreateDTimeTo.Trim() : rq.strCreateDTimeTo?.Trim();
+            if (!string.IsNullOrWhiteSpace(createTo))
+                q = q.Where(x => string.Compare(x.CreateDTimeUTC, createTo) <= 0);
+            var luFrom = !string.IsNullOrWhiteSpace(strLUDTimeFrom) ? strLUDTimeFrom.Trim() : rq.strLUDTimeFrom?.Trim();
+            if (!string.IsNullOrWhiteSpace(luFrom))
+                q = q.Where(x => string.Compare(x.LUDTimeUTC, luFrom) >= 0);
+            var luTo = !string.IsNullOrWhiteSpace(strLUDTimeTo) ? strLUDTimeTo.Trim() : rq.strLUDTimeTo?.Trim();
+            if (!string.IsNullOrWhiteSpace(luTo))
+                q = q.Where(x => string.Compare(x.LUDTimeUTC, luTo) <= 0);
+            var tplName = !string.IsNullOrWhiteSpace(strTplName) ? strTplName.Trim() : rq.strTplName?.Trim();
+            if (!string.IsNullOrWhiteSpace(tplName))
+                q = q.Where(x => x.mtpl_TplName == tplName);
+            var keyword = !string.IsNullOrWhiteSpace(strKeyword) ? strKeyword.Trim() : rq.strKeyword?.Trim();
+            if (!string.IsNullOrWhiteSpace(keyword))
             {
-                var kw = $"%{strKeyword.Trim()}%";
+                var kw = $"%{keyword}%";
                 q = q.Where(x => EF.Functions.Like(x.ApprvName, kw) || EF.Functions.Like(x.ApprvCode, kw) || EF.Functions.Like(x.ApprvDesc, kw) || EF.Functions.Like(x.CreateBy, kw) || EF.Functions.Like(x.mtpl_TplName, kw));
             }
 
-            var targetUser = !string.IsNullOrWhiteSpace(strUserCodeActual) ? strUserCodeActual.Trim() : strUserCodeActualVA?.Trim();
+            var targetUser = !string.IsNullOrWhiteSpace(strUserCodeActual) ? strUserCodeActual.Trim()
+                : !string.IsNullOrWhiteSpace(rq.strUserCodeActual) ? rq.strUserCodeActual.Trim()
+                : !string.IsNullOrWhiteSpace(strUserCodeActualVA) ? strUserCodeActualVA.Trim()
+                : rq.strUserCodeActualVA?.Trim();
             if (!string.IsNullOrWhiteSpace(targetUser))
             {
                 var wfCodes = await Db.ApprvApprovalWorkFlowUsers.AsNoTracking()
@@ -96,7 +110,8 @@ public class ApprovalsController : MgApiControllerBase
 
             var (start, count) = ParsePaging(rq);
             var total = await q.CountAsync();
-            var ordered = string.Equals(strOrderBy, "ASC", StringComparison.OrdinalIgnoreCase)
+            var orderBy = !string.IsNullOrWhiteSpace(strOrderBy) ? strOrderBy : rq.strOrderBy;
+            var ordered = string.Equals(orderBy, "ASC", StringComparison.OrdinalIgnoreCase)
                 ? q.OrderBy(x => x.Id)
                 : q.OrderByDescending(x => x.Id);
             var list = await ordered.Skip(start).Take(count).AsNoTracking().ToListAsync();

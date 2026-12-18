@@ -127,13 +127,13 @@ export function DmsPage() {
       : 'Lệnh Thanh toán DMS',
     onExportExcel: () => {
       if (tab === 'orders') return exportCurrentTable('xlsx', 'Đơn hàng DMS SO DL SR', ['Loại', 'Mã đơn hệ thống', 'Khách hàng', 'Phải thu', 'Đã thanh toán', 'Trạng thái'], allOrders.map(o => [o.kind, o.no, o.cust, o.total || 0, o.paid || 0, o.status]), 'DonHangDMS')
-      if (tab === 'promos') return exportCurrentTable('xlsx', 'Chương trình Khuyến mại DMS', ['Mã KM', 'Tên chương trình', 'Từ ngày', 'Đến ngày', 'Trạng thái'], promos.map(p => [p.PrmCode, p.PrmName, p.DateStart, p.DateEnd, p.FlagActive === '1' ? 'ACTIVE' : 'OFF']), 'KhuyenMaiDMS')
+      if (tab === 'promos') return exportCurrentTable('xlsx', 'Chương trình Khuyến mại DMS', ['Mã KM', 'Tên chương trình', 'Từ ngày', 'Đến ngày', 'Trạng thái'], promos.map(p => [p.PRMCode || p.PrmCode || '', p.PRMName || p.PrmName || '', p.EffDTimeStart || p.DateStart || '', p.EffDTimeEnd || p.DateEnd || '', p.PRMStatus || (p.FlagActive === '1' ? 'ACTIVE' : 'OFF')]), 'KhuyenMaiDMS')
       if (tab === 'deals') return exportCurrentTable('xlsx', 'Cơ hội Kinh doanh LQDMS', ['DealCode', 'Khách hàng', 'Giá trị dự kiến', 'Trạng thái', 'Ghi chú'], deals.map(d => [d.DealCode, d.mc_CustomerName, d.ValContractExpect || 0, d.DealStatus, d.Remark || '']), 'CoHoiLQDMS')
       return exportCurrentTable('xlsx', 'Lệnh Thanh toán DMS', ['Mã TT', 'Đơn hàng', 'Số tiền', 'Trạng thái'], payments.map(pm => [pm.PmtOrdNoSys, pm.OrderNoSys, pm.PmtVal || 0, pm.PmtStatus]), 'ThanhToanDMS')
     },
     onExportPdf: () => {
       if (tab === 'orders') return exportCurrentTable('pdf', 'ĐƠN HÀNG DMS & LQDMS (SO / DL / SR)', ['Loại', 'Mã đơn', 'Khách hàng', 'Phải thu', 'Đã TT', 'Trạng thái'], allOrders.map(o => [o.kind, o.no, o.cust, fmtMoney(o.total), fmtMoney(o.paid), o.status]))
-      if (tab === 'promos') return exportCurrentTable('pdf', 'CHƯƠNG TRÌNH KHUYẾN MẠI DMS', ['Mã KM', 'Tên chương trình', 'Hiệu lực', 'Trạng thái'], promos.map(p => [p.PrmCode, p.PrmName, `${p.DateStart} -> ${p.DateEnd}`, p.FlagActive === '1' ? 'ACTIVE' : 'OFF']))
+      if (tab === 'promos') return exportCurrentTable('pdf', 'CHƯƠNG TRÌNH KHUYẾN MẠI DMS', ['Mã KM', 'Tên chương trình', 'Hiệu lực', 'Trạng thái'], promos.map(p => [p.PRMCode || p.PrmCode || '', p.PRMName || p.PrmName || '', `${p.EffDTimeStart || p.DateStart || ''} -> ${p.EffDTimeEnd || p.DateEnd || ''}`, p.PRMStatus || (p.FlagActive === '1' ? 'ACTIVE' : 'OFF')]))
       if (tab === 'deals') return exportCurrentTable('pdf', 'CƠ HỘI KINH DOANH LQDMS', ['DealCode', 'Khách hàng', 'Giá trị dự kiến', 'Trạng thái', 'Ghi chú'], deals.map(d => [d.DealCode, d.mc_CustomerName, fmtMoney(d.ValContractExpect), d.DealStatus, d.Remark || '']))
       return exportCurrentTable('pdf', 'LỆNH THANH TOÁN DMS', ['Mã TT', 'Đơn hàng', 'Số tiền', 'Trạng thái'], payments.map(pm => [pm.PmtOrdNoSys, pm.OrderNoSys, fmtMoney(pm.PmtVal), pm.PmtStatus]))
     }
@@ -232,17 +232,24 @@ export function DmsPage() {
             <table>
               <thead><tr><th>Mã KM</th><th>Tên chương trình</th><th>Hiệu lực</th><th>Trạng thái</th><th className="right">Chi tiết</th></tr></thead>
               <tbody>
-                {slice.map((p, i) => (
-                  <tr key={i} className="clickable" onClick={() => setDetailModal({ kind: 'promo', data: p })}>
-                    <td><code>{p.PrmCode}</code></td>
-                    <td style={{ fontWeight: 600 }}>{p.PrmName}</td>
-                    <td className="muted">{p.DateStart} → {p.DateEnd}</td>
-                    <td><Badge text={p.FlagActive === '1' ? 'ACTIVE' : 'OFF'} /></td>
-                    <td className="right" onClick={e => e.stopPropagation()}>
-                      <button type="button" className="btn xs gray" onClick={() => setDetailModal({ kind: 'promo', data: p })}>Chi tiết</button>
-                    </td>
-                  </tr>
-                ))}
+                {slice.map((p, i) => {
+                  const code = p.PRMCode || p.PrmCode || p.PRMCodeSys || ''
+                  const name = p.PRMName || p.PrmName || ''
+                  const start = p.EffDTimeStart || p.DateStart || ''
+                  const end = p.EffDTimeEnd || p.DateEnd || ''
+                  const prmStatus = p.PRMStatus || (p.FlagActive === '1' ? 'ACTIVE' : 'OFF')
+                  return (
+                    <tr key={p.PRMCodeSys || code || i} className="clickable" onClick={() => setDetailModal({ kind: 'promo', data: p })}>
+                      <td><code>{code}</code></td>
+                      <td style={{ fontWeight: 600 }}>{name}</td>
+                      <td className="muted">{start} → {end}</td>
+                      <td><Badge text={prmStatus} /></td>
+                      <td className="right" onClick={e => e.stopPropagation()}>
+                        <button type="button" className="btn xs gray" onClick={() => setDetailModal({ kind: 'promo', data: p })}>Chi tiết</button>
+                      </td>
+                    </tr>
+                  )
+                })}
                 {slice.length === 0 && <tr><td colSpan={5} className="muted">Chưa có khuyến mại.</td></tr>}
               </tbody>
             </table>
@@ -380,13 +387,18 @@ function DmsDetailModal({ detail, prices, onClose, onApproveOrder, onDealAction,
 
   if (detail.kind === 'promo') {
     const p = detail.data
+    const code = p.PRMCode || p.PrmCode || p.PRMCodeSys || ''
+    const name = p.PRMName || p.PrmName || ''
+    const start = p.EffDTimeStart || p.DateStart || ''
+    const end = p.EffDTimeEnd || p.DateEnd || ''
+    const prmStatus = p.PRMStatus || (p.FlagActive === '1' ? 'ACTIVE' : 'OFF')
     return (
-      <Modal title={`Chi tiết khuyến mại: ${p.PrmCode}`} size="wide" onClose={onClose}>
+      <Modal title={`Chi tiết khuyến mại: ${code}`} size="wide" onClose={onClose}>
         <div className="dl">
-          <div className="dl-item"><span className="k">Mã chương trình</span><span className="v mono">{p.PrmCode}</span></div>
-          <div className="dl-item"><span className="k">Tên chương trình</span><span className="v">{p.PrmName}</span></div>
-          <div className="dl-item"><span className="k">Thời gian áp dụng</span><span className="v">{p.DateStart} → {p.DateEnd}</span></div>
-          <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><Badge text={p.FlagActive === '1' ? 'ACTIVE' : 'OFF'} /></span></div>
+          <div className="dl-item"><span className="k">Mã chương trình</span><span className="v mono">{code}</span></div>
+          <div className="dl-item"><span className="k">Tên chương trình</span><span className="v">{name}</span></div>
+          <div className="dl-item"><span className="k">Thời gian áp dụng</span><span className="v">{start} → {end}</span></div>
+          <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><Badge text={prmStatus} /></span></div>
           <div className="dl-item" style={{ gridColumn: '1 / -1' }}><span className="k">Mô tả</span><span className="v">{p.PrmDesc || p.Remark || '—'}</span></div>
         </div>
         <div className="section-h">Bảng giá sản phẩm áp dụng ({prices.length})</div>

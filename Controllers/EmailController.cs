@@ -104,7 +104,7 @@ public class EmailController : MgApiControllerBase
             var today = DateTime.UtcNow.ToString("yyyy-MM-dd");
 
             var pendingUsers = await Db.MstSvInosUsers
-                .AsNoTracking()
+                .AsTracking() // vinacore:tracked-write
                 .Where(x => x.FlagActive == "1" && (x.FlagEmailActivate == "0" || x.FlagEmailSend == "0"))
                 .Take(100)
                 .ToListAsync();

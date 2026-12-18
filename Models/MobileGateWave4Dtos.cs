@@ -103,6 +103,19 @@ public class MgRQ_Apprv_Approval : MgWARQBase
     public string? Rt_Cols_Apprv_ApprovalAttachFile { get; set; }
     public string? Rt_Cols_Apprv_ApprovalWorkFlowUserFileAttach { get; set; }
     public string? Rt_Cols_OrderBy { get; set; }
+    public string? strKeyword { get; set; }
+    public string? strApprvStatus { get; set; }
+    public string? strApprvCodeSys { get; set; }
+    public string? strFilterStatus { get; set; }
+    public string? strCreateBy { get; set; }
+    public string? strCreateDTimeFrom { get; set; }
+    public string? strCreateDTimeTo { get; set; }
+    public string? strLUDTimeFrom { get; set; }
+    public string? strLUDTimeTo { get; set; }
+    public string? strUserCodeActual { get; set; }
+    public string? strUserCodeActualVA { get; set; }
+    public string? strTplName { get; set; }
+    public string? strOrderBy { get; set; }
     public ApprvApproval? Apprv_Approval { get; set; }
     public List<ApprvApprovalDynamicField>? Lst_Apprv_ApprovalDynamicField { get; set; }
     public List<ApprvApprovalWorkFlow>? Lst_Apprv_ApprovalWorkFlow { get; set; }
