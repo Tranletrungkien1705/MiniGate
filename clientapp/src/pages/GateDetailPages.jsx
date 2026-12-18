@@ -365,7 +365,7 @@ export function GateClientDetailPage() {
                 <tbody>
                   {webhooks.map(w => (
                     <tr key={w.id}>
-                      <td><code>{w.eventType || w.eventPattern || '*'}</code></td>
+                      <td><code>{w.eventTypes || w.eventType || w.eventPattern || '*'}</code></td>
                       <td className="mono" style={{ fontSize: 12 }}>{w.targetUrl || w.url}</td>
                       <td><Badge text={w.isActive === false ? 'INACTIVE' : 'ACTIVE'} /></td>
                       <td className="muted" style={{ fontSize: 12 }}>{fmtDateTime(w.createdAt)}</td>

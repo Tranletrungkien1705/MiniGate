@@ -488,7 +488,7 @@ const HUB_CATALOG = [
   { group: 'Hạ tầng & Tiện ích', name: 'MasterServer — Danh sách OrgInNetwork', path: '/MasterServer/WA_MstSv_OrgInNetwork_GetByOrgIDSln', body: '{}' },
   { group: 'Hạ tầng & Tiện ích', name: 'Gateway Core — Danh sách người dùng Inos', path: '/api/v1/gateway/core/Inos_GetUser', body: '{"Email":"kien@vinacore.vn"}' },
   { group: 'Hạ tầng & Tiện ích', name: 'INOS — Thông báo hệ thống', path: '/INOS/GetNotifications', body: '{}' },
-  { group: 'Hạ tầng & Tiện ích', name: 'Email — Gửi Batch Email', path: '/Email/WA_Email_BatchSendEmail_SaveAndSend', body: '{"Email_BatchSendEmail":{"Subject":"Test MiniGate","ToEmail":"admin@vinacore.vn","Body":"Hello"}}' },
+  { group: 'Hạ tầng & Tiện ích', name: 'Email — Gửi Batch Email', path: '/Email/WA_Email_BatchSendEmail_SaveAndSend', body: '{"Email_BatchSendEmail":{"Subject":"Test MiniGate","BodyText":"Hello"},"Lst_Email_BatchSendEmailTo":[{"EmailCode":"admin@vinacore.vn"}]}' },
   { group: 'Hóa đơn & T-VAN', name: 'Report — Dashboard Hóa đơn', path: '/Report/WA_Rpt_InvoiceForDashboard', body: '{}' },
   { group: 'Hóa đơn & T-VAN', name: 'ReportServer — Tra cứu NNT', path: '/ReportServer/WA_RptSv_Mst_NNT_Get', body: '{}' },
   { group: 'Hóa đơn & T-VAN', name: 'OS3A_TVAN — Hóa đơn truyền TCT', path: '/OS3A_TVAN_InvoiceInvoice/WA_OS3A_TVAN_InvoiceInvoice_Get', body: '{}' },
