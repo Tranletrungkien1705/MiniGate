@@ -621,7 +621,7 @@ public class QContractController : MgApiControllerBase
 
             if (sendMail)
             {
-                var parties = await Db.ContractContractParties.Where(x => x.ContractCode == code && x.FlagActive == "1").ToListAsync();
+                var parties = await Db.ContractContractParties.AsNoTracking().Where(x => x.ContractCode == code && x.FlagActive == "1").ToListAsync();
                 foreach (var p in parties)
                 {
                     Db.ContractSendHists.Add(new ContractSendHist
@@ -840,7 +840,7 @@ public class QContractController : MgApiControllerBase
 
             var parties = rq.Lst_Contract_ContractParty is { Count: > 0 }
                 ? rq.Lst_Contract_ContractParty
-                : await Db.ContractContractParties.Where(x => x.ContractCode == code && x.FlagActive == "1").ToListAsync();
+                : await Db.ContractContractParties.AsNoTracking().Where(x => x.ContractCode == code && x.FlagActive == "1").ToListAsync();
 
             var contract = await Db.ContractContracts.AsNoTracking().FirstOrDefaultAsync(x => x.ContractCode == code);
             var nnt = contract == null

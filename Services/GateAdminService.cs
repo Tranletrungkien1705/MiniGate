@@ -273,7 +273,7 @@ public class GateAdminService(AppDbContext db, IHttpClientFactory? httpFactory =
     {
         var evt = string.IsNullOrWhiteSpace(eventType) ? "gateway.ping" : eventType.Trim();
         var body = string.IsNullOrWhiteSpace(payloadJson) ? "{}" : payloadJson;
-        var subs = await db.WebhookSubscriptions.Where(s => s.IsActive).ToListAsync();
+        var subs = await db.WebhookSubscriptions.AsNoTracking().Where(s => s.IsActive).ToListAsync();
         var matched = subs.Where(s =>
             s.EventTypes.Trim() == "*" ||
             s.EventTypes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

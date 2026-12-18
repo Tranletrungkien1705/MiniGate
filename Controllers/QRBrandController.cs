@@ -579,7 +579,7 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
 
     private async Task RecalcProductRatingAsync(string productCode, string netId, string orgIdPd, string actor)
     {
-        var times = await Db.RptSvNDRatingTimes.Where(x => x.ProductCode == productCode && x.FlagActive == "1").ToListAsync();
+        var times = await Db.RptSvNDRatingTimes.AsNoTracking().Where(x => x.ProductCode == productCode && x.FlagActive == "1").ToListAsync();
         var qty = times.Count;
         var avg = qty == 0 ? 0 : Math.Round(times.Average(t => t.RatingTotalValue), 2);
         var now = NowUtcStr();
@@ -640,8 +640,8 @@ public class QRBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
                 code = rq.URI.Trim().Split('/', '=').LastOrDefault() ?? rq.URI.Trim();
 
             var stamps = string.IsNullOrEmpty(code)
-                ? await Db.InvInventoryVerifiedIDs.OrderByDescending(x => x.Id).Take(10).ToListAsync()
-                : await Db.InvInventoryVerifiedIDs.Where(x => x.IDNo == code || x.StampCode == code || x.BoxNo == code || x.SecretNo == code || x.ProductCode == code).ToListAsync();
+                ? await Db.InvInventoryVerifiedIDs.AsNoTracking().OrderByDescending(x => x.Id).Take(10).ToListAsync()
+                : await Db.InvInventoryVerifiedIDs.AsNoTracking().Where(x => x.IDNo == code || x.StampCode == code || x.BoxNo == code || x.SecretNo == code || x.ProductCode == code).ToListAsync();
 
             var now = NowUtcStr();
             var mixObjId = !string.IsNullOrWhiteSpace(rq.URI) ? rq.URI.Trim() : code;

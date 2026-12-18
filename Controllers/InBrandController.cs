@@ -280,7 +280,7 @@ public class InBrandController(AppDbContext db, IConfiguration cfg) : MgApiContr
                 .ToList();
             if (boxList.Count > 0)
             {
-                var boxStamps = await Db.InvInventoryVerifiedIDs.Where(x => boxList.Contains(x.BoxNo)).ToListAsync();
+                var boxStamps = await Db.InvInventoryVerifiedIDs.AsNoTracking().Where(x => boxList.Contains(x.BoxNo)).ToListAsync();
                 foreach (var bs in boxStamps)
                 {
                     if (!items.Any(i => i.IDNo == bs.IDNo)) items.Add(bs);

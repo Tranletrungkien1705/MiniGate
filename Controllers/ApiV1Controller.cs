@@ -439,9 +439,9 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         var doc = await db.InvFInventoryIns.FirstOrDefaultAsync(x => x.IF_InvInNo == no);
         if (doc == null) return NotFound(new { error = $"Không tìm thấy phiếu nhập kho '{no}'." });
         var dtls = await db.InvFInventoryInDtls.Where(x => x.IF_InvInNo == no).AsNoTracking().ToListAsync();
-        var lots = await db.InvFInventoryInInstLots.Where(x => x.IF_InvInNo == no).ToListAsync();
-        var serials = await db.InvFInventoryInInstSerials.Where(x => x.IF_InvInNo == no).ToListAsync();
-        var qrs = await db.InvFInventoryInQRs.Where(x => x.IF_InvInNo == no).ToListAsync();
+        var lots = await db.InvFInventoryInInstLots.AsNoTracking().Where(x => x.IF_InvInNo == no).ToListAsync();
+        var serials = await db.InvFInventoryInInstSerials.AsNoTracking().Where(x => x.IF_InvInNo == no).ToListAsync();
+        var qrs = await db.InvFInventoryInQRs.AsNoTracking().Where(x => x.IF_InvInNo == no).ToListAsync();
         return Ok(new { header = doc, details = dtls, lots, serials, qrs });
     }
 
