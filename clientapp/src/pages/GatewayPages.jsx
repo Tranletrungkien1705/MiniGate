@@ -607,14 +607,14 @@ export function OrgsPage({ onOrgChanged }) {
       'xlsx',
       'Danh sách Tổ chức Multi-Tenant MiniGate',
       ['Tổ chức', 'API Key (Đã che)', 'Trạng thái', 'Ngày tạo'],
-      (data.items || []).map(o => [o.name, o.apiKey ? `${o.apiKey.slice(0, 6)}****` : '—', o.apiKey === data.currentApiKey ? 'Đang xem' : 'Sẵn sàng', fmtDateTime(o.createdAt)]),
+      (data.items || []).map(o => [o.name, o.apiKey || '—', (data.currentOrgId ? o.id === data.currentOrgId : o.apiKey === data.currentApiKey) ? 'Đang xem' : 'Sẵn sàng', fmtDateTime(o.createdAt)]),
       'ToChucMiniGate'
     ),
     onExportPdf: () => exportCurrentTable(
       'pdf',
       'DANH SÁCH TỔ CHỨC MULTI-TENANT',
       ['Tổ chức', 'API Key (Che)', 'Trạng thái', 'Ngày tạo'],
-      (data.items || []).map(o => [o.name, o.apiKey ? `${o.apiKey.slice(0, 6)}****` : '—', o.apiKey === data.currentApiKey ? 'Đang xem' : 'Sẵn sàng', fmtDateTime(o.createdAt)])
+      (data.items || []).map(o => [o.name, o.apiKey || '—', (data.currentOrgId ? o.id === data.currentOrgId : o.apiKey === data.currentApiKey) ? 'Đang xem' : 'Sẵn sàng', fmtDateTime(o.createdAt)])
     )
   }, [data])
 
@@ -665,14 +665,14 @@ export function OrgsPage({ onOrgChanged }) {
               <thead><tr><th>Tổ chức</th><th>API Key</th><th>Ngày tạo</th><th className="right">Thao tác</th></tr></thead>
               <tbody>
                 {data.items.map(o => {
-                  const isCur = o.apiKey === data.currentApiKey
+                  const isCur = data.currentOrgId ? o.id === data.currentOrgId : o.apiKey === data.currentApiKey
                   return (
                     <tr key={o.id}>
                       <td style={{ fontWeight: 600 }}>{o.name} {isCur && <Badge text="Đang xem" css="success" />}</td>
                       <td><code>{o.apiKey}</code></td>
                       <td className="muted" style={{ fontSize: 12 }}>{fmtDateTime(o.createdAt)}</td>
                       <td className="right">
-                        {!isCur && <button type="button" className="btn sm ghost" onClick={() => switchTo(o.apiKey)}>Chuyển sang</button>}
+                        {!isCur && <button type="button" className="btn sm ghost" onClick={() => switchTo({ orgId: o.id })}>Chuyển sang</button>}
                       </td>
                     </tr>
                   )

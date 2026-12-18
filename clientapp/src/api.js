@@ -70,7 +70,7 @@ export const api = {
   logs: (take = 200) => reqJson(`${V1_BASE}/logs?take=${take}`),
   orgs: () => reqJson(`${V1_BASE}/orgs`),
   registerOrg: (name) => reqJson('/api/orgs/register', { method: 'POST', body: { Name: name } }),
-  switchOrg: (apiKey) => reqJson(`${V1_BASE}/orgs/switch`, { method: 'POST', body: { apiKey } }),
+  switchOrg: (target) => reqJson(`${V1_BASE}/orgs/switch`, { method: 'POST', body: typeof target === 'object' && target !== null ? target : { apiKey: target } }),
 
   // REST helpers for Inventory & InBrand/QRBrand
   invInList: (q = '', status = '') => reqJson(`${V1_BASE}/inventory/in?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}`),

@@ -100,7 +100,7 @@ export function FleetBiPage() {
           'xlsx',
           'Đo đếm Quota và Đối soát Đối tác',
           ['Đối tác / Client', 'Gói cước', 'Trạng thái', 'Scopes', 'Rate Limit/phút', 'Daily Quota', 'Đã dùng', 'Gọi gần nhất'],
-          quotaRows.map(c => [c.partnerName || c.name, c.planCode, c.status, c.allowedScopes || '*', c.rateLimitPerMin, c.dailyQuota, c.dailyUsed, fmtDateTime(c.lastAt)]),
+          quotaRows.map(c => [c.partnerName || c.name, c.planCode, c.status, c.allowedScopes || '*', c.rateLimitPerMin, c.dailyQuota, c.dailyUsed, fmtDateTime(c.lastUsedAt)]),
           'PartnerQuota'
         ),
     onExportPdf: () => tab === 'routes'

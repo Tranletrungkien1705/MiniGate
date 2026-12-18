@@ -1463,7 +1463,7 @@ function ApprovalDetailModal({ data, onClose, onAction }) {
                   <td><Badge text={wf?.ApprovalType || 'SEQUENTIAL'} css="info" /></td>
                   <td><code>{u.UserCodeInit || '—'}</code></td>
                   <td><code>{u.UserCodeActual || '—'}</code></td>
-                  <td><Badge text={u.WorkFlowStatus || u.Status || a.ApprvStatus} /></td>
+                  <td><Badge text={u.ApprvStatusWFUser || a.ApprvStatus} /></td>
                   <td className="muted" style={{ fontSize: 12 }}>{fmtDateTime(u.ApprDTimeUTC || u.LogLUDTimeUTC)}</td>
                   <td className="muted">{u.Remark || '—'}</td>
                 </tr>

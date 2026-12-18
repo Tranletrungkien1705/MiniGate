@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniGate.Data;
@@ -160,7 +161,11 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         return Ok(new { c.Id, c.Name, c.ApiKey, c.MaskedKey, c.Status });
     }
 
+    private static string MaskOrgKey(string? k)
+        => string.IsNullOrWhiteSpace(k) ? "" : k.Length <= 6 ? "****" : $"{k[..6]}****";
+
     [HttpGet("orgs")]
+    [Authorize(Policy = "PlatformAdmin")]
     public async Task<IActionResult> Orgs()
     {
         var orgs = await db.Orgs.AsNoTracking().IgnoreQueryFilters().OrderBy(o => o.CreatedAt).ToListAsync();
@@ -168,25 +173,41 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         if (string.IsNullOrWhiteSpace(key)) Request.Cookies.TryGetValue(TenantContext.CookieName, out key);
         key = string.IsNullOrWhiteSpace(key) ? TenantContext.DefaultApiKey : key;
         var current = orgs.FirstOrDefault(o => o.ApiKey == key) ?? orgs.FirstOrDefault();
-        return Ok(new { currentApiKey = current?.ApiKey ?? TenantContext.DefaultApiKey, currentName = current?.Name ?? "Demo Gate", items = orgs });
+        var items = orgs.Select(o => new
+        {
+            o.Id,
+            o.Name,
+            apiKey = MaskOrgKey(o.ApiKey),
+            o.CreatedAt
+        }).ToList();
+        return Ok(new
+        {
+            currentOrgId = current?.Id,
+            currentApiKey = MaskOrgKey(current?.ApiKey ?? TenantContext.DefaultApiKey),
+            currentName = current?.Name ?? "Demo Gate",
+            items
+        });
     }
 
     [HttpPost("orgs/switch")]
+    [Authorize(Policy = "PlatformAdmin")]
     public async Task<IActionResult> SwitchOrg([FromBody] SwitchOrgReq r)
     {
         var key = r.ApiKey?.Trim();
-        if (string.IsNullOrWhiteSpace(key))
+        if (!r.OrgId.HasValue && string.IsNullOrWhiteSpace(key))
         {
             Response.Cookies.Delete(TenantContext.CookieName);
             Response.Cookies.Delete("org_name");
-            return Ok(new { ok = true, apiKey = TenantContext.DefaultApiKey, name = "Demo Gate" });
+            return Ok(new { ok = true, apiKey = MaskOrgKey(TenantContext.DefaultApiKey), name = "Demo Gate" });
         }
-        var org = await db.Orgs.IgnoreQueryFilters().FirstOrDefaultAsync(o => o.ApiKey == key);
+        var org = r.OrgId.HasValue
+            ? await db.Orgs.AsNoTracking().IgnoreQueryFilters().FirstOrDefaultAsync(o => o.Id == r.OrgId.Value)
+            : await db.Orgs.AsNoTracking().IgnoreQueryFilters().FirstOrDefaultAsync(o => o.ApiKey == key);
         if (org == null) return NotFound(new { error = "Không tìm thấy tổ chức." });
         var opt = new CookieOptions { IsEssential = true, Expires = DateTimeOffset.UtcNow.AddDays(30) };
         Response.Cookies.Append(TenantContext.CookieName, org.ApiKey, opt);
         Response.Cookies.Append("org_name", org.Name, opt);
-        return Ok(new { ok = true, apiKey = org.ApiKey, name = org.Name, orgId = org.Id });
+        return Ok(new { ok = true, apiKey = MaskOrgKey(org.ApiKey), name = org.Name, orgId = org.Id });
     }
 
     [HttpGet("overview")]
@@ -659,7 +680,7 @@ public class WebhookSubReq
     public bool? IsActive { get; set; }
 }
 public class WebhookDispatchReq { public string EventType { get; set; } = "gateway.alert"; public string? PayloadJson { get; set; } }
-public class SwitchOrgReq { public string? ApiKey { get; set; } }
+public class SwitchOrgReq { public Guid? OrgId { get; set; } public string? ApiKey { get; set; } }
 public class InvInDtlReq { public string ProductCode { get; set; } = ""; public string? ProductName { get; set; } public double Qty { get; set; } public double UPIn { get; set; } public string? UnitCode { get; set; } }
 public class InvInCreateReq
 {
