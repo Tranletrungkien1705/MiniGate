@@ -1,11 +1,16 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
 using MiniGate.Data;
 using Xunit;
 
@@ -17,12 +22,47 @@ namespace MiniGate.Tests;
 /// </summary>
 public class DomainWorkflowE2ETests
 {
+    private const string TestJwtIssuer = "https://minisso-test.local";
+    private static readonly SymmetricSecurityKey TestSigningKey =
+        new(Encoding.UTF8.GetBytes("MiniGate-E2E-Test-Signing-Key-32Bytes!!"));
+
+    private static string CreateAdminJwt()
+    {
+        var creds = new SigningCredentials(TestSigningKey, SecurityAlgorithms.HmacSha256);
+        var token = new JwtSecurityToken(
+            issuer: TestJwtIssuer,
+            claims: new[] { new Claim("sub", "e2e-admin"), new Claim("name", "admin"), new Claim("role", "Admin") },
+            expires: DateTime.UtcNow.AddHours(1),
+            signingCredentials: creds);
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(string dbPath) =>
         new WebApplicationFactory<Program>()
             .WithWebHostBuilder(b => b
                 .UseEnvironment("Development")
                 .UseSetting("Biz_GwUserCode", "GW_USER")
-                .UseSetting("Biz_GwPassword", "GW_PASSWORD"));
+                .UseSetting("Biz_GwPassword", "GW_PASSWORD")
+                .ConfigureServices(services =>
+                {
+                    services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
+                    {
+                        o.Authority = null;
+                        o.Configuration = null;
+                        o.RequireHttpsMetadata = false;
+                        o.TokenValidationParameters = new TokenValidationParameters
+                        {
+                            ValidateIssuer = true,
+                            ValidIssuer = TestJwtIssuer,
+                            ValidateAudience = false,
+                            ValidateLifetime = true,
+                            ValidateIssuerSigningKey = true,
+                            IssuerSigningKey = TestSigningKey,
+                            NameClaimType = "name",
+                            RoleClaimType = "role"
+                        };
+                    });
+                }));
 
     [Fact]
     public async Task GatePass_CheckIn_LicenseInspection_QrVerify_ViolationHold_And_Export_E2E()
@@ -34,15 +74,20 @@ public class DomainWorkflowE2ETests
         {
             await using var factory = CreateFactory(dbPath);
             using var guest = factory.CreateClient();
+            using var apiKeyClient = factory.CreateClient();
+            apiKeyClient.DefaultRequestHeaders.Add("X-Api-Key", TenantContext.DefaultApiKey);
             using var client = factory.CreateClient();
-            client.DefaultRequestHeaders.Add("X-Api-Key", TenantContext.DefaultApiKey);
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateAdminJwt());
 
-            // 1. Public health stays 200 OK; unauthenticated guests get 401 on protected mutating endpoints
+            // 1. Public health stays 200 OK; unauthenticated guests and API-key-only clients get 401 on PlatformAdmin endpoints
             var healthResp = await guest.GetAsync("/healthz");
             Assert.Equal(HttpStatusCode.OK, healthResp.StatusCode);
 
             var guestClientCreate = await guest.PostAsJsonAsync("/api/v1/clients", new { name = "Guest Blocked" });
             Assert.Equal(HttpStatusCode.Unauthorized, guestClientCreate.StatusCode);
+
+            var apiKeyClientCreate = await apiKeyClient.PostAsJsonAsync("/api/v1/clients", new { name = "ApiKey Blocked" });
+            Assert.Equal(HttpStatusCode.Unauthorized, apiKeyClientCreate.StatusCode);
 
             var guestExportTable = await guest.PostAsJsonAsync("/api/v1/export/table.xlsx", new { title = "Blocked", columns = new[] { "A" }, rows = new[] { new[] { "1" } } });
             Assert.Equal(HttpStatusCode.Unauthorized, guestExportTable.StatusCode);

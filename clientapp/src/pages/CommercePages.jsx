@@ -45,7 +45,13 @@ export function DmsPage() {
       setOrdersDL(dl?.Lst_Ord_OrderDL || [])
       setOrdersSR(sr?.Lst_Ord_OrderSR || [])
       setPromos(prm?.Lst_Prm_Promotion || [])
-      setPrices(prc?.Lst_Mst_PrdPrice || [])
+      const priceHeaders = prc?.Lst_Mst_PrdPrice || []
+      const priceHeaderMap = Object.fromEntries(priceHeaders.map(h => [h.PrdPriceCode, h]))
+      const priceDetails = (prc?.Lst_Mst_PrdPriceDtl || []).map(d => ({
+        ...priceHeaderMap[d.PrdPriceCode],
+        ...d
+      }))
+      setPrices(priceDetails.length > 0 ? priceDetails : priceHeaders)
       setDeals(pot?.Lst_Mst_Customer_Potential || [])
       setPayments(pmt?.Lst_Pmt_PaymentOrder || [])
     } catch (e) { setMsg({ ok: false, text: e.message }) }
@@ -407,7 +413,7 @@ function DmsDetailModal({ detail, prices, onClose, onApproveOrder, onDealAction,
             <thead><tr><th>Mã bảng giá</th><th>Tên bảng giá</th><th>Sản phẩm</th><th className="right">Đơn giá</th></tr></thead>
             <tbody>
               {prices.slice(0, 12).map((pr, i) => (
-                <tr key={i}><td><code>{pr.PrdPriceCode || pr.PriceCode}</code></td><td>{pr.PrdPriceName || '—'}</td><td><code>{pr.ProductCode || '—'}</code></td><td className="right tnum">{fmtMoney(pr.UP || pr.UPSell || 0)}</td></tr>
+                <tr key={i}><td><code>{pr.PrdPriceCode || pr.PriceCode}</code></td><td>{pr.PrdPriceName || '—'}</td><td><code>{pr.ProductCode || '—'}</code></td><td className="right tnum">{fmtMoney(pr.ValPrice ?? pr.UP ?? pr.UPSell ?? 0)}</td></tr>
               ))}
               {prices.length === 0 && <tr><td colSpan={4} className="muted">Chưa có dòng bảng giá.</td></tr>}
             </tbody>
@@ -1308,10 +1314,14 @@ export function ApprovalsPage() {
     } catch (ex) { setMsg({ ok: false, text: ex.message }) }
   }
 
-  const wfAction = async (url, code, label, userActual, remarkText) => {
-    const actor = userActual || wfUsersMap[code]?.[0]?.UserCodeInit || approver || 'kien'
+  const wfAction = async (url, code, label, userActual, remarkText, stepIdx) => {
+    const pendingStep = (wfUsersMap[code] || []).find(u => u.ApprvStatusWFUser === 'PENDING') || wfUsersMap[code]?.[0]
+    const actor = userActual || pendingStep?.UserCodeActual || pendingStep?.UserCodeInit || approver || 'kien'
+    const idx = stepIdx || pendingStep?.Idx
     try {
-      await mgPost(url, { Apprv_ApprovalWorkFlowUser: { ApprvCodeSys: code, UserCodeActual: actor, Remark: remarkText || `${label} bởi ${actor}` } })
+      const payload = { ApprvCodeSys: code, UserCodeActual: actor, Remark: remarkText || `${label} bởi ${actor}` }
+      if (idx > 0) payload.Idx = idx
+      await mgPost(url, { Apprv_ApprovalWorkFlowUser: payload })
       setMsg({ ok: true, text: `${label}: ${code}` }); loadAll()
     } catch (ex) { setMsg({ ok: false, text: ex.message }) }
   }
@@ -1361,7 +1371,9 @@ export function ApprovalsPage() {
             <thead><tr><th>Mã hệ thống</th><th>Số / Tên hồ sơ</th><th>Mẫu</th><th>Người tạo</th><th>Trạng thái</th><th className="right">Thao tác duyệt</th></tr></thead>
             <tbody>
               {slice.map(a => {
-                const stepActor = wfUsersMap[a.ApprvCodeSys]?.[0]?.UserCodeInit || a.CreateBy || approver || 'kien'
+                const pendingStep = (wfUsersMap[a.ApprvCodeSys] || []).find(u => u.ApprvStatusWFUser === 'PENDING') || wfUsersMap[a.ApprvCodeSys]?.[0]
+                const stepActor = pendingStep?.UserCodeActual || pendingStep?.UserCodeInit || a.CreateBy || approver || 'kien'
+                const stepIdx = pendingStep?.Idx
                 return (
                   <tr key={a.ApprvCodeSys} className="clickable" onClick={() => openApprovalDetail(a)}>
                     <td><code>{a.ApprvCodeSys}</code></td>
@@ -1373,8 +1385,8 @@ export function ApprovalsPage() {
                       <button type="button" className="btn xs gray" onClick={() => openApprovalDetail(a)}>Chi tiết</button>{' '}
                       {a.ApprvStatus === 'PENDING' && (
                         <>
-                          <button type="button" className="btn xs" onClick={() => wfAction('/Approvals/WA_Apprv_ApprovalWorkFlowUser_Approve', a.ApprvCodeSys, 'Đã phê duyệt', stepActor)}>Phê duyệt</button>{' '}
-                          <button type="button" className="btn xs danger" onClick={() => wfAction('/Approvals/WA_Apprv_ApprovalWorkFlowUser_Reject', a.ApprvCodeSys, 'Đã từ chối', stepActor)}>Từ chối</button>
+                          <button type="button" className="btn xs" onClick={() => wfAction('/Approvals/WA_Apprv_ApprovalWorkFlowUser_Approve', a.ApprvCodeSys, 'Đã phê duyệt', stepActor, undefined, stepIdx)}>Phê duyệt</button>{' '}
+                          <button type="button" className="btn xs danger" onClick={() => wfAction('/Approvals/WA_Apprv_ApprovalWorkFlowUser_Reject', a.ApprvCodeSys, 'Đã từ chối', stepActor, undefined, stepIdx)}>Từ chối</button>
                         </>
                       )}
                     </td>
@@ -1392,8 +1404,8 @@ export function ApprovalsPage() {
         <ApprovalDetailModal
           data={detailModal}
           onClose={() => setDetailModal(null)}
-          onAction={async (url, code, label, actor, remarkText) => {
-            await wfAction(url, code, label, actor, remarkText)
+          onAction={async (url, code, label, actor, remarkText, stepIdx) => {
+            await wfAction(url, code, label, actor, remarkText, stepIdx)
             setDetailModal(null)
           }}
         />
@@ -1420,7 +1432,8 @@ export function ApprovalsPage() {
 
 function ApprovalDetailModal({ data, onClose, onAction }) {
   const { approval: a, dynamicFields = [], workflows = [], wfUsers = [], files = [] } = data
-  const defaultActor = wfUsers[0]?.UserCodeActual || wfUsers[0]?.UserCodeInit || a.CreateBy || 'kien'
+  const pendingStep = wfUsers.find(u => u.ApprvStatusWFUser === 'PENDING') || wfUsers[0]
+  const defaultActor = pendingStep?.UserCodeActual || pendingStep?.UserCodeInit || a.CreateBy || 'kien'
   const [actor, setActor] = useState(defaultActor)
   const [remarkText, setRemarkText] = useState('')
   const stepIdx = a.ApprvStatus === 'APPROVE' ? 2 : a.ApprvStatus === 'REJECT' ? 1 : 1
@@ -1493,8 +1506,8 @@ function ApprovalDetailModal({ data, onClose, onAction }) {
             <Field label="Ý kiến / Ghi chú xử lý"><input value={remarkText} onChange={e => setRemarkText(e.target.value)} placeholder="Nhập ý kiến phê duyệt hoặc lý do từ chối..." /></Field>
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <button type="button" className="btn danger sm" onClick={() => onAction('/Approvals/WA_Apprv_ApprovalWorkFlowUser_Reject', a.ApprvCodeSys, 'Đã từ chối', actor, remarkText)}>Từ chối hồ sơ</button>
-            <button type="button" className="btn sm" onClick={() => onAction('/Approvals/WA_Apprv_ApprovalWorkFlowUser_Approve', a.ApprvCodeSys, 'Đã phê duyệt', actor, remarkText)}>Phê duyệt hồ sơ</button>
+            <button type="button" className="btn danger sm" onClick={() => onAction('/Approvals/WA_Apprv_ApprovalWorkFlowUser_Reject', a.ApprvCodeSys, 'Đã từ chối', actor, remarkText, pendingStep?.Idx)}>Từ chối hồ sơ</button>
+            <button type="button" className="btn sm" onClick={() => onAction('/Approvals/WA_Apprv_ApprovalWorkFlowUser_Approve', a.ApprvCodeSys, 'Đã phê duyệt', actor, remarkText, pendingStep?.Idx)}>Phê duyệt hồ sơ</button>
           </div>
         </div>
       )}

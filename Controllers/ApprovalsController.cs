@@ -354,10 +354,13 @@ public class ApprovalsController : MgApiControllerBase
                 throw new MgBizException(MgErr.Apprv_WorkFlowUser_Approve, $"Hồ sơ '{codeSys}' đã ở trạng thái '{apprv.ApprvStatus}', không thể xử lý lại.");
 
             var wfUsers = await Db.ApprvApprovalWorkFlowUsers.Where(x => x.ApprvCodeSys == codeSys).OrderBy(x => x.Idx).ToListAsync();
-            var target = wfUsers.FirstOrDefault(x =>
-                (wfIn.Idx > 0 && x.Idx == wfIn.Idx) ||
-                string.Equals(x.UserCodeActual, actor, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(x.UserCodeInit, actor, StringComparison.OrdinalIgnoreCase))
+            var target = (wfIn.Idx > 0
+                    ? wfUsers.FirstOrDefault(x => x.Idx == wfIn.Idx && x.ApprvStatusWFUser == "PENDING")
+                    : null)
+                ?? wfUsers.FirstOrDefault(x =>
+                    x.ApprvStatusWFUser == "PENDING" &&
+                    (string.Equals(x.UserCodeActual, actor, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(x.UserCodeInit, actor, StringComparison.OrdinalIgnoreCase)))
                 ?? wfUsers.FirstOrDefault(x => x.ApprvStatusWFUser == "PENDING");
 
             if (target == null)

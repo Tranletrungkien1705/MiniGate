@@ -14,6 +14,7 @@ namespace MiniGate.Controllers;
 [ApiController]
 [Route("api/v1")]
 [Produces("application/json")]
+[Authorize(Policy = "PlatformAdmin")]
 public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext tenant, AppDbContext db) : ControllerBase
 {
     [HttpGet("dashboard")]
