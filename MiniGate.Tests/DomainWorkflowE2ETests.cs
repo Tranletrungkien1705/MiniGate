@@ -26,12 +26,12 @@ public class DomainWorkflowE2ETests
     private static readonly SymmetricSecurityKey TestSigningKey =
         new(Encoding.UTF8.GetBytes("MiniGate-E2E-Test-Signing-Key-32Bytes!!"));
 
-    private static string CreateAdminJwt()
+    private static string CreateAdminJwt(string role = "Admin")
     {
         var creds = new SigningCredentials(TestSigningKey, SecurityAlgorithms.HmacSha256);
         var token = new JwtSecurityToken(
             issuer: TestJwtIssuer,
-            claims: new[] { new Claim("sub", "e2e-admin"), new Claim("name", "admin"), new Claim("role", "Admin") },
+            claims: new[] { new Claim("sub", "e2e-admin"), new Claim("name", "admin"), new Claim("role", role) },
             expires: DateTime.UtcNow.AddHours(1),
             signingCredentials: creds);
         return new JwtSecurityTokenHandler().WriteToken(token);
@@ -82,6 +82,14 @@ public class DomainWorkflowE2ETests
             // 1. Public health stays 200 OK; unauthenticated guests and API-key-only clients get 401 on PlatformAdmin endpoints
             var healthResp = await guest.GetAsync("/healthz");
             Assert.Equal(HttpStatusCode.OK, healthResp.StatusCode);
+
+            // Đăng nhập nhưng không phải Admin: xem được, không tạo/lộ khóa hay đổi chính sách truy cập
+            using var staff = factory.CreateClient();
+            staff.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateAdminJwt("Sales"));
+            Assert.Equal(HttpStatusCode.OK, (await staff.GetAsync("/api/v1/dashboard")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await staff.PostAsJsonAsync("/api/v1/clients", new { name = "x" })).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await staff.PostAsync("/api/v1/clients/1/reveal", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await staff.GetAsync("/api/v1/app-access/policies")).StatusCode);
 
             var guestClientCreate = await guest.PostAsJsonAsync("/api/v1/clients", new { name = "Guest Blocked" });
             Assert.Equal(HttpStatusCode.Unauthorized, guestClientCreate.StatusCode);

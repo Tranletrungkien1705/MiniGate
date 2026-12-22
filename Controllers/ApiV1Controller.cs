@@ -37,6 +37,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         => Ok((await svc.RoutesAsync()).Select(r => new { r.Id, r.Name, r.Prefix, r.UpstreamBaseUrl, r.RequireAuth, r.TimeoutSeconds, r.IsActive }));
 
     [HttpPost("routes")]
+    [Authorize(Policy = "GateAdmin")]
     public async Task<IActionResult> SaveRoute([FromBody] RouteReq r)
     {
         if (string.IsNullOrWhiteSpace(r.Prefix) || string.IsNullOrWhiteSpace(r.UpstreamBaseUrl))
@@ -51,6 +52,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     }
 
     [HttpPost("routes/{id:int}/toggle")]
+    [Authorize(Policy = "GateAdmin")]
     public async Task<IActionResult> Toggle(int id)
     {
         await svc.ToggleRouteAsync(id);
@@ -68,6 +70,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         }));
 
     [HttpPost("clients")]
+    [Authorize(Policy = "GateAdmin")]
     public async Task<IActionResult> CreateClient([FromBody] ClientReq r)
     {
         if (string.IsNullOrWhiteSpace(r.Name)) return BadRequest(new { error = "Cần tên client." });
@@ -86,6 +89,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     }
 
     [HttpPost("clients/{id:int}/toggle")]
+    [Authorize(Policy = "GateAdmin")]
     public async Task<IActionResult> ToggleClient(int id)
     {
         try
@@ -101,6 +105,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     }
 
     [HttpPut("clients/{id:int}")]
+    [Authorize(Policy = "GateAdmin")]
     public async Task<IActionResult> UpdateClient(int id, [FromBody] ClientReq r)
     {
         if (string.IsNullOrWhiteSpace(r.Name)) return BadRequest(new { error = "Cần tên client." });
@@ -117,6 +122,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     }
 
     [HttpPost("clients/{id:int}/rotate-key")]
+    [Authorize(Policy = "GateAdmin")]
     public async Task<IActionResult> RotateClientKey(int id, [FromQuery] int graceHours = 24)
     {
         try
@@ -131,13 +137,16 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     }
 
     [HttpPost("clients/{id:int}/activate")]
+    [Authorize(Policy = "GateAdmin")]
     public Task<IActionResult> ActivateClient(int id, [FromQuery] string? mode = null)
         => ChangeClientStatusAsync(id, string.Equals(mode, "SANDBOX", StringComparison.OrdinalIgnoreCase) ? "SANDBOX" : "ACTIVE");
 
     [HttpPost("clients/{id:int}/suspend")]
+    [Authorize(Policy = "GateAdmin")]
     public Task<IActionResult> SuspendClient(int id) => ChangeClientStatusAsync(id, "SUSPENDED");
 
     [HttpPost("clients/{id:int}/revoke")]
+    [Authorize(Policy = "GateAdmin")]
     public Task<IActionResult> RevokeClient(int id) => ChangeClientStatusAsync(id, "REVOKED");
 
     private async Task<IActionResult> ChangeClientStatusAsync(int id, string status)
@@ -155,6 +164,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     }
 
     [HttpPost("clients/{id:int}/reveal")]
+    [Authorize(Policy = "GateAdmin")]
     public async Task<IActionResult> RevealClientKey(int id)
     {
         var c = await db.Clients.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
@@ -191,7 +201,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     }
 
     [HttpPost("orgs/switch")]
-    [Authorize(Policy = "PlatformAdmin")]
+    [Authorize(Policy = "GateAdmin")]
     public async Task<IActionResult> SwitchOrg([FromBody] SwitchOrgReq r)
     {
         var key = r.ApiKey?.Trim();
@@ -335,6 +345,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         => Ok(await svc.RouteScopesAsync(clientId));
 
     [HttpPost("gateway/scopes")]
+    [Authorize(Policy = "GateAdmin")]
     public async Task<IActionResult> SaveRouteScope([FromBody] RouteScopeReq req)
     {
         try
@@ -357,6 +368,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     }
 
     [HttpDelete("gateway/scopes/{id:int}")]
+    [Authorize(Policy = "GateAdmin")]
     public async Task<IActionResult> DeleteRouteScope(int id)
     {
         try { await svc.DeleteRouteScopeAsync(id); return Ok(new { ok = true }); }
@@ -373,6 +385,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
         }));
 
     [HttpPost("gateway/webhooks")]
+    [Authorize(Policy = "GateAdmin")]
     public async Task<IActionResult> SaveWebhookSubscription([FromBody] WebhookSubReq req)
     {
         try
@@ -400,6 +413,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
     }
 
     [HttpDelete("gateway/webhooks/{id:int}")]
+    [Authorize(Policy = "GateAdmin")]
     public async Task<IActionResult> DeleteWebhookSubscription(int id)
     {
         try { await svc.DeleteWebhookSubscriptionAsync(id); return Ok(new { ok = true }); }

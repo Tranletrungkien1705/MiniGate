@@ -13,7 +13,7 @@ namespace MiniGate.Controllers;
 [ApiController]
 [Route("api/v1/app-access")]
 [Produces("application/json")]
-[Authorize(Policy = "PlatformAdmin")]
+[Authorize(Policy = "GateAdmin")]
 public class AppAccessPolicyController(AppDbContext db) : ControllerBase
 {
     private static readonly HashSet<string> ValidPrincipalTypes = new(StringComparer.OrdinalIgnoreCase)
