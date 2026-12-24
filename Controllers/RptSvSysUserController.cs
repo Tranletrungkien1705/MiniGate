@@ -65,7 +65,7 @@ public class RptSvSysUserController : MgApiControllerBase
 
             var uLower = uCode.ToLowerInvariant();
             var user = await Db.RptSvSysUsers.AsNoTracking().FirstOrDefaultAsync(x => x.UserCode.ToLower() == uLower && x.FlagActive == "1");
-            if (user == null || !MgPasswordHelper.Verify(user.UserPassword, uPass))
+            if (user == null || !VerifyLogin(user.UserPassword, uPass, user.UserCode))
                 throw new MgBizException(MgErr.RptSv_Sys_User_Login_InvalidPassword, $"Sai thông tin đăng nhập ReportServer '{uCode}'.");
 
             return ServiceSuccess(await BuildRptUserResultAsync(user, tid));

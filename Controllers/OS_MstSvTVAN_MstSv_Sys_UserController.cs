@@ -40,7 +40,7 @@ public class OS_MstSvTVAN_MstSv_Sys_UserController : MgApiControllerBase
                 ?? throw new MgBizException(MgErr.MstSv_Sys_User_NotFound, $"Không tìm thấy tài khoản '{uCode}'.");
             if (user.FlagActive != "1")
                 throw new MgBizException(MgErrW12.WAS_OS_MstSvTVAN_MstSv_Sys_User_Login, $"Tài khoản '{uCode}' đã bị khóa.");
-            if (!MgPasswordHelper.Verify(user.UserPassword, uPass))
+            if (!VerifyLogin(user.UserPassword, uPass, uCode))
                 throw new MgBizException(MgErr.MstSv_Sys_User_Login_InvalidPassword, "Sai mật khẩu MasterServer.");
 
             var sessionToken = $"ostvan_{Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))}";

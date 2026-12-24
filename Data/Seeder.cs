@@ -127,41 +127,41 @@ public static class Seeder
             var seedLogs = new (int DayOffset, int HourOffset, string Route, string Client, string Method, string Path, string Upstream, int Status, long Latency)[]
             {
                 (-6, 9,  "Identity (SSO/OIDC)", "Mobile App Demo (Android/iOS)", "GET", "/gw/sso/healthz", "https://minisso-pw2f.onrender.com/healthz", 200, 28),
-                (-6, 10, "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "POST", "/gw/wms/api/v1/inventory/in", "https://miniwms.onrender.com/api/v1/inventory/in", 200, 74),
+                (-6, 10, "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "POST", "/gw/wms/api/v1/inventory/in", "https://miniwms-iegk.onrender.com/api/v1/inventory/in", 200, 74),
                 (-6, 14, "E-Invoice", "Máy tính tiền & Hóa đơn POS", "POST", "/gw/invoice/api/v1/issue", "https://qinvoicelite.onrender.com/api/v1/issue", 201, 142),
-                (-6, 16, "Anti-counterfeit Stamp", "Máy quét PDA Kho & Tem InBrand", "GET", "/gw/stamp/verify/TEM2026000001", "https://ministamp.onrender.com/verify/TEM2026000001", 200, 39),
-                (-5, 8,  "Product Center (PIM)", "Cổng Đại lý DMS Toàn Quốc", "GET", "/gw/pim/api/products", "https://minipim.onrender.com/api/products", 200, 52),
-                (-5, 11, "Car Service (RO)", "Hệ thống ERP & Kế toán Bravo Sync", "POST", "/gw/service/api/ro/checkin", "https://miniservice-hytf.onrender.com/api/ro/checkin", 200, 96),
+                (-6, 16, "Anti-counterfeit Stamp", "Máy quét PDA Kho & Tem InBrand", "GET", "/gw/stamp/verify/TEM2026000001", "https://ministamp-adcz.onrender.com/verify/TEM2026000001", 200, 39),
+                (-5, 8,  "Product Center (PIM)", "Cổng Đại lý DMS Toàn Quốc", "GET", "/gw/pim/api/products", "https://minipim-26na.onrender.com/api/products", 200, 52),
+                (-5, 11, "Car Service (RO)", "Hệ thống ERP & Kế toán Bravo Sync", "POST", "/gw/service/api/ro/checkin", "https://miniservice-ev12.onrender.com/api/ro/checkin", 200, 96),
                 (-5, 13, "Contract (bảo mật)", "Dịch vụ Ký số QContract ESign", "POST", "/gw/contract/api/sign", "https://minicontract-512u.onrender.com/api/sign", 200, 164),
                 (-5, 15, "Contract (bảo mật)", "anonymous", "GET", "/gw/contract/api/list", "", 401, 6),
-                (-5, 17, "Showroom (bán xe)", "Cổng Đại lý DMS Toàn Quốc", "GET", "/gw/showroom/api/leads", "https://minishowroom.onrender.com/api/leads", 200, 63),
+                (-5, 17, "Showroom (bán xe)", "Cổng Đại lý DMS Toàn Quốc", "GET", "/gw/showroom/api/leads", "https://minishowroom-b4f4.onrender.com/api/leads", 200, 63),
                 (-4, 9,  "E-Invoice", "Máy tính tiền & Hóa đơn POS", "POST", "/gw/invoice/api/v1/issue", "https://qinvoicelite.onrender.com/api/v1/issue", 200, 128),
-                (-4, 10, "T-VAN (truyền HĐĐT tới TCT)", "Máy tính tiền & Hóa đơn POS", "POST", "/gw/tvan/api/send-tct", "https://minitvan-tk.onrender.com/api/send-tct", 200, 215),
-                (-4, 11, "Sign (cổng ký số RSA)", "Dịch vụ Ký số QContract ESign", "POST", "/gw/sign/api/rsa/sign", "https://minisign-9tjk.onrender.com/api/rsa/sign", 200, 112),
-                (-4, 14, "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "GET", "/gw/wms/api/v1/balance", "https://miniwms.onrender.com/api/v1/balance", 200, 44),
-                (-4, 16, "CSKH (chăm sóc khách hàng)", "Tổng đài CSKH iGoss Omnichannel", "POST", "/gw/cskh/api/tickets", "https://minicskh-4pir.onrender.com/api/tickets", 201, 88),
+                (-4, 10, "T-VAN (truyền HĐĐT tới TCT)", "Máy tính tiền & Hóa đơn POS", "POST", "/gw/tvan/api/send-tct", "https://minitvan.onrender.com/api/send-tct", 200, 215),
+                (-4, 11, "Sign (cổng ký số RSA)", "Dịch vụ Ký số QContract ESign", "POST", "/gw/sign/api/rsa/sign", "https://minisign.onrender.com/api/rsa/sign", 200, 112),
+                (-4, 14, "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "GET", "/gw/wms/api/v1/balance", "https://miniwms-iegk.onrender.com/api/v1/balance", 200, 44),
+                (-4, 16, "CSKH (chăm sóc khách hàng)", "Tổng đài CSKH iGoss Omnichannel", "POST", "/gw/cskh/api/tickets", "https://minicskh-2afa.onrender.com/api/tickets", 201, 88),
                 (-3, 8,  "Identity (SSO/OIDC)", "Cổng Đại lý DMS Toàn Quốc", "POST", "/gw/sso/token", "https://minisso-pw2f.onrender.com/token", 200, 47),
-                (-3, 10, "Payment (VNPay/MoMo)", "Cổng Đại lý DMS Toàn Quốc", "POST", "/gw/pay/api/vnpay/ipn", "https://minipay-mje6.onrender.com/api/vnpay/ipn", 200, 134),
-                (-3, 12, "Booking (đặt lịch dịch vụ)", "Mobile App Demo (Android/iOS)", "POST", "/gw/booking/api/slots", "https://minibooking.onrender.com/api/slots", 200, 67),
+                (-3, 10, "Payment (VNPay/MoMo)", "Cổng Đại lý DMS Toàn Quốc", "POST", "/gw/pay/api/vnpay/ipn", "https://minipay-yvvf.onrender.com/api/vnpay/ipn", 200, 134),
+                (-3, 12, "Booking (đặt lịch dịch vụ)", "Mobile App Demo (Android/iOS)", "POST", "/gw/booking/api/slots", "https://minibooking-v2.onrender.com/api/slots", 200, 67),
                 (-3, 15, "Origin (truy xuất GS1 theo lô)", "Mobile App Demo (Android/iOS)", "GET", "/gw/origin/api/gs1/LOT-2026-01", "https://miniorigin-huug.onrender.com/api/gs1/LOT-2026-01", 404, 31),
-                (-3, 18, "Traceability (nguồn gốc)", "Hệ thống ERP & Kế toán Bravo Sync", "GET", "/gw/trace/api/events", "https://minitrace.onrender.com/api/events", 200, 58),
+                (-3, 18, "Traceability (nguồn gốc)", "Hệ thống ERP & Kế toán Bravo Sync", "GET", "/gw/trace/api/events", "https://minitrace-pfb4.onrender.com/api/events", 200, 58),
                 (-2, 9,  "E-Invoice", "Máy tính tiền & Hóa đơn POS", "POST", "/gw/invoice/api/v1/issue", "https://qinvoicelite.onrender.com/api/v1/issue", 200, 119),
-                (-2, 11, "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "POST", "/gw/wms/api/v1/inventory/out", "https://miniwms.onrender.com/api/v1/inventory/out", 200, 81),
-                (-2, 13, "Anti-counterfeit Stamp", "Mobile App Demo (Android/iOS)", "GET", "/gw/stamp/verify/TEM2026000002", "https://ministamp.onrender.com/verify/TEM2026000002", 200, 36),
-                (-2, 15, "Reconcile (đối soát công nợ)", "Hệ thống ERP & Kế toán Bravo Sync", "POST", "/gw/reconcile/api/sync", "https://minireconcile.onrender.com/api/sync", 502, 285),
-                (-2, 17, "Reconcile (đối soát công nợ)", "Hệ thống ERP & Kế toán Bravo Sync", "POST", "/gw/reconcile/api/sync", "https://minireconcile.onrender.com/api/sync", 200, 148),
+                (-2, 11, "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "POST", "/gw/wms/api/v1/inventory/out", "https://miniwms-iegk.onrender.com/api/v1/inventory/out", 200, 81),
+                (-2, 13, "Anti-counterfeit Stamp", "Mobile App Demo (Android/iOS)", "GET", "/gw/stamp/verify/TEM2026000002", "https://ministamp-adcz.onrender.com/verify/TEM2026000002", 200, 36),
+                (-2, 15, "Reconcile (đối soát công nợ)", "Hệ thống ERP & Kế toán Bravo Sync", "POST", "/gw/reconcile/api/sync", "https://minireconcile-v2.onrender.com/api/sync", 502, 285),
+                (-2, 17, "Reconcile (đối soát công nợ)", "Hệ thống ERP & Kế toán Bravo Sync", "POST", "/gw/reconcile/api/sync", "https://minireconcile-v2.onrender.com/api/sync", 200, 148),
                 (-1, 8,  "Identity (SSO/OIDC)", "Mobile App Demo (Android/iOS)", "GET", "/gw/sso/.well-known/jwks.json", "https://minisso-pw2f.onrender.com/.well-known/jwks.json", 200, 22),
-                (-1, 10, "Product Center (PIM)", "Hệ thống ERP & Kế toán Bravo Sync", "GET", "/gw/pim/api/specs", "https://minipim.onrender.com/api/specs", 200, 49),
-                (-1, 12, "Loyalty (hội viên/điểm)", "Mobile App Demo (Android/iOS)", "POST", "/gw/loyalty/api/points/add", "https://miniloyalty-pj9w.onrender.com/api/points/add", 200, 72),
-                (-1, 14, "Notify (thông báo đa kênh)", "Tổng đài CSKH iGoss Omnichannel", "POST", "/gw/notify/api/push", "https://mininotify-yw4g.onrender.com/api/push", 200, 61),
+                (-1, 10, "Product Center (PIM)", "Hệ thống ERP & Kế toán Bravo Sync", "GET", "/gw/pim/api/specs", "https://minipim-26na.onrender.com/api/specs", 200, 49),
+                (-1, 12, "Loyalty (hội viên/điểm)", "Mobile App Demo (Android/iOS)", "POST", "/gw/loyalty/api/points/add", "https://miniloyalty-28im.onrender.com/api/points/add", 200, 72),
+                (-1, 14, "Notify (thông báo đa kênh)", "Tổng đài CSKH iGoss Omnichannel", "POST", "/gw/notify/api/push", "https://mininotify-take.onrender.com/api/push", 200, 61),
                 (-1, 16, "Contract (bảo mật)", "Dịch vụ Ký số QContract ESign", "POST", "/gw/contract/api/verify", "https://minicontract-512u.onrender.com/api/verify", 429, 9),
-                (-1, 19, "Sales (hợp đồng bán xe)", "Cổng Đại lý DMS Toàn Quốc", "GET", "/gw/sales/api/orders", "https://minisales.onrender.com/api/orders", 200, 77),
+                (-1, 19, "Sales (hợp đồng bán xe)", "Cổng Đại lý DMS Toàn Quốc", "GET", "/gw/sales/api/orders", "https://minisales-v2.onrender.com/api/orders", 200, 77),
                 (0, 8,   "Identity (SSO/OIDC)", "Mobile App Demo (Android/iOS)", "GET", "/gw/sso/healthz", "https://minisso-pw2f.onrender.com/healthz", 200, 18),
                 (0, 9,   "E-Invoice", "Máy tính tiền & Hóa đơn POS", "POST", "/gw/invoice/api/v1/issue", "https://qinvoicelite.onrender.com/api/v1/issue", 200, 108),
-                (0, 10,  "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "GET", "/gw/wms/api/v1/inventory/in", "https://miniwms.onrender.com/api/v1/inventory/in", 200, 41),
-                (0, 11,  "Anti-counterfeit Stamp", "Máy quét PDA Kho & Tem InBrand", "POST", "/gw/stamp/api/box-map", "https://ministamp.onrender.com/api/box-map", 200, 56),
-                (0, 12,  "CSKH (chăm sóc khách hàng)", "Tổng đài CSKH iGoss Omnichannel", "GET", "/gw/cskh/api/conversations", "https://minicskh-4pir.onrender.com/api/conversations", 200, 45),
-                (0, 13,  "Geo (danh mục hành chính 2025)", "Cổng Đại lý DMS Toàn Quốc", "GET", "/gw/geo/api/provinces", "https://minigeo-fz3y.onrender.com/api/provinces", 503, 240)
+                (0, 10,  "Warehouse (WMS)", "Máy quét PDA Kho & Tem InBrand", "GET", "/gw/wms/api/v1/inventory/in", "https://miniwms-iegk.onrender.com/api/v1/inventory/in", 200, 41),
+                (0, 11,  "Anti-counterfeit Stamp", "Máy quét PDA Kho & Tem InBrand", "POST", "/gw/stamp/api/box-map", "https://ministamp-adcz.onrender.com/api/box-map", 200, 56),
+                (0, 12,  "CSKH (chăm sóc khách hàng)", "Tổng đài CSKH iGoss Omnichannel", "GET", "/gw/cskh/api/conversations", "https://minicskh-2afa.onrender.com/api/conversations", 200, 45),
+                (0, 13,  "Geo (danh mục hành chính 2025)", "Cổng Đại lý DMS Toàn Quốc", "GET", "/gw/geo/api/provinces", "https://minigeo.onrender.com/api/provinces", 503, 240)
             };
             foreach (var sl in seedLogs)
             {
@@ -368,20 +368,26 @@ public static class Seeder
         const string netId = "DEMO";
         const string orgStr = "1001";
 
+        // Tên miền cũ không còn máy chủ nên người khác đăng ký được: chỉ đổi dòng còn đúng giá trị đã nạp.
+        const string deadWms = "https://miniwms.onrender.com", liveWms = "https://miniwms-iegk.onrender.com";
+        await db.MstSvNetworks.IgnoreQueryFilters().Where(x => x.WSUrlAddr == deadWms).ExecuteUpdateAsync(u => u.SetProperty(x => x.WSUrlAddr, liveWms));
+        await db.MstSvNetworks.IgnoreQueryFilters().Where(x => x.WSUrlAddrNew == deadWms).ExecuteUpdateAsync(u => u.SetProperty(x => x.WSUrlAddrNew, liveWms));
+        await db.MQMstNetworks.IgnoreQueryFilters().Where(x => x.WSUrlAddr == deadWms).ExecuteUpdateAsync(u => u.SetProperty(x => x.WSUrlAddr, liveWms));
+
         if (!await db.MstSvNetworks.AnyAsync())
         {
             db.MstSvNetworks.AddRange(
                 new MstSvNetwork
                 {
                     NetworkID = "DEMO", NetworkName = "Mạng Demo MobileGate", GroupNetworkID = "GRP01",
-                    WSUrlAddr = "https://miniwms.onrender.com", WSUrlAddrNew = "https://miniwms.onrender.com",
+                    WSUrlAddr = "https://miniwms-iegk.onrender.com", WSUrlAddrNew = "https://miniwms-iegk.onrender.com",
                     DefaultVersion = "2.0.0", MinVersion = "1.5.0", FlagActive = "1", MST = "0101234567",
                     LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
                 },
                 new MstSvNetwork
                 {
                     NetworkID = "DEMO_OFF", NetworkName = "Mạng Tạm Ngừng", GroupNetworkID = "GRP01",
-                    WSUrlAddr = "https://miniwms.onrender.com", DefaultVersion = "1.0.0", MinVersion = "1.0.0",
+                    WSUrlAddr = "https://miniwms-iegk.onrender.com", DefaultVersion = "1.0.0", MinVersion = "1.0.0",
                     FlagActive = "0", MST = "0109999999", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
                 });
         }
@@ -2145,7 +2151,7 @@ public static class Seeder
             {
                 NetworkID = netId, MST = "0101234567", OrgID = orgStr, OrgIDSln = "SLN_" + orgStr,
                 NetworkName = "Mạng Demo MobileGate",
-                WSUrlAddr = "https://miniwms.onrender.com", DBUrlAddr = "sqlite://minigate",
+                WSUrlAddr = "https://miniwms-iegk.onrender.com", DBUrlAddr = "sqlite://minigate",
                 FlagActive = "0", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
             });
         }
@@ -2603,14 +2609,15 @@ public static class Seeder
         var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
         const string netId = "DEMO";
         const string orgStr = "1001";
-        var globalAdmins = new (string Email, string FullName, string Phone, string InosId, string PwdHash)[]
+        // Tạo một lần, không có mật khẩu (vào bằng MiniSSO). Đã có thì không ghi lại mật khẩu, quyền hay trạng thái khóa.
+        var globalAdmins = new (string Email, string FullName, string Phone, string InosId)[]
         {
-            ("kientlt59@mmail.com", "Kien Admin", "0901000011", "INOS-ADM-KIENTLT59", "PBKDF2$yJnT8KxnD7lhdZfjPjktzA==.Jz1tOPDVEgtaj4yG6ffq5EphiJoD5jVcey1wlDQ5m4Y="),
-            ("kientlt59@gmail.com", "Kien Admin", "0901000014", "INOS-ADM-KIENTLT59-GMAIL", "PBKDF2$yJnT8KxnD7lhdZfjPjktzA==.Jz1tOPDVEgtaj4yG6ffq5EphiJoD5jVcey1wlDQ5m4Y="),
-            ("tltkien1705@gmail.com", "Kien TLT Admin", "0901000012", "INOS-ADM-TLTKIEN1705", "PBKDF2$NUaQafVntZoXc4eC4daGdQ==.bO9b3ZXS/pTqyn8nWAc/l04/OTjGk8AAmomCEC6CHTU="),
-            ("vun75584@gmail.com", "Vu Admin", "0901000013", "INOS-ADM-VUN75584", "PBKDF2$Vnok6wp2Yx7vHL6e1e0azA==.CrwiOUUdYiBQzvU44NhJuPyXQ9s7sqU9P5GhHweWIXs=")
+            ("kientlt59@mmail.com", "Kien Admin", "0901000011", "INOS-ADM-KIENTLT59"),
+            ("kientlt59@gmail.com", "Kien Admin", "0901000014", "INOS-ADM-KIENTLT59-GMAIL"),
+            ("tltkien1705@gmail.com", "Kien TLT Admin", "0901000012", "INOS-ADM-TLTKIEN1705"),
+            ("vun75584@gmail.com", "Vu Admin", "0901000013", "INOS-ADM-VUN75584")
         };
-        foreach (var (email, fullName, phone, inosId, pwdHash) in globalAdmins)
+        foreach (var (email, fullName, phone, inosId) in globalAdmins)
         {
             var sysAcc = await db.SysUserAccounts.FirstOrDefaultAsync(
                 u => u.UserCode.ToLower() == email || (u.EMail != null && u.EMail.ToLower() == email));
@@ -2620,7 +2627,6 @@ public static class Seeder
                 {
                     UserCode = email,
                     UserName = fullName,
-                    UserPassword = pwdHash,
                     EMail = email,
                     PhoneNo = phone,
                     NetworkID = netId,
@@ -2635,17 +2641,6 @@ public static class Seeder
                     LogLUBy = "SYSTEM"
                 });
             }
-            else
-            {
-                sysAcc.UserName = string.IsNullOrWhiteSpace(sysAcc.UserName) ? fullName : sysAcc.UserName;
-                sysAcc.EMail = string.IsNullOrWhiteSpace(sysAcc.EMail) ? email : sysAcc.EMail;
-                sysAcc.FlagSysAdmin = "1";
-                sysAcc.FlagNNTAdmin = "1";
-                sysAcc.FlagActive = "1";
-                sysAcc.UserPassword = pwdHash;
-                sysAcc.LogLUDTimeUTC = nowUtc;
-                sysAcc.LogLUBy = "SYSTEM";
-            }
 
             var mstSv = await db.MstSvSysUsers.FirstOrDefaultAsync(
                 u => u.UserCode.ToLower() == email || (u.UserEmail != null && u.UserEmail.ToLower() == email));
@@ -2655,7 +2650,6 @@ public static class Seeder
                 {
                     UserCode = email,
                     UserName = fullName,
-                    UserPassword = pwdHash,
                     UserEmail = email,
                     CreateDTimeUTC = nowUtc,
                     EffDTimeUTC = nowUtc,
@@ -2663,15 +2657,6 @@ public static class Seeder
                     LogLUDTimeUTC = nowUtc,
                     LogLUBy = "SYSTEM"
                 });
-            }
-            else
-            {
-                mstSv.UserName = string.IsNullOrWhiteSpace(mstSv.UserName) ? fullName : mstSv.UserName;
-                mstSv.UserEmail = string.IsNullOrWhiteSpace(mstSv.UserEmail) ? email : mstSv.UserEmail;
-                mstSv.FlagActive = "1";
-                mstSv.UserPassword = pwdHash;
-                mstSv.LogLUDTimeUTC = nowUtc;
-                mstSv.LogLUBy = "SYSTEM";
             }
 
             var rptSv = await db.RptSvSysUsers.FirstOrDefaultAsync(u => u.UserCode.ToLower() == email);
@@ -2683,7 +2668,6 @@ public static class Seeder
                     NetworkID = netId,
                     DLCode = "DL001",
                     UserName = fullName,
-                    UserPassword = pwdHash,
                     PhoneNo = phone,
                     UserID = email,
                     md_DLBUCode = "DL001",
@@ -2694,15 +2678,6 @@ public static class Seeder
                     LogLUDTimeUTC = nowUtc,
                     LogLUBy = "SYSTEM"
                 });
-            }
-            else
-            {
-                rptSv.UserName = string.IsNullOrWhiteSpace(rptSv.UserName) ? fullName : rptSv.UserName;
-                rptSv.FlagSysAdmin = "1";
-                rptSv.FlagActive = "1";
-                rptSv.UserPassword = pwdHash;
-                rptSv.LogLUDTimeUTC = nowUtc;
-                rptSv.LogLUBy = "SYSTEM";
             }
 
             var inosProf = await db.InosUserProfiles.FirstOrDefaultAsync(
@@ -2718,8 +2693,7 @@ public static class Seeder
                     Phone = phone,
                     Language = "vi",
                     TimeZone = 7,
-                    Password = pwdHash,
-                    VerificationCode = "000000",
+                    VerificationCode = "",
                     OrgID = orgStr,
                     NetworkID = netId,
                     FlagActive = "1",
@@ -2727,14 +2701,6 @@ public static class Seeder
                     CreateDTimeUTC = nowUtc,
                     LogLUDTimeUTC = nowUtc
                 });
-            }
-            else
-            {
-                inosProf.Name = string.IsNullOrWhiteSpace(inosProf.Name) ? fullName : inosProf.Name;
-                inosProf.Email = string.IsNullOrWhiteSpace(inosProf.Email) ? email : inosProf.Email;
-                inosProf.FlagActive = "1";
-                inosProf.Password = pwdHash;
-                inosProf.LogLUDTimeUTC = nowUtc;
             }
         }
 

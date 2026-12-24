@@ -79,7 +79,7 @@ public class SysUserController : MgApiControllerBase
                 throw new MgBizException(MgErr.Sys_User_UserCodeNotFound, $"Không tìm thấy tài khoản '{uCode}'.");
             if (user.FlagActive != "1")
                 throw new MgBizException(MgErr.Sys_User_FlagActiveNotMatched, $"Tài khoản '{uCode}' đang bị khóa.");
-            if (!MgPasswordHelper.Verify(user.UserPassword, uPass))
+            if (!VerifyLogin(user.UserPassword, uPass, user.UserCode))
                 throw new MgBizException(MgErr.Sys_User_Login_InvalidPassword, "Sai mật khẩu đăng nhập.");
 
             return ServiceSuccess(await BuildUserResultAsync(user, tid));

@@ -75,7 +75,7 @@ public class MasterServerController : MgApiControllerBase
                 ?? throw new MgBizException(MgErr.MstSv_Sys_User_NotFound, $"Không tìm thấy tài khoản MasterServer '{uCode}'.");
             if (user.FlagActive != "1")
                 throw new MgBizException(MgErr.MstSv_Sys_User_Login, $"Tài khoản '{uCode}' đang bị khóa.");
-            if (!MgPasswordHelper.Verify(user.UserPassword, uPass))
+            if (!VerifyLogin(user.UserPassword, uPass, uCode))
                 throw new MgBizException(MgErr.MstSv_Sys_User_Login_InvalidPassword, "Sai mật khẩu MasterServer.");
 
             return ServiceSuccess(new MgRT_MstSv_Sys_User
@@ -105,7 +105,7 @@ public class MasterServerController : MgApiControllerBase
             var uLower = uCode.ToLowerInvariant();
             var user = await Db.MstSvSysUsers.AsNoTracking().FirstOrDefaultAsync(x => (x.UserCode.ToLower() == uLower || (x.UserEmail != null && x.UserEmail.ToLower() == uLower)) && x.FlagActive == "1")
                 ?? throw new MgBizException(MgErr.MstSv_Sys_User_NotFound, $"Không tìm thấy tài khoản '{uCode}'.");
-            if (!MgPasswordHelper.Verify(user.UserPassword, uPass))
+            if (!VerifyLogin(user.UserPassword, uPass, uCode))
                 throw new MgBizException(MgErr.MstSv_Sys_User_Login_InvalidPassword, "Sai mật khẩu.");
 
             var tokenHint = $"mstsv_tok_{Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))}";

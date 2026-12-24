@@ -16,7 +16,7 @@ public class GwRoute : IOrgOwned
     public Guid OrgId { get; set; }
     public string Name { get; set; } = "";
     public string Prefix { get; set; } = "";            // segment đầu sau /gw (vd "pim")
-    public string UpstreamBaseUrl { get; set; } = "";   // vd https://minipim.onrender.com
+    public string UpstreamBaseUrl { get; set; } = "";   // vd https://minipim-26na.onrender.com
     public bool RequireAuth { get; set; }               // cần X-Api-Key hợp lệ
     public bool IsActive { get; set; } = true;
     public int TimeoutSeconds { get; set; } = 30;

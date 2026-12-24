@@ -130,7 +130,7 @@ function RouteModal({ r, onClose, onSaved }) {
           <Field label="Tên hiển thị"><input value={f.name} onChange={e => up('name', e.target.value)} placeholder="Product Center (PIM)" /></Field>
         </div>
         <Field label="Upstream Base URL" style={{ marginBottom: 10 }}>
-          <input value={f.upstreamBaseUrl} onChange={e => up('upstreamBaseUrl', e.target.value)} placeholder="https://minipim.onrender.com" />
+          <input value={f.upstreamBaseUrl} onChange={e => up('upstreamBaseUrl', e.target.value)} placeholder="https://minipim-26na.onrender.com" />
         </Field>
         <div className="row" style={{ marginBottom: 12 }}>
           <Field label="Timeout (giây)"><input type="number" min={1} max={120} value={f.timeoutSeconds} onChange={e => up('timeoutSeconds', Number(e.target.value))} /></Field>

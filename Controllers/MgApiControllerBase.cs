@@ -236,6 +236,16 @@ public abstract class MgApiControllerBase(AppDbContext db, IConfiguration cfg) :
         return inner;
     }
 
+    /// <summary>Kiểm mật khẩu khi đăng nhập, có giới hạn lượt sai theo cặp tài khoản + địa chỉ.</summary>
+    protected bool VerifyLogin(string? stored, string? input, string account)
+    {
+        if (Services.LoginThrottle.IsLocked(HttpContext, account))
+            throw new MgBizException(MgErr.GatewayCore_Inos_RequestToken, Services.LoginThrottle.LockedMessage);
+        var ok = Services.MgPasswordHelper.Verify(stored, input);
+        if (ok) Services.LoginThrottle.Success(HttpContext, account); else Services.LoginThrottle.Fail(HttpContext, account);
+        return ok;
+    }
+
     /// <summary>
     /// Port 1:1 Utils.CheckGatewayAuthentication (Utils.cs:3040-3057).
     /// Bất đối xứng: GwUserCode KHÔNG phân biệt hoa/thường, GwPassword CÓ phân biệt hoa/thường.

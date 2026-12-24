@@ -208,7 +208,7 @@ public class Wave10Tests
         }));
         Assert.True(msnGet.GetProperty("Success").GetBoolean());
         Assert.Equal(1, msnGet.GetProperty("Data").GetProperty("Lst_MstSv_Mst_Network").GetArrayLength());
-        Assert.Equal("https://miniwms.onrender.com", msnGet.GetProperty("Data").GetProperty("c_K_DT_Sys").GetProperty("Lst_c_K_DT_SysInfo")[0].GetProperty("Remark").GetString());
+        Assert.Equal("https://miniwms-iegk.onrender.com", msnGet.GetProperty("Data").GetProperty("c_K_DT_Sys").GetProperty("Lst_c_K_DT_SysInfo")[0].GetProperty("Remark").GetString());
 
         var msnGen = ParseResult(await msn.WA_MstSv_Mst_Network_Gen(new MgRQ_MstSv_Mst_Network
         {

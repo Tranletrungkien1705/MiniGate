@@ -117,7 +117,7 @@ public class GatewayCoreController : MgApiControllerBase
 
             var cLower = code.ToLowerInvariant();
             var u = await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.UserCode.ToLower() == cLower || (x.Email != "" && x.Email.ToLower() == cLower)));
-            if (u == null || !MgPasswordHelper.Verify(u.Password, pwd))
+            if (u == null || !VerifyLogin(u.Password, pwd, code))
                 throw new MgBizException(MgErr.GatewayCore_Inos_RequestToken, "Thông tin đăng nhập Inos không hợp lệ.");
             if (u.FlagActive != "1")
                 throw new MgBizException(MgErr.GatewayCore_Inos_RequestToken, $"Tài khoản '{code}' chưa kích hoạt.");
@@ -249,12 +249,12 @@ public class GatewayCoreController : MgApiControllerBase
             if (string.IsNullOrWhiteSpace(code) || string.IsNullOrEmpty(pwd))
                 throw new MgBizException(MgErr.GatewayCore_Inos_RegisterMobile, "Thiếu UserCode hoặc Password đăng ký.");
 
-            var dup = await Db.InosUserProfiles.AnyAsync(x => x.UserCode == code && x.FlagDeleted != "1");
+            var lower = code.ToLowerInvariant();
+            var dup = await Db.InosUserProfiles.AnyAsync(x => (x.UserCode.ToLower() == lower || x.Email.ToLower() == lower) && x.FlagDeleted != "1");
             if (dup)
                 throw new MgBizException(MgErr.GatewayCore_Inos_RegisterMobile, $"Tài khoản '{code}' đã tồn tại.");
 
             var now = NowUtcStr();
-            var verify = string.IsNullOrWhiteSpace(rq.VerificationCode) ? RandomNumberGenerator.GetInt32(100000, 1000000).ToString() : rq.VerificationCode.Trim();
             var prof = new InosUserProfile
             {
                 InosUserId = $"INOS-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
@@ -264,7 +264,7 @@ public class GatewayCoreController : MgApiControllerBase
                 Password = MgPasswordHelper.Hash(pwd),
                 Language = string.IsNullOrWhiteSpace(rq.Language) ? "vi" : rq.Language.Trim(),
                 TimeZone = rq.TimeZone == 0 ? 7 : rq.TimeZone,
-                VerificationCode = verify,
+                VerificationCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString(), // không nhận mã do người đăng ký tự đặt
                 OrgID = orgId,
                 NetworkID = netId,
                 FlagActive = "0",
@@ -281,7 +281,7 @@ public class GatewayCoreController : MgApiControllerBase
                 {
                     UserCode = prof.UserCode,
                     Name = prof.Name,
-                    Message = "Đăng ký tài khoản thành công, vui lòng kiểm tra mã kích hoạt."
+                    Message = "Đã ghi nhận đăng ký. Tài khoản dùng được sau khi quản trị viên duyệt."
                 }
             }));
         }
@@ -329,12 +329,7 @@ public class GatewayCoreController : MgApiControllerBase
             var email = rq.Email?.Trim() ?? "";
             if (string.IsNullOrWhiteSpace(email))
                 throw new MgBizException(MgErr.GatewayCore_Inos_SendForgotPasswordEmail_NotExist, "Thiếu Email.");
-            var u = await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && x.Email == email)
-                ?? throw new MgBizException(MgErr.GatewayCore_Inos_SendForgotPasswordEmail_NotExist, $"Email '{email}' không tồn tại.");
-            u.VerificationCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-            u.LogLUDTimeUTC = NowUtcStr();
-            await Db.SaveChangesAsync();
-            return PascalJson(BuildOkEntry(new { InosUser = ToDto(u) }));
+            return await IssueCodeAsync(await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && x.Email == email));
         }
         catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(Inos_SendForgotPasswordEmail), tid)); }
     }
@@ -351,14 +346,21 @@ public class GatewayCoreController : MgApiControllerBase
             var key = rq.UserCode?.Trim() ?? rq.Email?.Trim() ?? "";
             if (string.IsNullOrWhiteSpace(key))
                 throw new MgBizException(MgErr.GatewayCore_Inos_SendForgotPassword_NotExist, "Thiếu UserCode.");
-            var u = await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.UserCode == key || x.Email == key))
-                ?? throw new MgBizException(MgErr.GatewayCore_Inos_SendForgotPassword_NotExist, $"Tài khoản '{key}' không tồn tại.");
+            return await IssueCodeAsync(await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.UserCode == key || x.Email == key)));
+        }
+        catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(Inos_SendForgotPassword), tid)); }
+    }
+
+    // Khách gọi được: trả cùng một câu dù tài khoản có hay không, không trả hồ sơ. App chưa gửi được email nên mã chỉ nằm ở máy chủ.
+    private async Task<IActionResult> IssueCodeAsync(InosUserProfile? u)
+    {
+        if (u != null)
+        {
             u.VerificationCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
             u.LogLUDTimeUTC = NowUtcStr();
             await Db.SaveChangesAsync();
-            return PascalJson(BuildOkEntry(new { InosUser = ToDto(u) }));
         }
-        catch (Exception ex) { return PascalJson(BuildErrorEntry(ex, CtrlName, nameof(Inos_SendForgotPassword), tid)); }
+        return PascalJson(BuildOkEntry(new { Message = "Hãy nhờ quản trị viên đặt lại mật khẩu, hoặc đăng nhập bằng MiniSSO." }));
     }
 
     [HttpPost]
@@ -377,7 +379,7 @@ public class GatewayCoreController : MgApiControllerBase
                 throw new MgBizException(MgErr.GatewayCore_Inos_ResetPassword_InvalidCode, "Thiếu thông tin đặt lại mật khẩu.");
 
             var u = await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.Email == key || x.UserCode == key))
-                ?? throw new MgBizException(MgErr.GatewayCore_Inos_ResetPassword_InvalidCode, $"Tài khoản '{key}' không tồn tại.");
+                ?? throw new MgBizException(MgErr.GatewayCore_Inos_ResetPassword_InvalidCode, "Mã xác thực đặt lại mật khẩu không hợp lệ.");
             if (!DateTime.TryParse(u.LogLUDTimeUTC, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var sentAt) || sentAt < DateTime.UtcNow.AddMinutes(-15))
                 throw new MgBizException(MgErr.GatewayCore_Inos_ResetPassword_InvalidCode, "Mã xác thực đã hết hạn. Hãy yêu cầu mã mới.");
             await CheckCodeAsync(u, code, "Mã xác thực đặt lại mật khẩu không hợp lệ.");
@@ -439,6 +441,17 @@ public class GatewayCoreController : MgApiControllerBase
     [HttpPost]
     public Task<IActionResult> Inos_EditProfileUserCode(MgRQ_InosEditProfileModel? rq) => EditProfileAsync(rq, nameof(Inos_EditProfileUserCode));
 
+    // Khóa kết nối của hệ thống khác vẫn sửa được như cũ; phiên MiniSSO thì phải là chính chủ hoặc quản trị viên.
+    private async Task<bool> MayEditAsync(InosUserProfile u, string? token, string authUser)
+    {
+        var session = User.Identities.FirstOrDefault(i => i.IsAuthenticated && i.AuthenticationType != "ApiKey");
+        if (session == null && token?.Split('.').Length != 3) return true;
+        var mine = new[] { authUser, session?.FindFirst("email")?.Value, session?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value };
+        if (mine.Any(m => !string.IsNullOrWhiteSpace(m) && (m.Equals(u.UserCode, StringComparison.OrdinalIgnoreCase) || m.Equals(u.Email, StringComparison.OrdinalIgnoreCase)))) return true;
+        var auth = HttpContext.RequestServices?.GetService(typeof(IAuthorizationService)) as IAuthorizationService;
+        return auth != null && (await auth.AuthorizeAsync(User, "GateAdmin")).Succeeded;
+    }
+
     private async Task<IActionResult> EditProfileAsync(MgRQ_InosEditProfileModel? bound, string actionName)
     {
         var rq = await ReadRequestOrBoundAsync(bound);
@@ -454,6 +467,8 @@ public class GatewayCoreController : MgApiControllerBase
                      : authUser;
             var u = await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.UserCode == code || x.Email == code))
                 ?? throw new MgBizException(MgErr.GatewayCore_Inos_EditProfile, $"Không tìm thấy tài khoản '{code}'.");
+            if (!await MayEditAsync(u, token, authUser))
+                throw new MgBizException(MgErr.GatewayCore_Inos_EditProfile, "Bạn chỉ sửa được hồ sơ của mình.");
 
             if (rq.ChangePassword)
             {
@@ -500,7 +515,7 @@ public class GatewayCoreController : MgApiControllerBase
             {
                 if (u.FlagActive != "1")
                     throw new MgBizException(MgErr.GatewayCore_Inos_RequestToken, $"Tài khoản '{key}' chưa kích hoạt.");
-                if (!MgPasswordHelper.Verify(u.Password, exPwd))
+                if (!VerifyLogin(u.Password, exPwd, key))
                     throw new MgBizException(MgErr.GatewayCore_Inos_RequestToken, "Xác thực ngoài không hợp lệ (sai hoặc thiếu exPassword).");
             }
             else
@@ -519,12 +534,14 @@ public class GatewayCoreController : MgApiControllerBase
                     Provider = provider,
                     OrgID = orgId,
                     NetworkID = netId,
-                    FlagActive = "1",
+                    FlagActive = "0", // không kiểm được authCode với nhà cung cấp nên phải chờ quản trị viên duyệt
                     FlagDeleted = "0",
                     CreateDTimeUTC = now,
                     LogLUDTimeUTC = now
                 };
                 Db.InosUserProfiles.Add(u);
+                await Db.SaveChangesAsync();
+                throw new MgBizException(MgErr.GatewayCore_Inos_RequestToken, "Đã ghi nhận đăng ký. Tài khoản dùng được sau khi quản trị viên duyệt.");
             }
             u.AccessToken = $"inos_ext_at_{Guid.NewGuid():N}";
             u.RefreshToken = $"inos_ext_rt_{Guid.NewGuid():N}";

@@ -83,7 +83,7 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
             case "SYS": if (await db.SysUserAccounts.FirstOrDefaultAsync(x => x.UserCode == code) is { } s) { s.UserPassword = hash; found = true; } break;
             case "RPT": if (await db.RptSvSysUsers.FirstOrDefaultAsync(x => x.UserCode == code) is { } p) { p.UserPassword = hash; found = true; } break;
             case "MASTER": if (await db.MstSvSysUsers.FirstOrDefaultAsync(x => x.UserCode == code) is { } m) { m.UserPassword = hash; found = true; } break;
-            case "INOS": if (await db.InosUserProfiles.FirstOrDefaultAsync(x => x.UserCode == code && x.FlagDeleted != "1") is { } i) { i.Password = hash; i.RefreshToken = ""; i.VerificationCode = ""; found = true; } break;
+            case "INOS": if (await db.InosUserProfiles.FirstOrDefaultAsync(x => x.UserCode == code && x.FlagDeleted != "1") is { } i) { i.Password = hash; i.FlagActive = "1"; i.RefreshToken = ""; i.VerificationCode = ""; found = true; } break;
             default: return BadRequest(new { error = "Chọn loại tài khoản cần đặt lại mật khẩu." });
         }
         if (!found) return NotFound(new { error = $"Không tìm thấy tài khoản '{code}'." });

@@ -250,9 +250,9 @@ public class Wave5Tests
         Assert.False(ParseResult(await ec.Inos_RequestToken(new MgRQ_Inos_Sys_User { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = "baduser", Password = "123" })).GetProperty("Success").GetBoolean());
 
         // 3. Positive: Register -> Activate -> RequestToken -> InitToken -> EditProfile -> Firebase
-        var reg = ParseResult(await ec.Inos_RegisterMobile(new MgRQ_InosCreateUserModel { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = "mob01", Name = "Mobile 01", Password = "p123", VerificationCode = "654321" }));
+        var reg = ParseResult(await ec.Inos_RegisterMobile(new MgRQ_InosCreateUserModel { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = "mob01", Name = "Mobile 01", Password = "p123", VerificationCode = "654321" })); // mã tự đặt bị bỏ qua, máy chủ sinh mã khác
         Assert.True(reg.GetProperty("Success").GetBoolean());
-        Assert.True(ParseResult(await ec.Inos_ActivateMobile(new MgRQ_InosUser { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = "mob01", Code = "654321" })).GetProperty("Success").GetBoolean());
+        Assert.True(ParseResult(await ec.Inos_ActivateMobile(new MgRQ_InosUser { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = "mob01", Code = (await db.InosUserProfiles.AsNoTracking().FirstAsync(x => x.UserCode == "mob01")).VerificationCode })).GetProperty("Success").GetBoolean());
 
         var tok = ParseResult(await ec.Inos_RequestToken(new MgRQ_Inos_Sys_User { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = "mob01", Password = "p123" }));
         Assert.True(tok.GetProperty("Success").GetBoolean());

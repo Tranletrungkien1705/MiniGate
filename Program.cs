@@ -100,8 +100,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .SetIsOriginAllowed(origin =>
     {
         if (!Uri.TryCreate(origin, UriKind.Absolute, out var u)) return false;
-        return u.Host == "localhost" || u.Host == "127.0.0.1"
-            || u.Host == "onrender.com" || u.Host.EndsWith(".onrender.com", StringComparison.OrdinalIgnoreCase);
+        return MiniGate.Services.FleetOrigins.Contains(u.Host) || (u.Host is "localhost" or "127.0.0.1" && !builder.Environment.IsProduction());
     })
     .AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 

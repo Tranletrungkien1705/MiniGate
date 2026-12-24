@@ -28,7 +28,7 @@ public class AppAccessPolicyController(AppDbContext db) : ControllerBase
 
     /// <summary>
     /// Đánh giá danh sách ứng dụng được phép và quyền hiển thị nút App Switcher cho người dùng/phiên hiện tại.
-    /// Mở ẩn danh ([AllowAnonymous]) với CORS *.onrender.com / localhost để mọi app trong fleet gọi trực tiếp.
+    /// Mở ẩn danh ([AllowAnonymous]) với CORS theo FleetOrigins để mọi app trong fleet gọi trực tiếp.
     /// </summary>
     [HttpGet("allowed-apps")]
     [AllowAnonymous]
