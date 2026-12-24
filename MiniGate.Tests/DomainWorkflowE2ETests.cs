@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
@@ -37,10 +38,10 @@ public class DomainWorkflowE2ETests
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
-    private static WebApplicationFactory<Program> CreateFactory(string dbPath) =>
+    private static WebApplicationFactory<Program> CreateFactory(string dbPath, string environment = "Development") =>
         new WebApplicationFactory<Program>()
             .WithWebHostBuilder(b => b
-                .UseEnvironment("Development")
+                .UseEnvironment(environment)
                 .UseSetting("Biz_GwUserCode", "GW_USER")
                 .UseSetting("Biz_GwPassword", "GW_PASSWORD")
                 .ConfigureServices(services =>
@@ -63,6 +64,109 @@ public class DomainWorkflowE2ETests
                         };
                     });
                 }));
+
+    // Các test dưới gọi thẳng controller, không có máy chủ: chạy như trên máy phát triển.
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void UseDevelopment() => Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development");
+
+    [Fact]
+    public async Task KhoaMau_OProduction_Nhan401_KhoaThatVaPhienDangNhapVanChay()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"minigate_key_{Guid.NewGuid():N}.db");
+        var prevConn = Environment.GetEnvironmentVariable("CONNECTION_STRING");
+        Environment.SetEnvironmentVariable("CONNECTION_STRING", $"Data Source={dbPath}");
+        try
+        {
+            await using var factory = CreateFactory(dbPath, "Production");
+            using var http = factory.CreateClient();
+            const string orgKey = "khoa-that-cua-to-chuc", clientKey = "khoa-that-cua-doi-tac";
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                db.Orgs.Add(new MiniGate.Models.Org { Id = Guid.NewGuid(), Name = "Tổ chức thật", ApiKey = orgKey });
+                db.Clients.Add(new MiniGate.Models.ApiClient { Name = "Đối tác thật", ApiKey = clientKey, IsActive = true, Status = "ACTIVE" });
+                await db.SaveChangesAsync();
+            }
+
+            async Task<HttpResponseMessage> Send(HttpMethod method, string url, string header, string value)
+            {
+                using var req = new HttpRequestMessage(method, url);
+                req.Headers.TryAddWithoutValidation(header, value);
+                if (method == HttpMethod.Post) req.Content = JsonContent.Create(new { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD" });
+                return await http.SendAsync(req);
+            }
+
+            foreach (var sample in new[] { TenantContext.DefaultApiKey, "gk_demo_mobile", "gk_erp_bravo_sync" })
+            {
+                Assert.Equal(HttpStatusCode.Unauthorized, (await Send(HttpMethod.Get, "/api/v1/export/gateway.xlsx", "X-Api-Key", sample)).StatusCode);
+                Assert.Equal(HttpStatusCode.Unauthorized, (await Send(HttpMethod.Get, "/api/v1/export/gateway.xlsx", "Authorization", "Bearer " + sample)).StatusCode);
+            }
+            Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, "/api/v1/export/gateway.xlsx", "X-Api-Key", orgKey)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, "/api/v1/export/gateway.xlsx", "X-Api-Key", clientKey)).StatusCode);
+
+            // Màn hình web chỉ gửi cookie phiên đăng nhập, không gửi khóa nào.
+            var bySession = await Send(HttpMethod.Post, "/MstProvince/WA_Mst_Province_Get", "Cookie", "vc_access_token=" + CreateAdminJwt());
+            Assert.Contains("\"Success\":true", await bySession.Content.ReadAsStringAsync());
+        }
+        finally { Environment.SetEnvironmentVariable("CONNECTION_STRING", prevConn); }
+    }
+
+    [Fact]
+    public async Task QuanTri_DatLaiMatKhau_OProduction_VaiThuongBiChan()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"minigate_pw_{Guid.NewGuid():N}.db");
+        var prevConn = Environment.GetEnvironmentVariable("CONNECTION_STRING");
+        Environment.SetEnvironmentVariable("CONNECTION_STRING", $"Data Source={dbPath}");
+        try
+        {
+            await using var factory = CreateFactory(dbPath, "Production");
+            using var http = factory.CreateClient();
+            async Task<HttpResponseMessage> Post(string role, string url, object body)
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+                req.Headers.Authorization = new("Bearer", CreateAdminJwt(role));
+                return await http.SendAsync(req);
+            }
+
+            foreach (var store in new[] { "SYS", "RPT", "MASTER", "INOS" })
+            {
+                var user = store == "RPT" ? "rptadmin" : "kien";
+                using (var scope = factory.Services.CreateScope())
+                {
+                    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                    if (store == "RPT") user = db.RptSvSysUsers.IgnoreQueryFilters().First().UserCode;
+                }
+                var body = new { store, userCode = user, newPassword = "MatKhauMoi#" + store };
+                Assert.Equal(HttpStatusCode.Forbidden, (await Post("Sales", "/api/v1/accounts/reset-password", body)).StatusCode);
+                Assert.Equal(HttpStatusCode.OK, (await Post("Admin", "/api/v1/accounts/reset-password", body)).StatusCode);
+                using var check = factory.Services.CreateScope();
+                var d = check.ServiceProvider.GetRequiredService<AppDbContext>();
+                var stored = store switch
+                {
+                    "SYS" => d.SysUserAccounts.IgnoreQueryFilters().First(x => x.UserCode == user).UserPassword,
+                    "RPT" => d.RptSvSysUsers.IgnoreQueryFilters().First(x => x.UserCode == user).UserPassword,
+                    "MASTER" => d.MstSvSysUsers.IgnoreQueryFilters().First(x => x.UserCode == user).UserPassword,
+                    _ => d.InosUserProfiles.IgnoreQueryFilters().First(x => x.UserCode == user).Password
+                };
+                Assert.True(MiniGate.Services.MgPasswordHelper.Verify(stored, body.newPassword, "Production"));
+            }
+
+            object raise = new { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", Sys_User = new { UserCode = "kien", FlagSysAdmin = "1" } };
+            Assert.Equal(HttpStatusCode.Forbidden, (await Post("Sales", "/SysUser/WA_Sys_User_Update", raise)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Post("Admin", "/SysUser/WA_Sys_User_Update", raise)).StatusCode);
+        }
+        finally { Environment.SetEnvironmentVariable("CONNECTION_STRING", prevConn); }
+    }
+
+    [Fact]
+    public void TaiKhoanMau_MatKhau123_ChiDungDuocOMayPhatTrien()
+    {
+        Assert.True(MiniGate.Services.MgPasswordHelper.Verify("123", "123", "Development"));
+        Assert.False(MiniGate.Services.MgPasswordHelper.Verify("123", "123", "Production"));
+        Assert.True(MiniGate.Services.MgPasswordHelper.Verify("mat-khau-that-7", "mat-khau-that-7", "Production"));
+        Assert.True(TenantContext.IsBlockedSampleKey("rt_demo_kien", "Production"));
+        Assert.NotEqual("123", TenantContext.SeedKey("123", "Production"));
+    }
 
     [Fact]
     public async Task GatePass_CheckIn_LicenseInspection_QrVerify_ViolationHold_And_Export_E2E()

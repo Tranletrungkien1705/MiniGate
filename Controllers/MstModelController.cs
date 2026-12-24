@@ -145,6 +145,8 @@ public class MstModelController : MgApiControllerBase
                     existing.BrandCode = it.BrandCode.Trim();
                 if ((!hasCols || Wave12Helper.HasCol(cols, "Mst_Model.Remark")) && it.Remark != null)
                     existing.Remark = it.Remark.Trim();
+                if (Wave12Helper.HasCol(cols, "Mst_Model.MediaUrls"))
+                    existing.MediaUrls = (it.MediaUrls ?? "").Trim();
                 if ((!hasCols || Wave12Helper.HasCol(cols, "Mst_Model.FlagActive")) && !string.IsNullOrWhiteSpace(it.FlagActive))
                     existing.FlagActive = it.FlagActive.Trim();
 

@@ -520,7 +520,7 @@ export function EqrTracePage() {
   const addSameBlock = async (e) => {
     e.preventDefault()
     try {
-      await mgPost('/EQR/WA_Pack_Block_SamePrd_Add', { Pack_Block_SamePrd: { BlockNo: blkF.blockNo.trim(), ProductCode: blkF.productCode, InvCode: blkF.invCode, Qty: Number(blkF.qty) || 10 } })
+      await mgPost('/EQR/WA_Pack_Block_SamePrd_Add', { Pack_Block_SamePrd: { BlockNo: blkF.blockNo.trim(), ProductCode: blkF.productCode, InvCode: blkF.invCode, Qty: Number(blkF.qty) } })
       setMsg({ ok: true, text: 'Đã tạo Block cùng sản phẩm.' }); loadAll()
     } catch (ex) { setMsg({ ok: false, text: ex.message }) }
   }

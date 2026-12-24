@@ -389,6 +389,9 @@ function ShellLayout({ orgName, onSessionAuthed }) {
             <div className="topbar-pill" style={{ padding: '2px 8px' }}>
               <span className="muted">Token:</span>
               <input
+                type="password"
+                autoComplete="off"
+                placeholder="Phiên đăng nhập"
                 value={token}
                 onChange={e => onTokenChange(e.target.value)}
                 style={{ width: 155, border: 'none', padding: '3px 4px', background: 'transparent', fontSize: 12, boxShadow: 'none' }}

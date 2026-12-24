@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +21,27 @@ public class GatewayCoreController : MgApiControllerBase
     private const string CtrlName = "GatewayCore";
 
     public GatewayCoreController(AppDbContext db, IConfiguration cfg) : base(db, cfg) { }
+
+    // API mở khi chưa đăng nhập và mã chỉ có 6 số: sai 5 lần thì hủy mã để không dò được.
+    // shortcut: đếm trong bộ nhớ từng máy chủ, chạy nhiều máy chủ thì chuyển sang cột trong bảng.
+    private static readonly ConcurrentDictionary<string, int> CodeFails = new();
+
+    private async Task CheckCodeAsync(InosUserProfile u, string code, string message)
+    {
+        var key = $"{u.OrgId}:{u.UserCode}";
+        if (!string.IsNullOrEmpty(u.VerificationCode) && !TenantContext.IsBlockedSampleKey(code) && string.Equals(u.VerificationCode, code, StringComparison.Ordinal))
+        {
+            CodeFails.TryRemove(key, out _);
+            return;
+        }
+        if (CodeFails.AddOrUpdate(key, 1, (_, n) => n + 1) >= 5)
+        {
+            CodeFails.TryRemove(key, out _);
+            u.VerificationCode = "";
+            await Db.SaveChangesAsync();
+        }
+        throw new MgBizException(MgErr.GatewayCore_Inos_ResetPassword_InvalidCode, message);
+    }
 
     private static MgInosUserDto ToDto(InosUserProfile u) => new()
     {
@@ -65,7 +89,7 @@ public class GatewayCoreController : MgApiControllerBase
                 ? await Db.InosUserProfiles.AsNoTracking()
                     .FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.UserCode == explicitCode || x.Email == explicitCode))
                 : await Db.InosUserProfiles.AsNoTracking()
-                    .FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.AccessToken == token || x.UserCode == authUser || x.Email == authUser));
+                    .FirstOrDefaultAsync(x => x.FlagDeleted != "1" && ((token != null && x.AccessToken == token) || x.UserCode == authUser || x.Email == authUser));
             if (u == null)
                 throw new MgBizException(MgErr.GatewayCore_Inos_GetCurrentUser, "Không tìm thấy người dùng hiện tại.");
             return PascalJson(BuildOkEntry(new { InosUser = ToDto(u) }));
@@ -126,7 +150,7 @@ public class GatewayCoreController : MgApiControllerBase
         {
             CheckGatewayAuthentication(rq.GwUserCode, rq.GwPassword);
             var rt = rq.Refresh_token?.Trim() ?? "";
-            if (string.IsNullOrWhiteSpace(rt))
+            if (string.IsNullOrWhiteSpace(rt) || TenantContext.IsBlockedSampleKey(rt))
                 throw new MgBizException(MgErr.GatewayCore_Inos_InitToken, "Thiếu Refresh_token.");
 
             var u = await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && x.FlagActive == "1" && x.RefreshToken == rt)
@@ -230,14 +254,14 @@ public class GatewayCoreController : MgApiControllerBase
                 throw new MgBizException(MgErr.GatewayCore_Inos_RegisterMobile, $"Tài khoản '{code}' đã tồn tại.");
 
             var now = NowUtcStr();
-            var verify = string.IsNullOrWhiteSpace(rq.VerificationCode) ? Random.Shared.Next(100000, 999999).ToString() : rq.VerificationCode.Trim();
+            var verify = string.IsNullOrWhiteSpace(rq.VerificationCode) ? RandomNumberGenerator.GetInt32(100000, 1000000).ToString() : rq.VerificationCode.Trim();
             var prof = new InosUserProfile
             {
                 InosUserId = $"INOS-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
                 UserCode = code,
                 Email = code.Contains('@') ? code : $"{code}@inos.local",
                 Name = string.IsNullOrWhiteSpace(rq.Name) ? code : rq.Name.Trim(),
-                Password = pwd,
+                Password = MgPasswordHelper.Hash(pwd),
                 Language = string.IsNullOrWhiteSpace(rq.Language) ? "vi" : rq.Language.Trim(),
                 TimeZone = rq.TimeZone == 0 ? 7 : rq.TimeZone,
                 VerificationCode = verify,
@@ -282,8 +306,7 @@ public class GatewayCoreController : MgApiControllerBase
                 ?? throw new MgBizException(MgErr.GatewayCore_Inos_ActivateMobile, $"Không tìm thấy tài khoản '{key}'.");
             if (u.FlagActive == "1")
                 throw new MgBizException(MgErr.GatewayCore_Inos_ActivateMobile_EmailActivated, "Tài khoản đã được kích hoạt trước đó.");
-            if (!string.Equals(u.VerificationCode, code, StringComparison.Ordinal))
-                throw new MgBizException(MgErr.GatewayCore_Inos_ResetPassword_InvalidCode, "Mã kích hoạt không đúng.");
+            await CheckCodeAsync(u, code, "Mã kích hoạt không đúng.");
 
             u.FlagActive = "1";
             u.VerificationCode = "";
@@ -308,7 +331,7 @@ public class GatewayCoreController : MgApiControllerBase
                 throw new MgBizException(MgErr.GatewayCore_Inos_SendForgotPasswordEmail_NotExist, "Thiếu Email.");
             var u = await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && x.Email == email)
                 ?? throw new MgBizException(MgErr.GatewayCore_Inos_SendForgotPasswordEmail_NotExist, $"Email '{email}' không tồn tại.");
-            u.VerificationCode = Random.Shared.Next(100000, 999999).ToString();
+            u.VerificationCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
             u.LogLUDTimeUTC = NowUtcStr();
             await Db.SaveChangesAsync();
             return PascalJson(BuildOkEntry(new { InosUser = ToDto(u) }));
@@ -330,7 +353,7 @@ public class GatewayCoreController : MgApiControllerBase
                 throw new MgBizException(MgErr.GatewayCore_Inos_SendForgotPassword_NotExist, "Thiếu UserCode.");
             var u = await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.UserCode == key || x.Email == key))
                 ?? throw new MgBizException(MgErr.GatewayCore_Inos_SendForgotPassword_NotExist, $"Tài khoản '{key}' không tồn tại.");
-            u.VerificationCode = Random.Shared.Next(100000, 999999).ToString();
+            u.VerificationCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
             u.LogLUDTimeUTC = NowUtcStr();
             await Db.SaveChangesAsync();
             return PascalJson(BuildOkEntry(new { InosUser = ToDto(u) }));
@@ -355,10 +378,11 @@ public class GatewayCoreController : MgApiControllerBase
 
             var u = await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.Email == key || x.UserCode == key))
                 ?? throw new MgBizException(MgErr.GatewayCore_Inos_ResetPassword_InvalidCode, $"Tài khoản '{key}' không tồn tại.");
-            if (string.IsNullOrEmpty(u.VerificationCode) || !string.Equals(u.VerificationCode, code, StringComparison.Ordinal))
-                throw new MgBizException(MgErr.GatewayCore_Inos_ResetPassword_InvalidCode, "Mã xác thực đặt lại mật khẩu không hợp lệ.");
+            if (!DateTime.TryParse(u.LogLUDTimeUTC, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var sentAt) || sentAt < DateTime.UtcNow.AddMinutes(-15))
+                throw new MgBizException(MgErr.GatewayCore_Inos_ResetPassword_InvalidCode, "Mã xác thực đã hết hạn. Hãy yêu cầu mã mới.");
+            await CheckCodeAsync(u, code, "Mã xác thực đặt lại mật khẩu không hợp lệ.");
 
-            u.Password = newPwd;
+            u.Password = MgPasswordHelper.Hash(newPwd);
             u.VerificationCode = "";
             u.LogLUDTimeUTC = NowUtcStr();
             await Db.SaveChangesAsync();
@@ -402,7 +426,7 @@ public class GatewayCoreController : MgApiControllerBase
             var key = rq.Email?.Trim() ?? rq.UserCode?.Trim() ?? authUser;
             var u = await Db.InosUserProfiles.FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.Email == key || x.UserCode == key))
                 ?? throw new MgBizException(MgErr.GatewayCore_Inos_GetUser, $"Không tìm thấy tài khoản '{key}'.");
-            u.VerificationCode = Random.Shared.Next(100000, 999999).ToString();
+            u.VerificationCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
             u.LogLUDTimeUTC = NowUtcStr();
             await Db.SaveChangesAsync();
             return PascalJson(BuildOkEntry(new { InosUser = ToDto(u) }));
@@ -433,9 +457,9 @@ public class GatewayCoreController : MgApiControllerBase
 
             if (rq.ChangePassword)
             {
-                if (string.IsNullOrEmpty(rq.OldPassword) || u.Password != rq.OldPassword || string.IsNullOrEmpty(rq.NewPassword))
+                if (string.IsNullOrEmpty(rq.OldPassword) || !MgPasswordHelper.Verify(u.Password, rq.OldPassword) || string.IsNullOrEmpty(rq.NewPassword))
                     throw new MgBizException(MgErr.GatewayCore_Inos_EditProfile, "Mật khẩu cũ hoặc mật khẩu mới không hợp lệ.");
-                u.Password = rq.NewPassword;
+                u.Password = MgPasswordHelper.Hash(rq.NewPassword);
             }
             if (rq.ChangeName && !string.IsNullOrWhiteSpace(rq.Name)) u.Name = rq.Name.Trim();
             if (rq.ChangePhone && !string.IsNullOrWhiteSpace(rq.Phone)) u.Phone = rq.Phone.Trim();
@@ -476,7 +500,7 @@ public class GatewayCoreController : MgApiControllerBase
             {
                 if (u.FlagActive != "1")
                     throw new MgBizException(MgErr.GatewayCore_Inos_RequestToken, $"Tài khoản '{key}' chưa kích hoạt.");
-                if (string.IsNullOrEmpty(u.Password) || !string.Equals(u.Password, exPwd, StringComparison.Ordinal))
+                if (!MgPasswordHelper.Verify(u.Password, exPwd))
                     throw new MgBizException(MgErr.GatewayCore_Inos_RequestToken, "Xác thực ngoài không hợp lệ (sai hoặc thiếu exPassword).");
             }
             else
@@ -491,7 +515,7 @@ public class GatewayCoreController : MgApiControllerBase
                     UserCode = key,
                     Email = key.Contains('@') ? key : $"{key}@external.local",
                     Name = key,
-                    Password = exPwd,
+                    Password = MgPasswordHelper.Hash(exPwd),
                     Provider = provider,
                     OrgID = orgId,
                     NetworkID = netId,

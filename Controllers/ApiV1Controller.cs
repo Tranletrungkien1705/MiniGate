@@ -69,6 +69,30 @@ public class ApiV1Controller(IGateAdminService svc, ICache cache, ITenantContext
             c.DailyQuota, c.DailyUsed, c.ExpiresAt, c.PreviousKeyGraceUntil, c.LastUsedAt
         }));
 
+    /// <summary>Quản trị viên đặt mật khẩu mới cho tài khoản nội bộ (mật khẩu mẫu không dùng được trên server).</summary>
+    [HttpPost("accounts/reset-password")]
+    [Authorize(Policy = "GateAdmin")]
+    public async Task<IActionResult> ResetAccountPassword([FromBody] AccountPasswordReq r)
+    {
+        var code = r.UserCode?.Trim() ?? "";
+        if (code == "" || (r.NewPassword?.Length ?? 0) < 8) return BadRequest(new { error = "Cần mã tài khoản và mật khẩu mới từ 8 ký tự." });
+        var hash = MgPasswordHelper.Hash(r.NewPassword!);
+        var found = false;
+        switch (r.Store?.Trim().ToUpperInvariant())
+        {
+            case "SYS": if (await db.SysUserAccounts.FirstOrDefaultAsync(x => x.UserCode == code) is { } s) { s.UserPassword = hash; found = true; } break;
+            case "RPT": if (await db.RptSvSysUsers.FirstOrDefaultAsync(x => x.UserCode == code) is { } p) { p.UserPassword = hash; found = true; } break;
+            case "MASTER": if (await db.MstSvSysUsers.FirstOrDefaultAsync(x => x.UserCode == code) is { } m) { m.UserPassword = hash; found = true; } break;
+            case "INOS": if (await db.InosUserProfiles.FirstOrDefaultAsync(x => x.UserCode == code && x.FlagDeleted != "1") is { } i) { i.Password = hash; i.RefreshToken = ""; i.VerificationCode = ""; found = true; } break;
+            default: return BadRequest(new { error = "Chọn loại tài khoản cần đặt lại mật khẩu." });
+        }
+        if (!found) return NotFound(new { error = $"Không tìm thấy tài khoản '{code}'." });
+        await db.SaveChangesAsync();
+        return Ok(new { ok = true });
+    }
+
+    public sealed record AccountPasswordReq(string? Store, string? UserCode, string? NewPassword);
+
     [HttpPost("clients")]
     [Authorize(Policy = "GateAdmin")]
     public async Task<IActionResult> CreateClient([FromBody] ClientReq r)

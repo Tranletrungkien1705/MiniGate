@@ -66,7 +66,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 });
 builder.Services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, ApiKeyAuthHandler>(ApiKeyAuthHandler.SchemeName, _ => { });
 
-// Policy máº·c Ä‘á»‹nh: /api/* báº¯t buá»™c JWT hoáº·c X-Api-Key há»£p lá»‡; chá»‰ auth/health/static/SPA/gw Ä‘Æ°á»£c áº©n danh.
+// Policy mặc định: /api/* bắt buộc JWT hoặc X-Api-Key hợp lệ; chỉ auth/health/static/SPA/gw được ẩn danh.
 var apiOrAnonPolicy = new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme, ApiKeyAuthHandler.SchemeName)
     .RequireAssertion(c =>
     {
@@ -87,7 +87,7 @@ builder.Services.AddAuthorization(o =>
     o.AddPolicy("ApiMutation", p => p
         .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme, ApiKeyAuthHandler.SchemeName)
         .RequireAuthenticatedUser());
-    // Quáº£n trá»‹/xuyĂªn tenant: chá»‰ ngÆ°á»i dĂ¹ng SSO (JWT), khĂ´ng cháº¥p nháº­n API key cá»§a má»™t org.
+    // Quản trị/xuyên tenant: chỉ người dùng SSO (JWT), không chấp nhận API key của một org.
     o.AddPolicy("PlatformAdmin", p => p
         .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
         .RequireAuthenticatedUser());
@@ -124,6 +124,7 @@ if (DbUtil.IsPostgres(conn))
     {
         try
         {
+            await using var startupLock = await VinaCore.Core.Data.VinaSafeMigrator.LockStartupAsync(conn, "minigate");
             using var scope = app.Services.CreateScope();
             await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
         }
@@ -132,6 +133,7 @@ if (DbUtil.IsPostgres(conn))
 }
 else
 {
+    await using var startupLock = await VinaCore.Core.Data.VinaSafeMigrator.LockStartupAsync(conn, "minigate");
     using var scope = app.Services.CreateScope();
     await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
 }
@@ -139,19 +141,20 @@ else
 app.UseFleetObs();
 FleetObs.ReportLicense(Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso-pw2f.onrender.com", "minigate");
 
-// â”€â”€â”€ Cá»”NG API: chuyá»ƒn tiáº¿p /gw/{prefix}/... tá»›i upstream (proxy tá»± resolve client/org) â”€â”€â”€
+// ─── CỔNG API: chuyển tiếp /gw/{prefix}/... tới upstream (proxy tự resolve client/org) ───
 app.Map("/gw/{**path}", async (HttpContext ctx, string? path, GatewayProxy proxy) =>
 {
     await proxy.InvokeAsync(ctx, path ?? "");
-}).AllowAnonymous(); // proxy tá»± xĂ¡c thá»±c client/API key cá»§a Ä‘á»‘i tĂ¡c
+}).AllowAnonymous(); // proxy tự xác thực client/API key của đối tác
 
-// Multi-tenant cho ADMIN UI: org tá»« cookie org_key / header (khĂ´ng dĂ¹ng cho /gw).
+// Multi-tenant cho ADMIN UI: org từ cookie org_key / header (không dùng cho /gw).
 app.Use(async (ctx, next) =>
 {
     if (!ctx.Request.Path.StartsWithSegments("/gw"))
     {
         var key = ctx.Request.Headers["X-Api-Key"].FirstOrDefault();
         if (string.IsNullOrWhiteSpace(key)) ctx.Request.Cookies.TryGetValue(TenantContext.CookieName, out key);
+        if (TenantContext.IsBlockedSampleKey(key, app.Environment.EnvironmentName)) key = null;
         if (!string.IsNullOrWhiteSpace(key))
         {
             using var lookup = app.Services.CreateScope();
@@ -180,14 +183,14 @@ app.MapGet("/favicon.ico", () => Results.NoContent()).AllowAnonymous();
 
 app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
 {
-    if (string.IsNullOrWhiteSpace(dto.Name)) return Results.BadRequest(new { error = "Cáº§n Name." });
+    if (string.IsNullOrWhiteSpace(dto.Name)) return Results.BadRequest(new { error = "Cần Name." });
     var org = new Org { Name = dto.Name.Trim(), ApiKey = "gate_" + Guid.NewGuid().ToString("N") };
     db.Orgs.Add(org); await db.SaveChangesAsync();
     return Results.Ok(new { orgId = org.Id, apiKey = org.ApiKey });
 }).RequireAuthorization("GateAdmin");
 
-// â”€â”€â”€ BI dashboard xuyĂªn app: gom nháº­t kĂ½ cá»•ng (RequestLog) â€” nguá»“n sá»‘ liá»‡u trung tĂ¢m cáº£ fleet â”€â”€â”€
-// Äá»c xuyĂªn tenant (IgnoreQueryFilters): traffic/lá»—i/Ä‘á»™ trá»… theo tá»«ng app + theo ngĂ y + top tuyáº¿n.
+// ─── BI dashboard xuyên app: gom nhật ký cổng (RequestLog) — nguồn số liệu trung tâm cả fleet ───
+// Đọc xuyên tenant (IgnoreQueryFilters): traffic/lỗi/độ trễ theo từng app + theo ngày + top tuyến.
 app.MapGet("/api/bi/summary", async (AppDbContext db, int? days) =>
 {
     var d = Math.Clamp(days ?? 7, 1, 90);
@@ -269,7 +272,23 @@ app.MapGet("/api/bi/summary", async (AppDbContext db, int? days) =>
 
 app.UseVinaSsoSilentRefresh();
 app.UseAuthentication();
+app.UseLegacyReadOnlyGuard();
 app.UseAuthorization();
+app.Use(MiniGate.Services.UserAdminGuard.Run);
+
+// Lưu đụng nhau hoặc vướng khóa trong cơ sở dữ liệu: báo 409 dễ hiểu thay cho lỗi 500.
+app.Use(async (ctx, next) =>
+{
+    try { await next(); }
+    catch (Microsoft.EntityFrameworkCore.DbUpdateException ex) when (!ctx.Response.HasStarted)
+    {
+        app.Logger.LogWarning(ex, "Không lưu được dữ liệu: {Path}", ctx.Request.Path);
+        ctx.Response.StatusCode = StatusCodes.Status409Conflict;
+        await ctx.Response.WriteAsJsonAsync(new { error = ex is Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException
+            ? "Dữ liệu vừa được người khác thay đổi. Hãy tải lại rồi thử lại."
+            : "Không lưu được: dữ liệu bị trùng mã, thiếu bản ghi liên quan hoặc đang được chứng từ khác sử dụng." });
+    }
+});
 app.MapVinaSsoAuthEndpoints(o =>
 {
     o.Authority = ssoAuthority;
@@ -302,7 +321,9 @@ sealed class ApiKeyAuthHandler : AuthenticationHandler<AuthenticationSchemeOptio
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var db = Context.RequestServices.GetRequiredService<AppDbContext>();
+        var environment = Context.RequestServices.GetRequiredService<IHostEnvironment>().EnvironmentName;
         var xApiKey = Request.Headers["X-Api-Key"].FirstOrDefault();
+        if (TenantContext.IsBlockedSampleKey(xApiKey, environment)) return AuthenticateResult.Fail("Sample API key");
         if (!string.IsNullOrWhiteSpace(xApiKey))
         {
             var org = await db.Orgs.AsNoTracking().FirstOrDefaultAsync(o => o.ApiKey == xApiKey);
@@ -335,6 +356,7 @@ sealed class ApiKeyAuthHandler : AuthenticationHandler<AuthenticationSchemeOptio
         if (!string.IsNullOrWhiteSpace(authHeader) && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
         {
             var bearer = authHeader.Substring(7).Trim();
+            if (TenantContext.IsBlockedSampleKey(bearer, environment)) return AuthenticateResult.Fail("Sample API key");
             if (!string.IsNullOrWhiteSpace(bearer) && bearer.Count(ch => ch == '.') != 2)
             {
                 var cfg = Context.RequestServices.GetRequiredService<IConfiguration>();

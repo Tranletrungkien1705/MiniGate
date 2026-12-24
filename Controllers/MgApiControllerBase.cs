@@ -75,7 +75,13 @@ public abstract class MgApiControllerBase(AppDbContext db, IConfiguration cfg) :
     /// </summary>
     protected async Task<(bool Ok, string UserCode)> CheckAuthorizeAsync(string? token, string? orgId)
     {
-        if (string.IsNullOrWhiteSpace(token)) return (false, "");
+        // Màn hình web không gửi token: dùng phiên đăng nhập SSO (không tính X-Api-Key của tổ chức).
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            var signedIn = HttpContext?.User?.Identities.FirstOrDefault(i => i.IsAuthenticated && i.AuthenticationType != "ApiKey");
+            return signedIn == null ? (false, "") : (true, signedIn.Name ?? signedIn.FindFirst("sub")?.Value ?? "sso-user");
+        }
+        if (TenantContext.IsBlockedSampleKey(token)) return (false, "");
 
         // 1. Đường tắt MbGAccessToken (so sánh phân biệt hoa/thường theo ApiControllerBase.cs:189)
         var shortcut = Cfg["MbGAccessToken"];

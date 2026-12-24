@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react'
 import { api, exportCurrentTable, mgPost } from '../api'
 import { Badge, Field, Flash, Modal, Pagination, TableExportButtons, paginateList } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
+import { MEDIA_ACCEPT, uploadVinaMedia } from '../vinacore-ui/media/vinaMedia.js'
 
-const MEDIA_URL_SPLIT_RE = /(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i
+const MEDIA_URL_SPLIT_RE = /(?:\r?\n|;\s*(?=https?:|data:|\/)|(?<!base64),\s*(?=https?:|data:|\/))/i
 
 function splitMediaUrls(raw) {
   return String(raw || '')
@@ -32,18 +33,8 @@ function buildCatalogSvgDataUrl(code = 'SP', sub = 'MiniGate') {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 }
 
-function readCatMedia(kind, code) {
-  if (!code) return ''
-  try { return window.localStorage.getItem(`minigate_cat_media_${kind}_${code}`) || '' } catch { return '' }
-}
-
-function writeCatMedia(kind, code, val) {
-  if (!code) return
-  try {
-    if (val) window.localStorage.setItem(`minigate_cat_media_${kind}_${code}`, val)
-    else window.localStorage.removeItem(`minigate_cat_media_${kind}_${code}`)
-  } catch (err) { console.warn('[MiniGate Catalog] localStorage write skipped:', err) }
-}
+// Bản cũ chỉ lưu ảnh trong trình duyệt: vẫn hiện để người dùng bấm Lưu và đưa lên máy chủ.
+const oldBrowserMedia = (kind, code) => { try { return localStorage.getItem(`minigate_cat_media_${kind}_${code}`) || '' } catch { return '' } }
 
 function CatalogMediaPreview({ value, code, sub, compact = false }) {
   const items = splitMediaUrls(value)
@@ -92,6 +83,8 @@ function CatalogMediaPreview({ value, code, sub, compact = false }) {
 
 function CatalogMediaPicker({ value = '', onChange, code = 'SP', sub = 'MiniGate' }) {
   const [urlInput, setUrlInput] = useState('')
+  const [busy, setBusy] = useState(null)
+  const [err, setErr] = useState('')
   const items = splitMediaUrls(value)
   const append = (entry) => {
     const parts = splitMediaUrls(entry)
@@ -102,34 +95,39 @@ function CatalogMediaPicker({ value = '', onChange, code = 'SP', sub = 'MiniGate
   }
   return (
     <div style={{ display: 'grid', gap: 8, marginTop: 10, padding: 10, borderRadius: 8, border: '1px solid var(--border)', background: '#f8fafc' }}>
-      <div style={{ fontSize: 12.5, fontWeight: 600 }}>Ảnh / Video / PDF đính kèm (URL hoặc Chọn tệp data: URI)</div>
+      <div style={{ fontSize: 12.5, fontWeight: 600 }}>Ảnh, video, PDF đính kèm</div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <input
           type="text"
           style={{ flex: 1, minWidth: 200 }}
           value={urlInput}
           onChange={e => setUrlInput(e.target.value)}
-          placeholder="Dán URL https://... hoặc data:image|video|pdf..."
+          placeholder="Dán địa chỉ https://..."
         />
         <button type="button" className="btn ghost xs" onClick={() => { if (urlInput.trim()) { append(urlInput); setUrlInput('') } }}>
           + Thêm URL
         </button>
         <input
           type="file"
-          accept="image/*,video/*,application/pdf"
-          onChange={e => {
+          accept={MEDIA_ACCEPT}
+          aria-label="Chọn tệp ảnh, video hoặc PDF"
+          disabled={busy !== null}
+          onChange={async e => {
             const f = e.target.files?.[0]
             e.target.value = ''
             if (!f) return
-            const reader = new FileReader()
-            reader.onload = () => append(String(reader.result || ''))
-            reader.readAsDataURL(f)
+            setErr(''); setBusy(0)
+            try { append((await uploadVinaMedia(f, { title: code, onProgress: setBusy })).url) }
+            catch (ex) { setErr(ex.message) }
+            finally { setBusy(null) }
           }}
         />
         {items.length > 0 && (
           <button type="button" className="btn danger xs" onClick={() => onChange?.('')}>Xóa media</button>
         )}
       </div>
+      {busy !== null && <div role="status">Đang tải tệp: {busy}%</div>}
+      {err && <div role="alert" style={{ color: '#b91c1c' }}>{err}</div>}
       <CatalogMediaPreview value={value} code={code} sub={sub} />
     </div>
   )
@@ -174,9 +172,7 @@ export function MobileCatalogPage() {
     e.preventDefault()
     if (!modelF.ModelCode.trim() || !modelF.ModelName.trim()) return
     try {
-      const { MediaUrls, ...rest } = modelF
-      await mgPost('/MstModel/WA_Mst_Model_Create', { Mst_Model: { ...rest, FlagActive: '1' } })
-      if (MediaUrls) writeCatMedia('model', modelF.ModelCode.trim(), MediaUrls)
+      await mgPost('/MstModel/WA_Mst_Model_Create', { Mst_Model: { ...modelF, FlagActive: '1' } })
       setModelF({ ModelCode: '', ModelName: '', BrandCode: 'BR-VINACORE', MediaUrls: '' })
       setMsg({ ok: true, text: 'Đã thêm Model sản phẩm mới.' })
       loadTab('model')
@@ -187,10 +183,7 @@ export function MobileCatalogPage() {
     e.preventDefault()
     if (!specF.SpecCode.trim() || !specF.SpecName.trim()) return
     try {
-      const { MediaUrls, ...rest } = specF
-      const shortUrl = splitMediaUrls(MediaUrls).find(u => !u.startsWith('data:') && u.length <= 240) || ''
-      await mgPost('/MstSpec/WA_Mst_Spec_Add', { Mst_Spec: { ...rest, CustomField1: shortUrl, StandardUnitCode: specF.DefaultUnitCode, FlagActive: '1' } })
-      if (MediaUrls) writeCatMedia('spec', specF.SpecCode.trim(), MediaUrls)
+      await mgPost('/MstSpec/WA_Mst_Spec_Add', { Mst_Spec: { ...specF, StandardUnitCode: specF.DefaultUnitCode, FlagActive: '1' } })
       setSpecF({ SpecCode: '', SpecName: '', ModelCode: 'MDL-PDA-ZEBRA', DefaultUnitCode: 'CAI', MediaUrls: '' })
       setMsg({ ok: true, text: 'Đã thêm Đặc tả hàng hóa.' })
       loadTab('spec')
@@ -356,7 +349,7 @@ export function MobileCatalogPage() {
             <tbody>
               {slice.map((r, i) => {
                 if (tab === 'model') {
-                  const mediaVal = readCatMedia('model', r.ModelCode)
+                  const mediaVal = r.MediaUrls || oldBrowserMedia('model', r.ModelCode)
                   return (
                   <tr key={i}>
                     <td><CatalogMediaPreview value={mediaVal} code={r.ModelCode} sub={r.BrandCode} compact /></td>
@@ -370,7 +363,7 @@ export function MobileCatalogPage() {
                   )
                 }
                 if (tab === 'spec') {
-                  const mediaVal = [r.CustomField1, readCatMedia('spec', r.SpecCode)].filter(Boolean).join('\n')
+                  const mediaVal = r.MediaUrls || oldBrowserMedia('spec', r.SpecCode) || r.CustomField1 || ''
                   return (
                   <tr key={i}>
                     <td><CatalogMediaPreview value={mediaVal} code={r.SpecCode} sub={r.ModelCode} compact /></td>
@@ -423,10 +416,15 @@ export function MobileCatalogPage() {
           footer={
             <>
               <button type="button" className="btn ghost sm" onClick={() => setMediaModal(null)}>Đóng</button>
-              <button type="button" className="btn sm" onClick={() => {
-                writeCatMedia(mediaModal.kind, mediaModal.code, mediaModal.value)
-                setMsg({ ok: true, text: `Đã cập nhật media cho ${mediaModal.code}.` })
-                setMediaModal(null)
+              <button type="button" className="btn sm" onClick={async () => {
+                const { kind, code, value: MediaUrls } = mediaModal
+                try {
+                  if (kind === 'model') await mgPost('/MstModel/WA_Mst_Model_Update', { Mst_Model: { ModelCode: code, MediaUrls }, Ft_Cols_Upd: 'Mst_Model.MediaUrls' })
+                  else await mgPost('/MstSpec/WA_Mst_Spec_Upd', { Mst_Spec: { SpecCode: code, MediaUrls }, Ft_Cols_Upd: 'Mst_Spec.MediaUrls' })
+                  setMsg({ ok: true, text: `Đã lưu ảnh cho ${code}.` })
+                  setMediaModal(null)
+                  loadTab()
+                } catch (ex) { setMsg({ ok: false, text: ex.message }) }
               }}>Lưu Media</button>
             </>
           }

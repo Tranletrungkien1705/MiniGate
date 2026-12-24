@@ -60,6 +60,7 @@ public sealed class GatewayProxy(IServiceProvider sp, IHttpClientFactory httpFac
 
         // 1. Resolve API Client qua khóa hiện hành hoặc khóa cũ trong thời gian ân hạn (Grace Window)
         var apiKey = ctx.Request.Headers["X-Api-Key"].FirstOrDefault();
+        if (TenantContext.IsBlockedSampleKey(apiKey)) apiKey = null;
         ApiClient? matchedClient = null;
         if (!string.IsNullOrWhiteSpace(apiKey))
         {

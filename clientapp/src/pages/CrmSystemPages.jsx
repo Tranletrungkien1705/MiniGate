@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { exportCurrentTable, fmtDateTime, mgPost } from '../api'
+import { api, exportCurrentTable, fmtDateTime, mgPost } from '../api'
 import { Badge, Field, Flash, Modal, Pagination, PickerInput, PopupPickerModal, TableExportButtons, paginateList } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
 
@@ -252,7 +252,8 @@ export function MasterDataPage() {
 
   // Form inputs per tab
   const [nntF, setNntF] = useState({ MST: '', NNTFullName: '', ContactEmail: '' })
-  const [userF, setUserF] = useState({ UserCode: '', UserName: '', EMail: '', UserPassword: '123456' })
+  const [userF, setUserF] = useState({ UserCode: '', UserName: '', EMail: '', UserPassword: '' })
+  const [pwF, setPwF] = useState({ store: 'SYS', userCode: '', newPassword: '' })
   const [brandF, setBrandF] = useState({ BrandCode: '', BrandName: '' })
   const [deptF, setDeptF] = useState({ DepartmentCode: '', DepartmentName: '' })
   const [dealerF, setDealerF] = useState({ DLCode: '', DLName: '', DLEmail: '' })
@@ -301,7 +302,15 @@ export function MasterDataPage() {
     if (!userF.UserCode.trim()) return
     try {
       await mgPost('/SysUser/WA_Sys_User_Create', { Sys_User: { UserCode: userF.UserCode.trim(), UserName: userF.UserName.trim() || userF.UserCode.trim(), EMail: userF.EMail.trim(), UserPassword: userF.UserPassword } })
-      setUserF({ UserCode: '', UserName: '', EMail: '', UserPassword: '123456' }); setMsg({ ok: true, text: 'Đã tạo tài khoản hệ thống.' }); loadTab('sysuser')
+      setUserF({ UserCode: '', UserName: '', EMail: '', UserPassword: '' }); setMsg({ ok: true, text: 'Đã tạo tài khoản hệ thống.' }); loadTab('sysuser')
+    } catch (ex) { setMsg({ ok: false, text: ex.message }) }
+  }
+
+  const resetPassword = async (e) => {
+    e.preventDefault()
+    try {
+      await api.resetAccountPassword(pwF)
+      setMsg({ ok: true, text: `Đã đặt mật khẩu mới cho ${pwF.userCode}.` }); setPwF({ ...pwF, userCode: '', newPassword: '' })
     } catch (ex) { setMsg({ ok: false, text: ex.message }) }
   }
 
@@ -425,8 +434,20 @@ export function MasterDataPage() {
             <Field label="UserCode"><input value={userF.UserCode} onChange={e => setUserF({ ...userF, UserCode: e.target.value })} placeholder="user01" /></Field>
             <Field label="Họ tên"><input value={userF.UserName} onChange={e => setUserF({ ...userF, UserName: e.target.value })} /></Field>
             <Field label="Email"><input value={userF.EMail} onChange={e => setUserF({ ...userF, EMail: e.target.value })} /></Field>
-            <Field label="Mật khẩu"><input type="password" value={userF.UserPassword} onChange={e => setUserF({ ...userF, UserPassword: e.target.value })} /></Field>
+            <Field label="Mật khẩu"><input type="password" autoComplete="new-password" required minLength={8} value={userF.UserPassword} onChange={e => setUserF({ ...userF, UserPassword: e.target.value })} /></Field>
             <button type="submit" className="btn" style={{ flex: 'none' }}>+ Tạo tài khoản</button>
+          </div>
+        </form>
+      )}
+      {tab === 'sysuser' && (
+        <form onSubmit={resetPassword} className="card">
+          <div className="row">
+            <Field label="Loại tài khoản"><select value={pwF.store} onChange={e => setPwF({ ...pwF, store: e.target.value })}>
+              <option value="SYS">Hệ thống</option><option value="INOS">Cổng INOS</option><option value="MASTER">Máy chủ quản lý</option><option value="RPT">Máy chủ báo cáo</option>
+            </select></Field>
+            <Field label="Mã tài khoản"><input required value={pwF.userCode} onChange={e => setPwF({ ...pwF, userCode: e.target.value })} /></Field>
+            <Field label="Mật khẩu mới"><input type="password" autoComplete="new-password" required minLength={8} value={pwF.newPassword} onChange={e => setPwF({ ...pwF, newPassword: e.target.value })} /></Field>
+            <button type="submit" className="btn" style={{ flex: 'none' }}>Đặt lại mật khẩu</button>
           </div>
         </form>
       )}

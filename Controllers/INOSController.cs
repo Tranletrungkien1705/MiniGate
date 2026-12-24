@@ -98,7 +98,7 @@ public class INOSController : MgApiControllerBase
                 ? await Db.InosUserProfiles.AsNoTracking()
                     .FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.UserCode == explicitCode || x.Email == explicitCode))
                 : await Db.InosUserProfiles.AsNoTracking()
-                    .FirstOrDefaultAsync(x => x.FlagDeleted != "1" && (x.AccessToken == token || x.UserCode == authUser || x.Email == authUser));
+                    .FirstOrDefaultAsync(x => x.FlagDeleted != "1" && ((token != null && x.AccessToken == token) || x.UserCode == authUser || x.Email == authUser));
 
             if (u == null)
                 throw new MgBizException(MgErr.GatewayCore_Inos_GetCurrentUser, "Không tìm thấy người dùng Inos hiện tại.");

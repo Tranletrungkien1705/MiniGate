@@ -48,6 +48,8 @@ public class MstModel : IOrgOwned
     public string OrgModelCode { get; set; } = "";
     public string BrandCode { get; set; } = "";
     public string NetworkModelCode { get; set; } = "";
+    /// <summary>Ảnh, video, PDF đính kèm: mỗi dòng một địa chỉ.</summary>
+    public string MediaUrls { get; set; } = "";
     public string Remark { get; set; } = "";
     public string FlagActive { get; set; } = "1";
     public string LogLUDTimeUTC { get; set; } = "";
@@ -76,6 +78,8 @@ public class MstSpec : IOrgOwned
     public string NetworkSpecCode { get; set; } = "";
     public string CustomField1 { get; set; } = "";
     public string CustomField2 { get; set; } = "";
+    /// <summary>Ảnh, video, PDF đính kèm: mỗi dòng một địa chỉ.</summary>
+    public string MediaUrls { get; set; } = "";
     public string Remark { get; set; } = "";
     public string FlagActive { get; set; } = "1";
     public string FlagExist { get; set; } = "1";

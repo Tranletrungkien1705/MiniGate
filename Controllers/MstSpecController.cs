@@ -154,6 +154,8 @@ public class MstSpecController : MgApiControllerBase
                     existing.FlagActive = it.FlagActive.Trim();
                 if ((!hasCols || Wave12Helper.HasCol(cols, "Mst_Spec.Remark")) && it.Remark != null)
                     existing.Remark = it.Remark.Trim();
+                if (Wave12Helper.HasCol(cols, "Mst_Spec.MediaUrls"))
+                    existing.MediaUrls = (it.MediaUrls ?? "").Trim();
 
                 existing.LogLUDTimeUTC = now;
                 existing.LogLUBy = actor;

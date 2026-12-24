@@ -323,7 +323,7 @@ public class SysUserController : MgApiControllerBase
                 ?? throw new MgBizException(MgErr.Sys_User_UserCodeNotFound, $"Không tìm thấy tài khoản '{uCode}'.");
 
             if (inp.UserName != null) user.UserName = inp.UserName;
-            if (!string.IsNullOrEmpty(inp.UserPassword)) user.UserPassword = inp.UserPassword;
+            if (!string.IsNullOrEmpty(inp.UserPassword)) user.UserPassword = MgPasswordHelper.Hash(inp.UserPassword);
             if (inp.PhoneNo != null) user.PhoneNo = inp.PhoneNo;
             if (inp.EMail != null) user.EMail = inp.EMail;
             if (inp.MST != null) user.MST = inp.MST;

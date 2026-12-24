@@ -1,11 +1,10 @@
 const V1_BASE = '/api/v1'
 
-let activeBearerToken = 'Bearer gk_demo_mobile'
+let activeBearerToken = '' // rỗng = dùng phiên đăng nhập SSO (cookie)
 export function getBearerToken() { return activeBearerToken }
 export function setBearerToken(tok) {
   const clean = (tok || '').trim()
-  if (!clean) return
-  activeBearerToken = clean.startsWith('Bearer ') ? clean : `Bearer ${clean}`
+  activeBearerToken = !clean || clean.startsWith('Bearer ') ? clean : `Bearer ${clean}`
 }
 
 async function reqJson(url, opts = {}) {
@@ -41,6 +40,7 @@ export const api = {
   toggleRoute: (id) => reqJson(`${V1_BASE}/routes/${id}/toggle`, { method: 'POST' }),
 
   clients: () => reqJson(`${V1_BASE}/clients`),
+  resetAccountPassword: (b) => reqJson(`${V1_BASE}/accounts/reset-password`, { method: 'POST', body: b }),
   createClient: (b) => reqJson(`${V1_BASE}/clients`, { method: 'POST', body: b }),
   updateClient: (id, b) => reqJson(`${V1_BASE}/clients/${id}`, { method: 'PUT', body: b }),
   rotateClientKey: (id, graceHours = 24) => reqJson(`${V1_BASE}/clients/${id}/rotate-key?graceHours=${graceHours}`, { method: 'POST' }),

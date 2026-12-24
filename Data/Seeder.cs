@@ -23,7 +23,7 @@ public static class Seeder
 
         if (!await db.Orgs.AnyAsync(o => o.Id == TenantContext.DefaultOrgId))
         {
-            db.Orgs.Add(new Org { Id = TenantContext.DefaultOrgId, Name = "Demo Gate", ApiKey = TenantContext.DefaultApiKey });
+            db.Orgs.Add(new Org { Id = TenantContext.DefaultOrgId, Name = "Demo Gate", ApiKey = TenantContext.SeedKey(TenantContext.DefaultApiKey) });
             await db.SaveChangesAsync();
         }
 
@@ -98,10 +98,12 @@ public static class Seeder
                 }
                 continue;
             }
+            // Ngoài máy phát triển khóa được sinh ngẫu nhiên nên nhận ra bản ghi đã nạp bằng tên.
+            if (existingClients.Values.Any(c => c.Name == dc.Name)) continue;
             db.Clients.Add(new ApiClient
             {
                 Name = dc.Name,
-                ApiKey = dc.ApiKey,
+                ApiKey = TenantContext.SeedKey(dc.ApiKey),
                 RateLimitPerMin = dc.Rate,
                 IsActive = true,
                 PartnerName = dc.Partner,
@@ -1259,7 +1261,7 @@ public static class Seeder
         {
             db.SysUserAccounts.Add(new SysUserAccount
             {
-                UserCode = "kien", UserName = "Kien Nguyen", UserPassword = "123", EMail = "kien@vinacore.vn",
+                UserCode = "kien", UserName = "Kien Nguyen", UserPassword = TenantContext.SeedKey("123"), EMail = "kien@vinacore.vn",
                 PhoneNo = "0901234567", NetworkID = netId, CustomerCodeSys = "CUS001", CustomerCode = "DL001",
                 CustomerName = "Công ty TNHH Auto Minh Phát", MST = "0101234567",
                 FlagSysAdmin = "1", FlagNNTAdmin = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
@@ -1426,7 +1428,7 @@ public static class Seeder
         {
             db.MstSvSysUsers.Add(new MstSvSysUser
             {
-                UserCode = "kien", UserName = "Kien Nguyen (MstSv)", UserPassword = "123", UserEmail = "kien@vinacore.vn",
+                UserCode = "kien", UserName = "Kien Nguyen (MstSv)", UserPassword = TenantContext.SeedKey("123"), UserEmail = "kien@vinacore.vn",
                 CreateDTimeUTC = nowUtc, EffDTimeUTC = nowUtc, FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
             });
         }
@@ -1557,7 +1559,7 @@ public static class Seeder
             db.RptSvSysUsers.Add(new RptSvSysUser
             {
                 UserCode = "rptadmin", NetworkID = netId, DLCode = "DL001", UserName = "Quản trị ReportServer",
-                UserPassword = "123", PhoneNo = "0901234567", UserID = "rptadmin", md_DLBUCode = "DL001", md_DLBUPattern = "DL001/",
+                UserPassword = TenantContext.SeedKey("123"), PhoneNo = "0901234567", UserID = "rptadmin", md_DLBUCode = "DL001", md_DLBUPattern = "DL001/",
                 FlagSysAdmin = "1", FlagRanking = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM"
             });
             db.RptSvSysGroups.Add(new RptSvSysGroup { GroupCode = "RPT_ADMIN", GroupName = "Nhóm quản trị ReportServer", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "SYSTEM" });
@@ -1627,7 +1629,7 @@ public static class Seeder
             db.InosUserProfiles.Add(new InosUserProfile
             {
                 InosUserId = "INOS-1001", UserCode = "kien", Email = "kien@vinacore.vn", Name = "Kien Nguyen", Phone = "0901234567",
-                Language = "vi", TimeZone = 7, Password = "123", VerificationCode = "123456", RefreshToken = "rt_demo_kien", AccessToken = "gk_demo_mobile",
+                Language = "vi", TimeZone = 7, Password = TenantContext.SeedKey("123"), VerificationCode = "", RefreshToken = TenantContext.SeedKey("rt_demo_kien"), AccessToken = TenantContext.SeedKey("gk_demo_mobile"),
                 OrgID = orgStr, NetworkID = netId, FlagActive = "1", FlagDeleted = "0", CreateDTimeUTC = nowUtc, LogLUDTimeUTC = nowUtc
             });
             db.InosFirebaseAccounts.Add(new InosFirebaseAccount { UserCode = "kien", SolutionCode = "INBRAND", FbKey = "fcm_demo_kien_001", FlagActive = "1", OrgID = orgStr, NetworkID = netId, LogLUDTimeUTC = nowUtc });

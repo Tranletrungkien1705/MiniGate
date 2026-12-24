@@ -83,7 +83,7 @@ public static class GatewayCopilotPlatformExtensions
             rawKey = http.Request.Headers["X-Api-Key"].FirstOrDefault()?.Trim() ?? string.Empty;
         }
 
-        if (!string.IsNullOrWhiteSpace(rawKey))
+        if (!string.IsNullOrWhiteSpace(rawKey) && !TenantContext.IsBlockedSampleKey(rawKey))
         {
             using var scope = http.RequestServices.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

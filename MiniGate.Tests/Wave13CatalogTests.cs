@@ -51,6 +51,33 @@ public class Wave13CatalogTests
     }
 
     [Fact]
+    public async Task QuenMatKhau_SaiMaNamLan_ThiMaBiHuy_VaMatKhauMoiDuocBam()
+    {
+        var (db, cfg, conn) = CreateEnv();
+        await using var _db = db;
+        await using var _conn = conn;
+        var ctrl = AttachAuth(new GatewayCoreController(db, cfg));
+        var user = new InosUserProfile { UserCode = "quen01", Email = "quen01@example.test", FlagActive = "1", FlagDeleted = "0" };
+        db.InosUserProfiles.Add(user);
+        await db.SaveChangesAsync();
+        async Task<bool> Reset(string code) => ParseResult(await ctrl.Inos_ResetPassword(new MgRQ_InosUser
+        {
+            GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", Email = user.Email, Code = code, Password = "MatKhauMoi1"
+        })).GetProperty("Success").GetBoolean();
+        Task Send() => ctrl.Inos_SendForgotPassword(new MgRQ_InosUser { GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", UserCode = user.UserCode });
+
+        await Send();
+        var code = user.VerificationCode;
+        for (var i = 0; i < 5; i++) Assert.False(await Reset("sai"));
+        Assert.False(await Reset(code));
+
+        await Send();
+        Assert.True(await Reset(user.VerificationCode));
+        Assert.NotEqual("MatKhauMoi1", user.Password);
+        Assert.True(MiniGate.Services.MgPasswordHelper.Verify(user.Password, "MatKhauMoi1"));
+    }
+
+    [Fact]
     public async Task Wave13_Model_Spec_SpecPrice_ProductID_And_MobileCatalogSync_Work()
     {
         var (db, cfg, conn) = CreateEnv();
@@ -82,6 +109,15 @@ public class Wave13CatalogTests
         var dbModel = await db.MstModels.AsNoTracking().FirstAsync(x => x.ModelCode == "MDL-TEST-01");
         Assert.Equal("Zebra Test Updated", dbModel.ModelName);
         Assert.Equal("Keep", dbModel.Remark);
+
+        // Ảnh phải nằm trên máy chủ (trước đây chỉ lưu trong trình duyệt) và không bị xóa khi sửa cột khác.
+        foreach (var (cols, media) in new[] { ("Mst_Model.MediaUrls", "/api/v1/vina-media/file/a1"), ("Mst_Model.ModelName", "") })
+            ParseResult(await mdlCtrl.WA_Mst_Model_Update(new MgRQ_Mst_Model
+            {
+                GwUserCode = "GW_USER", GwPassword = "GW_PASSWORD", Ft_Cols_Upd = cols,
+                Mst_Model = new MstModel { ModelCode = "MDL-TEST-01", ModelName = "Zebra Test Updated", MediaUrls = media }
+            }));
+        Assert.Equal("/api/v1/vina-media/file/a1", (await db.MstModels.AsNoTracking().FirstAsync(x => x.ModelCode == "MDL-TEST-01")).MediaUrls);
 
         // 2. MstSpec CRUD + Exist_Active + CheckListDB
         var specCtrl = AttachAuth(new MstSpecController(db, cfg));

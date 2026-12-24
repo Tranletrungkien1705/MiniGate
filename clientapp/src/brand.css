@@ -1,0 +1,25 @@
+/* Màu riêng của MiniGate: xanh đèn trạm trong mưa. */
+html:root:root {
+  --vc-brand: #097685;
+  --vc-brand-dk: #075a65;
+  --vc-brand-soft: #f3fafb;
+  --vc-tint: #f3fafb;
+  --vc-canvas: #f9fbfb;
+  --vc-line: #e2eaec;
+  --vc-line-strong: #cbdadc;
+  --brand: #097685;
+  --brand-hover: #075a65;
+  --brand-soft: #f3fafb;
+  --brand-border: #bfdfe3;
+  --vsky-brand: #097685;
+  --vsky-brand-hover: #075a65;
+  --vefx-brand: #097685;
+}
+html body .vsky-topbar, html body .vsky-shell { --vsky-brand: #097685; --vsky-brand-hover: #075a65; }
+html body .vc-copilot-fab { background: #097685 !important; }
+/* Điện thoại: nhường chỗ cho nút mở menu, nếu không thanh trên đẩy nó ra khỏi màn hình */
+@media (max-width: 560px) {
+  html body .vsky-topbar-left { flex: 0 0 auto; overflow: visible; }
+  html body .vsky-topbar :is(.vefx-trigger-btn, .vrbac-btn, .vsky-brand-name, .vsky-brand-sub) { display: none !important; }
+}
+html body .vc-wf-chain-node.done .vc-wf-chain-no { background: #e5f3f5; }

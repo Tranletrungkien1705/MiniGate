@@ -16,9 +16,9 @@ public static class MgPasswordHelper
         return $"{Prefix}{Convert.ToBase64String(salt)}.{Convert.ToBase64String(hash)}";
     }
 
-    public static bool Verify(string? stored, string? input)
+    public static bool Verify(string? stored, string? input, string? environment = null)
     {
-        if (string.IsNullOrEmpty(stored) || string.IsNullOrEmpty(input))
+        if (string.IsNullOrEmpty(stored) || string.IsNullOrEmpty(input) || MiniGate.Data.TenantContext.IsBlockedSampleKey(input, environment))
             return false;
 
         if (stored.StartsWith(Prefix, StringComparison.Ordinal))
