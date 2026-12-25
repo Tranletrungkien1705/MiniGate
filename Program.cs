@@ -273,6 +273,7 @@ app.UseVinaSsoSilentRefresh();
 app.UseAuthentication();
 app.UseLegacyReadOnlyGuard();
 app.UseAuthorization();
+app.Use(MiniGate.Services.AccountGate.InvokeAsync);
 app.Use(MiniGate.Services.UserAdminGuard.Run);
 
 // Lưu đụng nhau hoặc vướng khóa trong cơ sở dữ liệu: báo 409 dễ hiểu thay cho lỗi 500.
