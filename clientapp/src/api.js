@@ -74,10 +74,10 @@ export const api = {
 
   // REST helpers for Inventory & InBrand/QRBrand
   invInList: (q = '', status = '') => reqJson(`${V1_BASE}/inventory/in?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}`),
-  invInDetail: (no) => reqJson(`${V1_BASE}/inventory/in/${encodeURIComponent(no)}`),
+  invInDetail: (no, opts = {}) => reqJson(`${V1_BASE}/inventory/in/${encodeURIComponent(no)}`, opts.cache === 'no-store' ? { cache: 'no-store' } : {}),
   invInCreate: (b) => reqJson(`${V1_BASE}/inventory/in`, { method: 'POST', body: b }),
   invOutList: (q = '', status = '', invCode = '') => reqJson(`${V1_BASE}/inventory/out?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&invCode=${encodeURIComponent(invCode)}`),
-  invOutDetail: (no) => reqJson(`${V1_BASE}/inventory/out/${encodeURIComponent(no)}`),
+  invOutDetail: (no, opts = {}) => reqJson(`${V1_BASE}/inventory/out/${encodeURIComponent(no)}`, opts.cache === 'no-store' ? { cache: 'no-store' } : {}),
   invBalance: (invCode = '', productCode = '') => reqJson(`${V1_BASE}/inventory/balance?invCode=${encodeURIComponent(invCode)}&productCode=${encodeURIComponent(productCode)}`),
 
   stamps: (q = '', boxNo = '') => reqJson(`${V1_BASE}/inbrand/stamps?q=${encodeURIComponent(q)}&boxNo=${encodeURIComponent(boxNo)}`),
@@ -135,7 +135,7 @@ export async function exportCurrentTable(kind, title, columns, rows, sheetName) 
 }
 
 // Gọi trực tiếp các action POST MobileGate chuẩn /{Controller}/{Action}
-export async function mgPost(url, payload = {}, customToken) {
+export async function mgPost(url, payload = {}, customToken, opts = {}) {
   const token = (customToken || activeBearerToken || '').trim()
   const body = {
     GwUserCode: 'GW_USER',
@@ -149,14 +149,23 @@ export async function mgPost(url, payload = {}, customToken) {
   if (token) headers['Authorization'] = token.startsWith('Bearer ') ? token : `Bearer ${token}`
   const res = await fetch(url, {
     method: 'POST',
+    ...(opts.noReplay === true ? { redirect: 'error', _vcRefreshRetried: true } : {}),
     credentials: 'same-origin',
     headers,
     body: JSON.stringify(body)
   })
   const text = await res.text()
   let json = null
-  try { json = text ? JSON.parse(text) : null } catch { throw new Error(`Phản hồi không hợp lệ (${res.status})`) }
-  if (!res.ok) throw new Error(json?.error || json?.Message || `Lỗi HTTP ${res.status}`)
+  try { json = text ? JSON.parse(text) : null } catch {
+    const error = new Error(`Phản hồi không hợp lệ (${res.status})`)
+    if (opts.noReplay === true && !res.ok) error.httpStatus=res.status
+    throw error
+  }
+  if (!res.ok) {
+    const error = new Error(json?.error || json?.Message || `Lỗi HTTP ${res.status}`)
+    if (opts.noReplay === true) error.httpStatus=res.status
+    throw error
+  }
   if (json && json.Success === false) {
     const msg = json?.ErrorData?.Message || json?.Detail || json?.Message || 'Thao tác thất bại'
     throw new Error(msg)

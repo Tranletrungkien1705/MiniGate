@@ -1,9 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { api, exportCurrentTable, fmtDateTime, fmtMoney, mgPost } from '../api'
-import { Badge, Field, Flash, PickerInput, PopupPickerModal, TableExportButtons } from '../components/UiKit'
+import { api, exportCurrentTable, fmtDateTime, fmtMoney, getBearerToken, mgPost } from '../api'
+import { Badge, Field, Flash, Modal, PickerInput, PopupPickerModal, TableExportButtons } from '../components/UiKit'
 import { WorkflowStepper } from '../components/EnterprisePrimitives'
 import { useVinaPageExport } from '../vinacore-ui'
+import './gate-stock-legacy-presentation.css'
+import { makeLegacyStockSave, makeLegacyStockAction, legacyStockReceipt, legacyStockIntentOwner } from './stockLegacyIntent.mjs'
 
 /* ============================================================================
  * 1. FULL-PAGE API CLIENT DETAIL: /clients/:id
@@ -834,11 +836,19 @@ export function GateQinvoiceDetailPage() {
  *    kind: in | out | audit | move
  *    Escapes 900-1160px popups with Header + Editable Lines + Approval Stepper!
  * ============================================================================ */
+const LEGACY_STOCK_MARKER='minigate_legacy_stock_unresolved'
+let legacyStockPending=false
+const stockHeld=()=>{try{return legacyStockPending||sessionStorage.getItem(LEGACY_STOCK_MARKER)!==null}catch{return true}}
+function markLegacyStock(pending){try{if(pending){sessionStorage.setItem(LEGACY_STOCK_MARKER,'1');if(sessionStorage.getItem(LEGACY_STOCK_MARKER)!=='1')return false;}else{sessionStorage.removeItem(LEGACY_STOCK_MARKER)}legacyStockPending=pending;return true}catch{return false}}
 export function GateInventoryDetailPage() {
   const { kind = 'in', no: rawNo = '' } = useParams()
   const no = decodeURIComponent(rawNo || '')
   const nav = useNavigate()
   const isNew = no.toLowerCase() === 'new'
+  const routeKey=JSON.stringify([kind,no]),rawRoute=()=>window.location.pathname+window.location.search+window.location.hash
+  const mountRoute=useRef(routeKey),readSeq=useRef(0),loadedRecord=useRef(null),mounted=useRef(true),sendLock=useRef(false),pendingRef=useRef(null),current=useRef(null)
+  const [confirm,setConfirm]=useState(null),[reviewed,setReviewed]=useState(false),[held,setHeld]=useState(stockHeld)
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;readSeq.current++}},[])
 
   const [tab, setTab] = useState('lines')
   const [loading, setLoading] = useState(!isNew)
@@ -865,12 +875,16 @@ export function GateInventoryDetailPage() {
   const [qrs, setQrs] = useState([])
 
   const loadData = useCallback(async () => {
-    if (isNew) { setLoading(false); return }
+    const ticket=++readSeq.current;loadedRecord.current=null
+    if (isNew) { if(mountRoute.current===routeKey)loadedRecord.current={routeKey,isNew:true};setLoading(false);return }
+    const markRead=(h,codeKey,statusKey)=>{if(h?.[codeKey]===no&&typeof h?.[statusKey]==='string'&&h[statusKey])loadedRecord.current={routeKey,no,status:h[statusKey]}}
     setLoading(true)
     try {
       if (kind === 'in') {
-        const r = await api.invInDetail(no)
+        const r = await api.invInDetail(no,{cache:'no-store'})
+        if(ticket!==readSeq.current)return
         const h = r.data?.header || {}
+        markRead(h,'iF_InvInNo','iF_InvInStatus')
         setDocNo(h.iF_InvInNo || no)
         setStatus(h.iF_InvInStatus || 'PENDING')
         setInvCode(h.invCodeIn || 'KHO_TONG')
@@ -890,8 +904,10 @@ export function GateInventoryDetailPage() {
         setSerials(r.data?.serials || [])
         setQrs(r.data?.qrs || [])
       } else if (kind === 'out') {
-        const r = await api.invOutDetail(no)
+        const r = await api.invOutDetail(no,{cache:'no-store'})
+        if(ticket!==readSeq.current)return
         const h = r.data?.header || {}
+        markRead(h,'iF_InvOutNo','iF_InvOutStatus')
         setDocNo(h.iF_InvOutNo || no)
         setStatus(h.iF_InvOutStatus || 'PENDING')
         setInvCode(h.invCodeOut || 'KHO_TONG')
@@ -912,7 +928,9 @@ export function GateInventoryDetailPage() {
         setQrs(r.data?.qrs || [])
       } else if (kind === 'audit') {
         const r = await mgPost('/Inventory/WA_InvF_InvAudit_Get', { invAudNo: no })
+        if(ticket!==readSeq.current)return
         const h = r?.Lst_InvF_InvAudit?.[0] || {}
+        markRead(h,'IF_InvAudNo','IF_InvAuditStatus')
         setDocNo(h.IF_InvAudNo || no)
         setStatus(h.IF_InvAuditStatus || 'PENDING')
         setInvCode(h.InvCodeAudit || 'KHO_TONG')
@@ -930,7 +948,9 @@ export function GateInventoryDetailPage() {
         setSerials(r?.Lst_InvF_InvAuditInstSerial || [])
       } else if (kind === 'move') {
         const r = await mgPost('/Inventory/WA_InvF_MoveOrd_Get', { iFMONo: no })
+        if(ticket!==readSeq.current)return
         const h = r?.Lst_InvF_MoveOrd?.[0] || {}
+        markRead(h,'IF_MONo','IF_MOStatus')
         setDocNo(h.IF_MONo || no)
         setStatus(h.IF_MOStatus || 'PENDING')
         setInvCode(h.InvCodeOut || 'KHO_TONG')
@@ -948,13 +968,13 @@ export function GateInventoryDetailPage() {
         setSerials(r?.Lst_InvF_MoveOrdInstSerial || [])
       }
     } catch (e) {
-      setMsg({ ok: false, text: e.message || 'Không tải được chi tiết phiếu kho.' })
+      if(ticket===readSeq.current)setMsg({ ok: false, text: e.message || 'Không tải được chi tiết phiếu kho.' })
     } finally {
-      setLoading(false)
+      if(ticket===readSeq.current)setLoading(false)
     }
-  }, [kind, no, isNew])
+  }, [kind, no, isNew, routeKey])
 
-  useEffect(() => { loadData() }, [loadData])
+  useEffect(() => { loadData();return()=>{readSeq.current++;pendingRef.current=null;setConfirm(null)} }, [loadData])
 
   const grandTotal = lines.reduce((s, l) => s + (Number(l.Qty) || 0) * (Number(l.Price) || 0), 0)
   const canEdit = isNew || status === 'PENDING'
@@ -963,122 +983,39 @@ export function GateInventoryDetailPage() {
     setLines(ls => ls.map((l, i) => (i === idx ? { ...l, [key]: val } : l)))
   }
 
-  const saveDocument = async (e) => {
-    e?.preventDefault()
-    if (!invCode.trim()) { setMsg({ ok: false, text: 'Cần chọn mã kho.' }); return }
-    if (lines.length === 0 || lines.some(l => !l.ProductCode.trim())) {
-      setMsg({ ok: false, text: 'Cần ít nhất 1 dòng hàng hóa có Mã SP hợp lệ.' })
-      return
-    }
-    setBusy(true)
-    try {
-      if (kind === 'in') {
-        const res = await mgPost('/Inventory/WA_InvF_InventoryIn_Save', {
-          InvF_InventoryIn: {
-            IF_InvInNo: docNo.trim() || undefined,
-            InvCodeIn: invCode.trim(),
-            InvInType: invType,
-            CustomerCode: customerCode.trim(),
-            Remark: remark.trim() || 'Phiếu nhập kho',
-            IF_InvInStatus: status,
-            TotalValIn: grandTotal,
-            TotalValInAfterDesc: grandTotal,
-          },
-          Lst_InvF_InventoryInDtl: lines.map(l => ({
-            InvCodeInActual: invCode.trim(),
-            ProductCode: l.ProductCode.trim(),
-            mp_ProductName: l.ProductName,
-            UnitCode: l.UnitCode || 'CAI',
-            Qty: Number(l.Qty) || 1,
-            UPIn: Number(l.Price) || 0,
-            ValIn: (Number(l.Qty) || 1) * (Number(l.Price) || 0),
-            ValInAfterDesc: (Number(l.Qty) || 1) * (Number(l.Price) || 0),
-          })),
-        })
-        const savedNo = res?.Lst_InvF_InventoryIn?.[0]?.IF_InvInNo || docNo
-        setMsg({ ok: true, text: `Đã lưu phiếu nhập kho ${savedNo}.` })
-        if (isNew && savedNo) nav(`/inventory/in/${encodeURIComponent(savedNo)}`, { replace: true })
-        else await loadData()
-      } else if (kind === 'out') {
-        const res = await mgPost('/Inventory/WA_InvF_InventoryOut_Save', {
-          InvF_InventoryOut: {
-            IF_InvOutNo: docNo.trim() || undefined,
-            InvCodeOut: invCode.trim(),
-            InvOutType: invType,
-            CustomerCode: customerCode.trim(),
-            CustomerName: customerName.trim(),
-            Remark: remark.trim() || 'Phiếu xuất kho',
-            IF_InvOutStatus: status,
-            TotalValOut: grandTotal,
-            TotalValOutAfterDesc: grandTotal,
-          },
-          Lst_InvF_InventoryOutDtl: lines.map(l => ({
-            InvCodeOutActual: invCode.trim(),
-            ProductCode: l.ProductCode.trim(),
-            UnitCode: l.UnitCode || 'CAI',
-            Qty: Number(l.Qty) || 1,
-            UPOut: Number(l.Price) || 0,
-            ValOut: (Number(l.Qty) || 1) * (Number(l.Price) || 0),
-            ValOutAfterDesc: (Number(l.Qty) || 1) * (Number(l.Price) || 0),
-          })),
-        })
-        const savedNo = res?.Lst_InvF_InventoryOut?.[0]?.IF_InvOutNo || docNo
-        setMsg({ ok: true, text: `Đã lưu phiếu xuất kho ${savedNo}.` })
-        if (isNew && savedNo) nav(`/inventory/out/${encodeURIComponent(savedNo)}`, { replace: true })
-        else await loadData()
-      } else if (kind === 'audit') {
-        const res = await mgPost('/Inventory/WA_InvF_InvAudit_Save', {
-          InvF_InvAudit: {
-            IF_InvAudNo: docNo.trim() || undefined,
-            InvCodeAudit: invCode.trim(),
-            Remark: remark.trim() || 'Phiếu kiểm kho',
-          },
-          Lst_InvF_InvAuditDtl: lines.map(l => ({
-            InvCodeActual: invCode.trim(),
-            ProductCode: l.ProductCode.trim(),
-            UnitCode: l.UnitCode || 'CAI',
-            QtyInit: Number(l.Qty) || 0,
-            QtyActual: Number(l.QtyActual ?? l.Qty) || 0,
-          })),
-        })
-        const savedNo = res?.Lst_InvF_InvAudit?.[0]?.IF_InvAudNo || docNo
-        setMsg({ ok: true, text: `Đã lưu phiếu kiểm kho ${savedNo}.` })
-        if (isNew && savedNo) nav(`/inventory/audit/${encodeURIComponent(savedNo)}`, { replace: true })
-        else await loadData()
-      } else {
-        if (!invCodeDest.trim() || invCodeDest.trim() === invCode.trim()) {
-          setMsg({ ok: false, text: 'Kho nhận phải khác kho xuất.' })
-          setBusy(false)
-          return
-        }
-        const res = await mgPost('/Inventory/WA_InvF_MoveOrd_Save', {
-          InvF_MoveOrd: {
-            IF_MONo: docNo.trim() || undefined,
-            InvCodeOut: invCode.trim(),
-            InvCodeIn: invCodeDest.trim(),
-            Remark: remark.trim() || 'Lệnh điều chuyển kho',
-          },
-          Lst_InvF_MoveOrdDtl: lines.map(l => ({
-            ProductCode: l.ProductCode.trim(),
-            UnitCode: l.UnitCode || 'CAI',
-            Qty: Number(l.Qty) || 1,
-          })),
-        })
-        const savedNo = res?.Lst_InvF_MoveOrd?.[0]?.IF_MONo || docNo
-        setMsg({ ok: true, text: `Đã lưu phiếu điều chuyển ${savedNo}.` })
-        if (isNew && savedNo) nav(`/inventory/move/${encodeURIComponent(savedNo)}`, { replace: true })
-        else await loadData()
-      }
-    } catch (ex) { setMsg({ ok: false, text: ex.message }) } finally { setBusy(false) }
+  const stockState={kind,no,isNew,docNo,status,invCode,invCodeDest,invType,customerCode,customerName,remark,lines,grandTotal,traceCount:lots.length+serials.length+qrs.length}
+  const snapshot=JSON.stringify(stockState)
+  current.current={route:rawRoute(),snapshot,routeKey,loading}
+  const readyWrite=()=>!current.current.loading&&loadedRecord.current?.routeKey===routeKey&&(isNew?loadedRecord.current.isNew===true:loadedRecord.current.no===no&&loadedRecord.current.status===status&&docNo===no)
+  const closeConfirm=()=>{pendingRef.current=null;setConfirm(null);setReviewed(false)}
+  const openStockConfirm=make=>{
+    if(sendLock.current||pendingRef.current)return
+    if(stockHeld()){setHeld(true);setMsg({ok:false,text:'Thao tác trước chưa đối soát hoặc không lưu được trạng thái an toàn. Không gửi lại trong tab này.'});return}
+    if(!readyWrite()){setMsg({ok:false,text:'Chưa xác nhận được đúng phiếu và trạng thái. Tải lại trước khi ghi.'});return}
+    try{const intent={...make(),route:rawRoute(),snapshot};pendingRef.current={intent,bearer:getBearerToken()};setConfirm(intent);setReviewed(false)}catch(e){setMsg({ok:false,text:e.message})}
   }
-
-  const runAction = async (url, payload, okText) => {
-    setBusy(true)
-    try {
-      await mgPost(url, payload)
-      setMsg({ ok: true, text: okText })
-      await loadData()
-    } catch (e) { setMsg({ ok: false, text: e.message }) } finally { setBusy(false) }
+  const saveDocument=e=>{e?.preventDefault();openStockConfirm(()=>makeLegacyStockSave(stockState))}
+  const runAction=(url,payload,okText)=>openStockConfirm(()=>makeLegacyStockAction(stockState,url,payload,okText))
+  const confirmStock=async()=>{
+    const pending=pendingRef.current,intent=pending?.intent
+    if(!intent||sendLock.current||intent.isNew&&!reviewed)return
+    if(!readyWrite()||!legacyStockIntentOwner(intent,rawRoute(),current.current.snapshot)||pending.bearer!==getBearerToken()){
+      closeConfirm();setMsg({ok:false,text:'Phiếu, dữ liệu hoặc phiên đã đổi. Xác nhận lại, chưa gửi yêu cầu.'});return
+    }
+    if(stockHeld()||!markLegacyStock(true)){closeConfirm();setHeld(true);setMsg({ok:false,text:'Không lưu được trạng thái an toàn hoặc còn yêu cầu chưa đối soát. Chưa gửi.'});return}
+    sendLock.current=true;setBusy(true);setHeld(true);closeConfirm()
+    try{
+      const res=await mgPost(intent.url,intent.payload,undefined,{noReplay:true})
+      const savedNo=legacyStockReceipt(intent,res)
+      markLegacyStock(false)
+      if(!mounted.current||rawRoute()!==intent.route)return
+      setHeld(stockHeld());setMsg({ok:true,text:intent.operation==='save'?'Đã lưu '+savedNo+'.':intent.okText})
+      if(intent.operation==='save'&&intent.isNew)nav('/inventory/'+intent.kind+'/'+encodeURIComponent(savedNo),{replace:true})
+      else await loadData()
+    }catch(e){
+      if(e.httpStatus===401||e.httpStatus===403)markLegacyStock(false)
+      if(mounted.current&&rawRoute()===intent.route){setHeld(stockHeld());setMsg({ok:false,text:stockHeld()?'Chưa xác định kết quả ghi. Không gửi lại; đối soát dữ liệu với người quản lý.':e.message})}
+    }finally{sendLock.current=false;if(mounted.current)setBusy(false)}
   }
 
   useVinaPageExport({
@@ -1098,13 +1035,13 @@ export function GateInventoryDetailPage() {
     )
   }, [kind, docNo, lines])
 
-  if (loading) return <div className="card" style={{ padding: 28, textAlign: 'center' }}><span className="muted">Đang tải chứng từ kho {no}...</span></div>
+  if (loading) return <section className="gate-stock-legacy-presentation is-loading" data-stock-kind={kind}><div className="card" style={{ padding: 28, textAlign: 'center' }}><span className="muted">Đang tải chứng từ kho {no}...</span></div></section>
 
   const kindLabel = kind === 'in' ? 'Phiếu Nhập Kho' : kind === 'out' ? 'Phiếu Xuất Kho' : kind === 'audit' ? 'Phiếu Kiểm Kho' : 'Lệnh Điều Chuyển Kho'
   const stepIdx = status === 'APPROVE' || status === 'APPROVED' ? 2 : status === 'FINISH' ? 1 : 0
 
   return (
-    <>
+    <section className="gate-stock-legacy-presentation" data-stock-kind={kind}>
       <div className="toolbar" style={{ flexWrap: 'wrap' }}>
         <div style={{ flex: 1, minWidth: 260 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
@@ -1143,6 +1080,7 @@ export function GateInventoryDetailPage() {
       </div>
 
       <Flash msg={msg} onClose={() => setMsg(null)} />
+      {held&&!busy&&<div className="legacy-stock-hold" role="status">Thao tác trước chưa đối soát hoặc không lưu được trạng thái an toàn. Tạm khóa gửi lại trong tab này.</div>}
 
       <div className="card">
         <WorkflowStepper
@@ -1309,6 +1247,15 @@ export function GateInventoryDetailPage() {
           onClose={() => setPicker(null)}
         />
       )}
-    </>
+      {confirm&&<Modal title={'Xác nhận '+confirm.label} onClose={closeConfirm} size="wide">
+        <div className="legacy-stock-confirm">
+          <p>Kiểm tra đúng chứng từ, kho và từng dòng hàng sẽ gửi. Không xác nhận nếu thông tin chưa đúng.</p>
+          <p>Mã chứng từ: <strong>{confirm.expectedNo||'Hệ thống cấp số'}</strong> · Trạng thái yêu cầu: <strong>{confirm.expectedStatus}</strong></p>
+          <pre aria-label="Dữ liệu chứng từ sẽ gửi">{JSON.stringify(confirm.payload,null,2)}</pre>
+          {confirm.isNew&&<label className="legacy-stock-review"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/> Tôi đã kiểm tra mã kho, mã hàng, đơn vị, số lượng và các giá trị mặc định đang hiển thị.</label>}
+          <div className="legacy-stock-confirm-actions"><button type="button" className="btn ghost" onClick={closeConfirm}>Hủy xác nhận</button><button type="button" className="btn" disabled={busy||confirm.isNew&&!reviewed} onClick={confirmStock}>Xác nhận gửi</button></div>
+        </div>
+      </Modal>}
+    </section>
   )
 }
