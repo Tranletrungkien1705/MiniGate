@@ -84,63 +84,138 @@ export function dirt(g, w, h, strength = 1) { // streaks from the roof edge, rus
  */
 export function createStage(canvas, build, { data, onHover, onPick, onReady, onLost } = {}) {
   reseed();
-  const gl = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  gl.toneMapping = ACESFilmicToneMapping; gl.toneMappingExposure = 1.12;
-  gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap; gl.shadowMap.autoUpdate = false;
-  const scene = new Scene(); const camera = new PerspectiveCamera(30, 1.6, 0.1, 400);
-  const pm = new PMREMGenerator(gl); const room = new RoomEnvironment(); const env = pm.fromScene(room, 0.03); pm.dispose(); room.dispose();
-  scene.environment = env.texture; scene.environmentIntensity = 0.9;
-  const key = new DirectionalLight('#fff1dc', 2.6); key.position.set(-7, 13, 9); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.03; key.shadow.radius = 5;
-  Object.assign(key.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 50 }); scene.add(key, new HemisphereLight('#dff5ff', '#cfe8dc', 0.7));
-  const floor = new Mesh(new PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new ShadowMaterial({ color: '#0b3b25', opacity: 0.2 })); floor.receiveShadow = true; scene.add(floor);
-  const glow = paint(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.2, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
-  /** Small light you can see; adds glow, costs one sprite. */
-  const lamp = (x, y, z, size, color, parent = scene) => { const s = new Sprite(new SpriteMaterial({ map: glow, color, blending: AdditiveBlending, depthWrite: false })); s.position.set(x, y, z); s.scale.setScalar(size); parent.add(s); return s; };
-
-  const cur = { x: 0, y: 0 }; const ndc = new Vector2(); const ray = new Raycaster(); const ground = new Vector3();
-  let level = 'on'; let mouseAt = -1e9; let hover = -1; let forced = -1; let raf = 0; let last = 0; let start = 0; let ratio = 1; let slow = 0; let frozen = false; let compiled = false; let ready = false; let onScreen = true; let dead = false;
-  const redraw = () => { gl.shadowMap.needsUpdate = true; };
-  const world = build({ scene, camera, gl, key, lamp, redraw });
-  const eye = new Vector3(...world.eye); const look = new Vector3(...world.look); const side = new Vector3().subVectors(look, eye).cross(new Vector3(0, 1, 0)).normalize();
-  world.setData?.(data);
-
-  const size = () => {
-    const w = canvas.clientWidth; const h = canvas.clientHeight; if (!w || !h) return;
-    gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5) * ratio); gl.setSize(w, h, false); camera.aspect = w / h;
-    // keep the whole width of the scene in view on narrow screens
-    const want = world.aspect || 1.6; const half = Math.tan((world.fov * Math.PI) / 360); camera.fov = (Math.atan(half * Math.max(1, want / camera.aspect)) * 360) / Math.PI;
-    camera.updateProjectionMatrix(); kick();
+  let dead = false; let raf = 0;
+  const cleanups = [];
+  const safely = (fn) => { try { fn(); } catch { /* still release every other owned resource */ } };
+  const own = (release) => {
+    let released = false;
+    const dispose = () => { if (!released) { released = true; safely(release); } };
+    cleanups.push(dispose); return dispose;
   };
-  const at = () => { ray.setFromCamera(ndc, camera); let o = ray.intersectObjects((world.hot || []).filter((o) => o.visible), true)[0]?.object; while (o && o.userData.i === undefined) o = o.parent; return o ? o.userData.i : -1; };
-  const setHover = (i) => { if (i === hover) return; hover = i; canvas.style.cursor = i >= 0 && onPick ? 'pointer' : ''; onHover?.(i); };
-  function frame(now) {
-    raf = 0; const gap = now - last; last = now; start ||= now; const t = (now - start) / 1000; const dt = clamp(gap / 16.7, 0.2, 4); const live = now - mouseAt < 4000; const e = 1 - Math.pow(0.94, dt);
-    cur.x += ((live ? ndc.x : Math.sin(t * 0.35) * 0.6) - cur.x) * e; cur.y += ((live ? ndc.y : Math.cos(t * 0.27) * 0.3) - cur.y) * e;
-    const s = world.sway ?? 1.6; camera.position.copy(eye).addScaledVector(side, cur.x * s); camera.position.y += cur.y * s * 0.45; camera.lookAt(look); camera.updateMatrixWorld();
-    setHover(live ? at() : -1);
-    ray.setFromCamera(ndc, camera); const d = ray.ray.direction; if (d.y < -0.01) ground.copy(ray.ray.origin).addScaledVector(d, -ray.ray.origin.y / d.y);
-    world.update?.(t, dt, { open: forced >= 0 ? forced : hover, live, mouse: cur, ground }); gl.render(scene, camera);
-    if (!ready) { ready = true; onReady?.(); }
-    if (gap < 200) slow = clamp(slow + (gap > 42 ? 1 : -0.6), 0, 60); // weak GPU: fewer pixels first, then hold the picture until the mouse moves
-    if (slow > 40) { slow = 0; if (ratio > 0.6) { ratio *= 0.8; size(); } else frozen = true; }
-    if (running() && level !== 'off' && (!frozen || now - mouseAt < 1500)) raf = requestAnimationFrame(frame);
+  function pause() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+  function stop() {
+    if (dead) return;
+    dead = true; safely(pause);
+    while (cleanups.length) cleanups.pop()();
   }
-  const running = () => !dead && onScreen && !document.hidden;
-  function kick() { if (!raf && compiled && running()) { last = performance.now(); raf = requestAnimationFrame(frame); } }
-  const onMove = (ev) => { const r = canvas.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width; const y = (ev.clientY - r.top) / r.height; if (x < 0 || y < 0 || x > 1 || y > 1) { mouseAt = -1e9; return; } ndc.set(x * 2 - 1, 1 - y * 2); mouseAt = performance.now(); if (level !== 'off') kick(); };
-  const onClick = (ev) => { onMove(ev); const i = at(); if (i >= 0) onPick?.(i); };
-  const io = new IntersectionObserver(([en]) => { onScreen = en.isIntersecting; kick(); }); io.observe(canvas); const ro = new ResizeObserver(size); ro.observe(canvas);
-  window.addEventListener('pointermove', onMove, { passive: true }); canvas.addEventListener('click', onClick); canvas.addEventListener('webglcontextlost', onLost); document.addEventListener('visibilitychange', kick);
-  redraw(); size(); gl.compileAsync(scene, camera).then(() => { compiled = true; kick(); }); // the page stays responsive while shaders build
-
-  return {
-    info: () => ({ calls: gl.info.render.calls, triangles: gl.info.render.triangles, ratio, frozen, hover }),
-    setLevel(v) { level = v; kick(); },
-    setData(v) { world.setData?.(v); redraw(); kick(); },
-    focus(i) { forced = i; kick(); },
-    stop() {
-      dead = true; cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); window.removeEventListener('pointermove', onMove); canvas.removeEventListener('click', onClick); canvas.removeEventListener('webglcontextlost', onLost); document.removeEventListener('visibilitychange', kick);
-      scene.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat().filter(Boolean)) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } o.dispose?.(); }); env.dispose(); gl.dispose();
-    },
+  function handleLost() {
+    if (dead) return;
+    stop(); onLost?.();
+  }
+  const guard = (fn) => (...args) => {
+    if (dead) return;
+    try { return fn(...args); } catch { handleLost(); }
   };
+  const disposed = new Set();
+  const dispose = (resource) => {
+    if (!resource || disposed.has(resource)) return;
+    disposed.add(resource); safely(() => resource.dispose?.());
+  };
+  const listen = (target, type, fn, options) => {
+    own(() => target.removeEventListener(type, fn, options));
+    target.addEventListener(type, fn, options);
+  };
+  try {
+    // Acquire the same native WebGL2 context explicitly so even a renderer constructor failure releases it.
+    const options = { alpha: true, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false };
+    const context = canvas.getContext('webgl2', options);
+    if (!context) throw new Error('WebGL2 unavailable');
+    own(() => context.getExtension('WEBGL_lose_context')?.loseContext());
+    const checkContext = () => { if (context.isContextLost()) throw new Error('Scene context lost'); };
+    checkContext();
+    const gl = new WebGLRenderer({ canvas, context, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    own(() => gl.dispose());
+    let shaderFailed = false;
+    gl.debug.onShaderError = () => { shaderFailed = true; };
+    const checkShader = () => { if (shaderFailed) throw new Error('Scene shader link failed'); };
+    gl.toneMapping = ACESFilmicToneMapping; gl.toneMappingExposure = 1.12;
+    gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap; gl.shadowMap.autoUpdate = false;
+    const scene = new Scene();
+    own(() => scene.traverse((o) => {
+      dispose(o.geometry);
+      for (const m of [o.material].flat().filter(Boolean)) {
+        for (const v of Object.values(m)) if (v?.isTexture) dispose(v);
+        dispose(m);
+      }
+      dispose(o);
+    }));
+    const camera = new PerspectiveCamera(30, 1.6, 0.1, 400);
+    const pm = new PMREMGenerator(gl); const releasePm = own(() => pm.dispose());
+    const room = new RoomEnvironment(); const releaseRoom = own(() => room.dispose());
+    const env = pm.fromScene(room, 0.03); own(() => dispose(env));
+    releaseRoom(); releasePm(); checkContext(); checkShader();
+    scene.environment = env.texture; scene.environmentIntensity = 0.9;
+    const key = new DirectionalLight('#fff1dc', 2.6); key.position.set(-7, 13, 9); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.03; key.shadow.radius = 5;
+    Object.assign(key.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 50 }); scene.add(key, new HemisphereLight('#dff5ff', '#cfe8dc', 0.7));
+    const floor = new Mesh(new PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new ShadowMaterial({ color: '#0b3b25', opacity: 0.2 })); floor.receiveShadow = true; scene.add(floor);
+    const glow = paint(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.2, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+    own(() => dispose(glow));
+    /** Small light you can see; adds glow, costs one sprite. */
+    const lamp = (x, y, z, size, color, parent = scene) => { const s = new Sprite(new SpriteMaterial({ map: glow, color, blending: AdditiveBlending, depthWrite: false })); s.position.set(x, y, z); s.scale.setScalar(size); parent.add(s); return s; };
+
+    const cur = { x: 0, y: 0 }; const ndc = new Vector2(); const ray = new Raycaster(); const ground = new Vector3();
+    let level = 'on'; let mouseAt = -1e9; let hover = -1; let forced = -1; let last = 0; let start = 0; let ratio = 1; let slow = 0; let frozen = false; let compiled = false; let ready = false; let onScreen = true;
+    const redraw = () => { if (!dead) gl.shadowMap.needsUpdate = true; };
+    const world = build({ scene, camera, gl, key, lamp, redraw });
+    const eye = new Vector3(...world.eye); const look = new Vector3(...world.look); const side = new Vector3().subVectors(look, eye).cross(new Vector3(0, 1, 0)).normalize();
+    world.setData?.(data);
+    checkContext(); checkShader();
+
+    const running = () => !dead && onScreen && !document.hidden && canvas.isConnected;
+    let sizedW = 0; let sizedH = 0;
+    const hasFrameSize = () => sizedW > 0 && sizedH > 0 && canvas.clientWidth === sizedW && canvas.clientHeight === sizedH && canvas.width > 0 && canvas.height > 0;
+    const size = () => {
+      if (!running()) return;
+      checkContext();
+      const w = canvas.clientWidth; const h = canvas.clientHeight;
+      if (!(w > 0 && h > 0)) { sizedW = 0; sizedH = 0; pause(); return; }
+      gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5) * ratio); gl.setSize(w, h, false); camera.aspect = w / h;
+      // keep the whole width of the scene in view on narrow screens
+      const want = world.aspect || 1.6; const half = Math.tan((world.fov * Math.PI) / 360); camera.fov = (Math.atan(half * Math.max(1, want / camera.aspect)) * 360) / Math.PI;
+      camera.updateProjectionMatrix(); sizedW = w; sizedH = h; checkContext(); checkShader(); kick();
+    };
+    const at = () => { ray.setFromCamera(ndc, camera); let o = ray.intersectObjects((world.hot || []).filter((o) => o.visible), true)[0]?.object; while (o && o.userData.i === undefined) o = o.parent; return o ? o.userData.i : -1; };
+    const setHover = (i) => { if (i === hover) return; hover = i; canvas.style.cursor = i >= 0 && onPick ? 'pointer' : ''; onHover?.(i); };
+    function frame(now) {
+      raf = 0; if (!running()) return;
+      try {
+        checkContext(); if (!hasFrameSize()) return;
+        const gap = now - last; last = now; start ||= now; const t = (now - start) / 1000; const dt = clamp(gap / 16.7, 0.2, 4); const live = now - mouseAt < 4000; const e = 1 - Math.pow(0.94, dt);
+        cur.x += ((live ? ndc.x : Math.sin(t * 0.35) * 0.6) - cur.x) * e; cur.y += ((live ? ndc.y : Math.cos(t * 0.27) * 0.3) - cur.y) * e;
+        const s = world.sway ?? 1.6; camera.position.copy(eye).addScaledVector(side, cur.x * s); camera.position.y += cur.y * s * 0.45; camera.lookAt(look); camera.updateMatrixWorld();
+        setHover(live ? at() : -1);
+        if (dead) return;
+        ray.setFromCamera(ndc, camera); const d = ray.ray.direction; if (d.y < -0.01) ground.copy(ray.ray.origin).addScaledVector(d, -ray.ray.origin.y / d.y);
+        world.update?.(t, dt, { open: forced >= 0 ? forced : hover, live, mouse: cur, ground });
+        if (dead) return;
+        checkContext(); if (!running() || !hasFrameSize()) return;
+        gl.render(scene, camera);
+        if (dead) return;
+        checkContext(); checkShader(); if (!running() || !hasFrameSize()) return;
+        if (!ready) { ready = true; onReady?.(); }
+        if (gap < 200) slow = clamp(slow + (gap > 42 ? 1 : -0.6), 0, 60); // weak GPU: fewer pixels first, then hold the picture until the mouse moves
+        if (slow > 40) { slow = 0; if (ratio > 0.6) { ratio *= 0.8; size(); } else frozen = true; }
+        if (!raf && running() && hasFrameSize() && level !== 'off' && (!frozen || now - mouseAt < 1500)) raf = requestAnimationFrame(frame);
+      } catch { handleLost(); }
+    }
+    function kick() { if (dead) return; checkContext(); if (!raf && compiled && running() && hasFrameSize()) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+    const onMove = guard((ev) => { if (!running() || !hasFrameSize()) return; const r = canvas.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width; const y = (ev.clientY - r.top) / r.height; if (x < 0 || y < 0 || x > 1 || y > 1) { mouseAt = -1e9; return; } ndc.set(x * 2 - 1, 1 - y * 2); mouseAt = performance.now(); if (level !== 'off') kick(); });
+    const onClick = guard((ev) => { if (!running() || !hasFrameSize() || !ready) return; onMove(ev); if (dead) return; const i = at(); if (i >= 0) onPick?.(i); });
+    const io = new IntersectionObserver(guard(([en]) => { onScreen = en.isIntersecting; if (running()) size(); else pause(); })); own(() => io.disconnect()); io.observe(canvas);
+    const ro = new ResizeObserver(guard(size)); own(() => ro.disconnect()); ro.observe(canvas);
+    const onVisibility = guard(() => { if (running()) { size(); kick(); } else pause(); });
+    listen(window, 'pointermove', onMove, { passive: true }); listen(canvas, 'click', onClick); listen(canvas, 'webglcontextlost', handleLost); listen(document, 'visibilitychange', onVisibility);
+    redraw(); size(); checkContext();
+    // A successfully linked first frame, not compile completion alone, is the readiness boundary.
+    Promise.resolve(gl.compileAsync(scene, camera)).then(() => { if (!dead) { checkContext(); checkShader(); compiled = true; kick(); } }).catch(handleLost);
+    return {
+      info: () => ({ calls: gl.info.render.calls, triangles: gl.info.render.triangles, ratio, frozen, hover }),
+      setLevel: guard((v) => { level = v; kick(); }),
+      setData: guard((v) => { checkContext(); world.setData?.(v); checkContext(); checkShader(); redraw(); kick(); }),
+      focus: guard((i) => { forced = i; kick(); }),
+      stop,
+    };
+  } catch (error) {
+    stop(); throw error;
+  }
 }

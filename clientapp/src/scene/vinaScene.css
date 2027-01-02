@@ -5,3 +5,31 @@
 .vs .vs-now { position: absolute; left: 50%; bottom: 0; display: flex; gap: 10px; margin: 0; padding: 8px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 10px 28px -12px rgba(11, 59, 37, 0.45); color: #24443a; font-size: 15px; line-height: 1.5; white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
 .vs .vs-now:empty { display: none; }
 .vs .vs-now strong { font-weight: 600; color: #0b3b25; }
+
+/* MiniGate only: a real, quiet fallback for the native gateway scene. */
+.gt-scene.vs canvas { pointer-events:none; }
+.gt-scene.vs.is-ready canvas { pointer-events:auto; }
+.gt-scene.vs .vs-fallback {
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:18px;padding:76px 24px 24px;box-sizing:border-box;text-align:center;color:#e9f8fa;pointer-events:none;
+}
+.gt-scene.vs .vs-static-brand { display:flex;align-items:center;gap:16px;max-width:100%;text-align:start; }
+.gt-scene.vs .vs-static-brand svg { flex:none;color:#8de5d9; }
+.gt-scene.vs .vs-static-brand div { min-width:0; }
+.gt-scene.vs .vs-static-brand strong { font:700 clamp(20px,3vw,34px)/1.15 var(--head,system-ui);letter-spacing:-.025em; }
+.gt-scene.vs .vs-static-brand p { margin:6px 0 0;color:#b9dde3;line-height:1.4;overflow-wrap:anywhere; }
+.gt-scene.vs .vs-static-status { margin:0;padding:8px 14px;border:1px solid #6097a1;border-radius:999px;color:#d2e9e7;font-size:13px; }
+.gt-night .gt-scene.vs button.vs-open-journal {
+  position:absolute;z-index:2;right:clamp(14px,3vw,40px);top:14px;min-height:44px;min-width:44px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border:1px solid #81b5bc;border-radius:8px;
+  background:#0c3340;color:#f0fcfa;box-sizing:border-box;font-weight:650;touch-action:manipulation;
+}
+.gt-night .gt-scene.vs button.vs-open-journal:hover { background:#155465; }
+.gt-night .gt-scene.vs button.vs-open-journal:focus-visible { outline:2px solid #9de8dc;outline-offset:3px; }
+.gt-scene.vs .vs-keys:focus-within {
+  z-index:3;width:auto;height:auto;max-width:calc(100% - 28px);max-height:calc(100% - 118px);overflow:auto;
+  left:14px;top:66px;clip-path:none;display:grid;gap:4px;padding:6px;border:1px solid #6097a1;border-radius:8px;background:#092c38;
+}
+.gt-night .gt-scene.vs .vs-keys button { min-height:44px;padding:8px 12px;color:#e9f8fa;white-space:normal;touch-action:manipulation; }
+.gt-night .gt-scene.vs .vs-keys button:focus-visible { outline:2px solid #9de8dc;outline-offset:-2px; }
+@media (prefers-reduced-motion:reduce) { .gt-scene.vs canvas { transition:none; } }
