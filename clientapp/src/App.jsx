@@ -22,6 +22,7 @@ import {
   GateRouteDetailPage,
 } from './pages/GateDetailPages'
 import './vinacore-ui/styles/vinacore-responsive.css'
+import { GateChrome, GatePending } from './components/gateMotion.jsx'
 import {
   VinaCopilotDrawer,
   VinaConsentCheckbox,
@@ -305,15 +306,13 @@ function ShellLayout({ orgName, onSessionAuthed }) {
 
   if (!session.checked || (!session.authenticated && (!ssoError || ssoRetrying))) {
     return (
-      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', color: '#e2e8f0', padding: 24, textAlign: 'center' }}>
-        <div>Đang đồng bộ phiên đăng nhập tập trung MiniSSO...</div>
-      </div>
+      <GatePending label="Đang đồng bộ phiên đăng nhập tập trung MiniSSO..." />
     )
   }
 
   if (!session.authenticated) {
     return (
-      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 24 }}>
+      <div className="gate-auth-denied">
         <div className="card" style={{ maxWidth: 420, width: '100%', textAlign: 'center', display: 'grid', gap: 12 }}>
           <h2 style={{ margin: 0 }}>MiniGate · Cổng kết nối</h2>
           <div className="muted">Không thể xác thực phiên đăng nhập ({ssoError}). Vui lòng thử lại.</div>
@@ -324,7 +323,7 @@ function ShellLayout({ orgName, onSessionAuthed }) {
   }
 
   return (
-    <div className="vsky-shell">
+    <GateChrome>
       <VinaRowDetailHost />
       <VinaSkyTopbar
         brandName="MiniGate"
@@ -340,6 +339,7 @@ function ShellLayout({ orgName, onSessionAuthed }) {
             <button
               type="button"
               className="mg-top-btn mg-search-trigger"
+              data-suite-action=""
               onClick={() => setCmdOpen(true)}
               title="Tìm nhanh chức năng (Ctrl+K)"
               aria-label="Tìm nhanh chức năng"
@@ -353,7 +353,7 @@ function ShellLayout({ orgName, onSessionAuthed }) {
             <span className="mg-top-btn mg-user-pill" title={`${session.tenant ? `[${session.tenant}] ` : ''}${session.name || session.email || 'Tài khoản'}`}>
               {session.tenant ? `[${session.tenant}] ` : ''}{session.name || session.email || 'Tài khoản'}
             </span>
-            <button type="button" className="mg-top-btn" onClick={handleLogout} title="Đăng xuất">
+            <button type="button" className="mg-top-btn mg-logout" onClick={handleLogout} title="Đăng xuất" aria-label="Đăng xuất" data-suite-action="">
               <Icon name="logout" size={14} />
               <span className="mg-hide-xs">Đăng xuất</span>
             </button>
@@ -373,12 +373,12 @@ function ShellLayout({ orgName, onSessionAuthed }) {
 
           <div className="subbar-right">
             {canExcel && (
-              <button type="button" className="btn success sm" disabled={!!exporting} onClick={() => handleExport('xlsx')}>
+              <button type="button" className="btn success sm" data-suite-action="" disabled={!!exporting} onClick={() => handleExport('xlsx')}>
                 {exporting === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
               </button>
             )}
             {canPdf && (
-              <button type="button" className="btn primary sm" disabled={!!exporting} onClick={() => handleExport('pdf')}>
+              <button type="button" className="btn primary sm" data-suite-action="" disabled={!!exporting} onClick={() => handleExport('pdf')}>
                 {exporting === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
               </button>
             )}
@@ -402,6 +402,7 @@ function ShellLayout({ orgName, onSessionAuthed }) {
             <button
               type="button"
               className="btn ghost xs"
+              data-suite-action=""
               onClick={() => { setConsentMsg(''); setConsentOpen(true) }}
             >
               NĐ 13/2023
@@ -492,7 +493,7 @@ function ShellLayout({ orgName, onSessionAuthed }) {
         items={flatItems}
         onNavigate={(p) => navigate(p)}
       />
-    </div>
+    </GateChrome>
   )
 }
 
